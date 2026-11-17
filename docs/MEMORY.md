@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 0 — Project setup
-- **Next task:** push to GitHub so CI verifies 0.3 and 0.6, then 1.1
-- **Next pipeline step:** `/review-phase 0`
+- **Current phase:** Phase 1 — Database (Phase 0 reviewed: PASS WITH NOTES)
+- **Next task:** confirm CI green on `cd155cd` (0.3, 0.6), then 1.1
+- **Next pipeline step:** `/spec-phase 1`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -34,7 +34,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 
 | Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
 |---|---|---|---|---|
-| 0 Setup | Approved | ✅ | ⬜ | `docs/specs/phase-00-setup.md` |
+| 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | ⬜ | ⬜ | ⬜ | — |
 | 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
@@ -195,12 +195,13 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- ⛔ CI has not run yet: human must create the GitHub repo and push (0.3 and 0.6 Done-when depend on it)
+- First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd` (pushed); confirm the new run is green to tick 0.3 and 0.6 (review note, Medium)
+- Phase 1: set `RUN_DB_TESTS=1` locally once the DB URL works; never gate must-run tests (e.g. booking concurrency) behind it (review note, Low)
 - Local DB: set a Neon dev `DATABASE_URL` in the root `.env`, then `RUN_DB_TESTS=1 npm test` checks `db: ok` locally
 - A native Postgres already listens on port 5432 on this machine; use `5433:5432` if Docker is installed later
 - Local Node is 22.11; upgrading to 22.12+ would allow unpinning jsdom (26.1 pinned for require(esm))
 - `npm audit`: 5 low/moderate advisories in dev tooling only (tsup's esbuild, shadcn CLI's minimatch)
-- 0.5 page not yet checked visually in a browser at 360 px
+- 0.5 page not yet checked visually in a browser at 360 px (review note, Low)
 
 ---
 
@@ -216,6 +217,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 3
+- Step: `/review-phase 0` (quick). Reviewer: PASS WITH NOTES; main session added 2 High CI bugs from the failed first run
+- Fixed in `cd155cd` (`fix(ci): phase 0 review fixes`), re-review PASS. Report: `docs/reviews/phase-00-review.md`
+- Spec → Reviewed. Pushed `main` to GitHub (human asked)
+- Next: confirm CI green, then `/spec-phase 1`
 
 ### 2026-11-17 — Session 2
 - Step: `/build-phase 0`. Spec approved in chat (Node 22, Neon for now, human pushes). Base commit 912a73e
