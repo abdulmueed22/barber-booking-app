@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 1 — Database (built, awaiting review)
-- **Next task:** review Phase 1; human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/review-phase 1`
+- **Current phase:** Phase 2 — Auth and RBAC (Phase 1 reviewed: PASS WITH NOTES)
+- **Next task:** 2.1, starting with the Phase 1 Medium review note (strip Drizzle query params from error logs). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/spec-phase 2`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -35,7 +35,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
-| 1 Database | Approved | ✅ | ⬜ | `docs/specs/phase-01-database.md` |
+| 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
@@ -199,6 +199,8 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- **Before Phase 2 routes (review note, Medium):** `errorHandler` logs the whole error on 500s. Drizzle's `DrizzleQueryError` carries `params` (and a `params:` line in its message), so password/token hashes could reach the logs. Log only the cause's `code`/`constraint`/`message` and `err.query`, and add a unit test. Put this in the Phase 2 spec
+- Seeded barber replies can be dated up to 2 h after `now` (`seed/run.ts`, use `Math.min(..., now)`) (review note, Low)
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
 - CI actions bumped to v7 in task 1.1 (Node 20 deprecation warning); not yet run on GitHub
 - Local `.env` `DATABASE_URL` now uses `sslmode=verify-full` (same behaviour as before, no `pg` SSL warning). Use the same in production URLs (Neon/Render)
@@ -225,6 +227,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 6
+- Step: `/review-phase 1` (quick, at the human's request). Reviewer: PASS WITH NOTES, no Critical/High, so no fixes and no re-review
+- Notes carried to Known issues: Medium (Drizzle error params in 500 logs, fix before Phase 2 routes), Low (seed reply timestamps)
+- Also: local `.env` switched to `sslmode=verify-full`. Report: `docs/reviews/phase-01-review.md`. Spec → Reviewed
+- Next: `/spec-phase 2`
 
 ### 2026-11-17 — Session 5
 - Step: `/build-phase 1`. Base commit ecc1ed6. Tasks 1.1–1.5 ✅ (commits 5ec3e7f, 17db3d3, 09da5b0, 7fb4d8d, 7773cb8)
