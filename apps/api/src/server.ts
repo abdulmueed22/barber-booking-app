@@ -1,10 +1,21 @@
-import express from 'express';
+import { createApp } from './app';
+import { env } from './config/env';
+import { pool } from './db/client';
+import { logger } from './lib/logger';
 
-const port = Number(process.env.PORT ?? 4000);
-const app = express();
-app.get('/api/v1/health', (_req, res) => {
-  res.json({ status: 'ok' });
+const server = createApp().listen(env.PORT, () => {
+  logger.info(`API listening on :${env.PORT}`);
 });
-app.listen(port, () => {
-  process.stdout.write(`API listening on :${port}\n`);
-});
+
+function shutdown(signal: string): void {
+  logger.info({ signal }, 'Shutting down');
+  server.close(() => {
+    pool
+      .end()
+      .catch((error: unknown) => logger.warn({ error }, 'Error closing database pool'))
+      .finally(() => process.exit(0));
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

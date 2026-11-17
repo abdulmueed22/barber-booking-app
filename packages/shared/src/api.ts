@@ -1,0 +1,41 @@
+/** Error codes used in the API error body. Later phases add codes here. */
+export const ERROR_CODES = [
+  'VALIDATION_ERROR',
+  'INVALID_JSON',
+  'PAYLOAD_TOO_LARGE',
+  'UNAUTHORIZED',
+  'FORBIDDEN',
+  'NOT_FOUND',
+  'CONFLICT',
+  'SLOT_TAKEN',
+  'RATE_LIMITED',
+  'INTERNAL_ERROR',
+] as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/** Every API error response has this shape (ARCHITECTURE §5). */
+export type ApiErrorBody = {
+  error: {
+    code: ErrorCode;
+    message: string;
+    details?: unknown;
+  };
+};
+
+/** `GET /api/v1/health` body, for both 200 and 503. */
+export type HealthResponse = {
+  status: 'ok' | 'error';
+  db: 'ok' | 'error';
+};
+
+export function isApiErrorBody(value: unknown): value is ApiErrorBody {
+  if (typeof value !== 'object' || value === null || !('error' in value)) return false;
+  const error = value.error;
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    typeof (error as { code?: unknown }).code === 'string' &&
+    typeof (error as { message?: unknown }).message === 'string'
+  );
+}
