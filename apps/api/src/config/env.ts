@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
+import { loadDotenvFile } from './dotenv';
+
+export { loadDotenvFile };
 
 /** Env vars validated at startup. Later phases add the vars they need here. */
 export const envSchema = z.object({
@@ -29,23 +29,6 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     throw new EnvError(`Invalid environment variables:\n${lines.join('\n')}`);
   }
   return Object.freeze(result.data);
-}
-
-/**
- * Loads the repo-root `.env` for local dev (real env vars win).
- * Searches the current directory and up to three parents, so it works from the repo root,
- * from `apps/api` (npm workspace scripts) and from `apps/api/dist`.
- */
-export function loadDotenvFile(startDir: string = process.cwd()): void {
-  let dir = startDir;
-  for (let i = 0; i < 4; i += 1) {
-    const file = path.join(dir, '.env');
-    if (existsSync(file)) {
-      loadDotenv({ path: file, quiet: true });
-      return;
-    }
-    dir = path.dirname(dir);
-  }
 }
 
 function loadEnv(): Env {

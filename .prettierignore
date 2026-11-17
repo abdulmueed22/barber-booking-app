@@ -8,3 +8,5 @@ apps/web/next-env.d.ts
 apps/web/AGENTS.md
 # Markdown docs are hand- and skill-maintained; Prettier table padding would churn them
 *.md
+# drizzle-kit writes these; reformatting them would break the CI drift check
+apps/api/src/db/migrations/meta

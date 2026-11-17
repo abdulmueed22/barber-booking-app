@@ -61,7 +61,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 0.6 Vitest, Supertest, GitHub Actions CI — tests pass locally; awaiting first CI run after push
 
 ### Phase 1 — Database
-- ⬜ 1.1 Drizzle + extensions migration
+- 🟡 1.1 Drizzle + extensions migration
 - ⬜ 1.2 All table schemas
 - ⬜ 1.3 Exclusion constraint + checks + HNSW index
 - ⬜ 1.4 Seed script
