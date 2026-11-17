@@ -3,6 +3,7 @@ import { Router, type RequestHandler } from 'express';
 import { db } from '../../db/client';
 import { logger } from '../../lib/logger';
 import { authenticate } from '../../middleware/auth';
+import { createRateLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 import { createAuthController } from './controller';
 import { createAuthService, type AuthServiceDeps } from './service';
@@ -17,9 +18,18 @@ export function authRoutes(deps: AuthServiceDeps = { db, logger }): Router {
   const router = Router();
   const controller = createAuthController(createAuthService(deps));
 
+  // NFR-03: 10 attempts per minute per IP. The limiter runs before validation, so every request counts.
+  const loginLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+  const registerLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+
   router.use(noStore);
-  router.post('/register', validate({ body: registerSchema }), controller.register);
-  router.post('/login', validate({ body: loginSchema }), controller.login);
+  router.post(
+    '/register',
+    registerLimiter,
+    validate({ body: registerSchema }),
+    controller.register,
+  );
+  router.post('/login', loginLimiter, validate({ body: loginSchema }), controller.login);
   router.post('/refresh', controller.refresh);
   router.post('/logout', controller.logout);
   router.get('/me', authenticate, controller.me);
