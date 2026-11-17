@@ -86,7 +86,7 @@ barber-booking/
 │  │  │  │  ├─ queries/            # TanStack Query hooks per resource
 │  │  │  │  ├─ auth.ts             # current user helpers
 │  │  │  │  └─ utils.ts
-│  │  │  └─ middleware.ts          # role-based route protection
+│  │  │  └─ proxy.ts               # role-based route protection (Next 16 name for middleware.ts)
 │  │  ├─ next.config.mjs           # rewrites /api/* → Express (see §6)
 │  │  └─ package.json
 │  └─ api/                         # Express backend
@@ -157,7 +157,8 @@ barber-booking/
 
 **Tokens**
 - Access token: JWT, 15 min, payload `{ sub: userId, role }`, cookie `access_token`
-- Refresh token: random 64 bytes, 7 days, stored **hashed** in `refresh_tokens`, cookie `refresh_token`, rotated on every refresh, old one revoked
+- Refresh token: random 64 bytes, 7 days, stored as an HMAC-SHA256 hash (key `JWT_REFRESH_SECRET`) in `refresh_tokens`, cookie `refresh_token`, rotated on every refresh, old one revoked
+- Reuse interval: a rotated token can still be refreshed for 30 s (parallel tabs and prefetches). Reusing it later counts as theft and revokes every refresh token of the user
 - Cookies: `httpOnly`, `secure` in prod, `sameSite: 'lax'`, `path: '/'`
 
 **Same-origin trick (important):** Vercel and Render are different domains, so third-party cookies would be blocked.
@@ -170,12 +171,14 @@ The frontend always calls relative URLs (`/api/v1/...`). Cookies are then first-
 - `authorize(...roles)`: 403 if `req.user.role` not allowed
 - **Ownership is checked in services**, e.g. `assertShopOwner(userId, shopId)`, `assertBookingCustomer(...)`. Never trust IDs from the client alone
 
-**Next.js `middleware.ts`**
+**Next.js `proxy.ts`** (Next.js 16 renamed `middleware.ts` to `proxy.ts`; Node.js runtime)
 - Verifies `access_token` with `jose` (same `JWT_ACCESS_SECRET`) for routes `/barber/*`, `/admin/*`, `/account/*`, `/book/*`
 - Wrong role → redirect to `/403`; no/expired token → redirect to `/login?next=...`
+- Expired access token but a `refresh_token` cookie → `proxy.ts` calls `POST ${API_URL}/api/v1/auth/refresh` itself and forwards the new cookies, so a live session never sees the login page
+- Each area is for one role: `/account` and `/book` customer, `/barber` barber, `/admin` admin. Admins manage customers and barbers from `/admin` (Phase 9)
 - This is UX only. **The API is the real gate**
 
-**Frontend 401 handling:** the fetch wrapper calls `POST /api/v1/auth/refresh` once on 401, then retries; if refresh fails → go to `/login`.
+**Frontend 401 handling:** in the browser, the fetch wrapper calls `POST /api/v1/auth/refresh` once on 401 (one shared request for parallel 401s), then retries; if refresh fails on a protected page → go to `/login?next=`. On public pages the user simply stays a guest.
 
 **Roles:** `customer`, `barber`, `admin` (Postgres enum). Admins are created only by the seed script or another admin.
 
@@ -306,8 +309,10 @@ NODE_ENV=development
 PORT=4000
 LOG_LEVEL=info                  # pino level; tests use silent
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/barber
-JWT_ACCESS_SECRET=change-me
-JWT_REFRESH_SECRET=change-me
+JWT_ACCESS_SECRET=              # required, 32+ chars; signs access JWTs
+JWT_REFRESH_SECRET=             # required, 32+ chars; HMAC key for refresh and reset token hashes
+BCRYPT_COST=12                  # 4-15; tests use 4
+TRUST_PROXY_HOPS=1              # proxies in front of Express (1 = Next.js rewrite); set for Vercel+Render in 12.3
 CORS_ORIGIN=http://localhost:3000
 APP_URL=http://localhost:3000
 CLOUDINARY_CLOUD_NAME=
@@ -334,7 +339,7 @@ NOMINATIM_USER_AGENT="barber-booking-demo (your-email@example.com)"
 
 # apps/web
 API_URL=http://localhost:4000   # used by next.config rewrites and server components
-JWT_ACCESS_SECRET=change-me     # same as api, for middleware verification
+JWT_ACCESS_SECRET=              # same as api, for proxy.ts verification
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
 ```
 

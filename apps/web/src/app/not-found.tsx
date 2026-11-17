@@ -1,17 +1,22 @@
+import { SearchX } from 'lucide-react';
 import Link from 'next/link';
+import { CenteredCard } from '@/components/layout/centered-page';
+import { SiteHeader } from '@/components/layout/site-header';
+import { Button } from '@/components/ui/button';
 
-/** Minimal 404. The full version comes in task 2.4. */
 export default function NotFound() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 px-4 text-center">
-      <h1 className="text-3xl font-semibold">Page not found</h1>
-      <p className="text-muted-foreground">The page you are looking for does not exist.</p>
-      <Link
-        href="/"
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 font-medium text-brand underline-offset-4 transition-colors duration-200 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+    <div className="flex min-h-dvh flex-col">
+      <SiteHeader />
+      <CenteredCard
+        icon={<SearchX aria-hidden="true" className="size-12 text-muted-foreground" />}
+        title="Page not found"
+        description="The page you are looking for does not exist or has moved."
       >
-        Back to home
-      </Link>
-    </main>
+        <Button asChild className="w-full sm:w-auto">
+          <Link href="/">Back to home</Link>
+        </Button>
+      </CenteredCard>
+    </div>
   );
 }

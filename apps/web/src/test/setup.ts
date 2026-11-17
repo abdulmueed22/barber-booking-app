@@ -15,10 +15,13 @@ class NoopResizeObserver {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= NoopResizeObserver as unknown as typeof ResizeObserver;
-const elementProto = Element.prototype as unknown as Record<string, unknown>;
 const elementShims: Record<string, () => unknown> = {
   hasPointerCapture: () => false,
   releasePointerCapture: () => undefined,
   scrollIntoView: () => undefined,
 };
-for (const [name, shim] of Object.entries(elementShims)) elementProto[name] ??= shim;
+// Node-environment test files (e.g. proxy-auth) have no DOM.
+if (typeof Element !== 'undefined') {
+  const elementProto = Element.prototype as unknown as Record<string, unknown>;
+  for (const [name, shim] of Object.entries(elementShims)) elementProto[name] ??= shim;
+}

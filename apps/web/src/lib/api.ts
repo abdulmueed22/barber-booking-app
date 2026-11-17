@@ -1,4 +1,5 @@
 import { isApiErrorBody, type ErrorCode } from '@barber/shared';
+import { requiredRoleFor } from '@/lib/auth-routes';
 
 export type ApiErrorCode = ErrorCode | 'NETWORK_ERROR' | 'UNKNOWN_ERROR';
 
@@ -33,9 +34,56 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+/** Auth routes whose 401 means "wrong input" or "no session", so they never trigger a refresh. */
+const NO_REFRESH_PATHS = new Set(
+  ['login', 'register', 'refresh', 'logout', 'forgot-password', 'reset-password'].map(
+    (name) => `/api/v1/auth/${name}`,
+  ),
+);
+
+const isBrowser = () => typeof window !== 'undefined';
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+/** One shared refresh request: parallel 401s wait for the same call. */
+function refreshSession(): Promise<boolean> {
+  refreshInFlight ??= fetch('/api/v1/auth/refresh', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  })
+    .then((response) => response.ok)
+    .catch(() => false)
+    .finally(() => {
+      refreshInFlight = null;
+    });
+  return refreshInFlight;
+}
+
+/** Browser navigation, as an object so tests can spy on it (jsdom's location cannot be replaced). */
+export const navigation = {
+  assign: (url: string) => window.location.assign(url),
+};
+
+/** The session is gone. On a protected page, send the user to log in and come back. */
+function onAuthFailure(): void {
+  const { pathname, search } = window.location;
+  if (requiredRoleFor(pathname) !== null) {
+    navigation.assign(`/login?next=${encodeURIComponent(`${pathname}${search}`)}`);
+  }
+}
+
+async function send(url: string, init: RequestInit, headers: Headers): Promise<Response> {
+  try {
+    return await fetch(url, { ...init, headers, credentials: 'include' });
+  } catch {
+    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server');
+  }
+}
+
 /**
  * Fetch wrapper for the Express API. Always sends cookies and throws `ApiError` on failure.
- * Task 2.4 adds a one-time `POST /api/v1/auth/refresh` and retry when a request returns 401.
+ * In the browser, a 401 triggers one `POST /api/v1/auth/refresh` and one retry (ARCHITECTURE §6).
  */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const url = resolveUrl(path);
@@ -45,14 +93,16 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers.set('Content-Type', 'application/json');
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, { ...init, headers, credentials: 'include' });
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Could not reach the server');
-  }
+  let response = await send(url, init, headers);
 
-  // Task 2.4: on 401, refresh once and retry here.
+  const pathOnly = path.split('?')[0] ?? path;
+  if (response.status === 401 && isBrowser() && !NO_REFRESH_PATHS.has(pathOnly)) {
+    if (await refreshSession()) {
+      response = await send(url, init, headers);
+    } else {
+      onAuthFailure();
+    }
+  }
 
   if (response.status === 204) return undefined as T;
 

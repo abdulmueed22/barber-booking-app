@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { ApiError, apiFetch } from './api';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError, apiFetch, navigation } from './api';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -8,7 +8,7 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-function stubFetch(impl: () => Promise<Response>) {
+function stubFetch(impl: (...args: unknown[]) => Promise<Response>) {
   const fetchMock = vi.fn(impl);
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
@@ -92,5 +92,110 @@ describe('apiFetch', () => {
 
     const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(new Headers(init.headers).get('Content-Type')).toBe('application/json');
+  });
+});
+
+const unauthorized = () =>
+  jsonResponse({ error: { code: 'UNAUTHORIZED', message: 'Please log in' } }, 401);
+
+/** Routes fetch calls by URL: refresh gets `refresh`, everything else follows `responses` in order. */
+function stubRoutes(responses: Array<() => Response>, refresh: () => Response | Promise<Response>) {
+  let i = 0;
+  return stubFetch((...args: unknown[]) => {
+    const url = String(args[0]);
+    if (url === '/api/v1/auth/refresh') return Promise.resolve(refresh());
+    const next = responses[Math.min(i, responses.length - 1)]!;
+    i += 1;
+    return Promise.resolve(next());
+  });
+}
+
+describe('apiFetch refresh on 401', () => {
+  afterEach(() => {
+    // The server test hides `window`; setup.ts restores it after this hook.
+    if (typeof window !== 'undefined') window.history.replaceState(null, '', '/');
+  });
+
+  it('retries once after a successful refresh', async () => {
+    const fetchMock = stubRoutes([unauthorized, () => jsonResponse({ ok: true })], () =>
+      jsonResponse({ user: {} }),
+    );
+
+    await expect(apiFetch('/api/v1/auth/me')).resolves.toEqual({ ok: true });
+
+    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+    expect(urls).toEqual(['/api/v1/auth/me', '/api/v1/auth/refresh', '/api/v1/auth/me']);
+  });
+
+  it('parallel 401s trigger one refresh', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let calls = 0;
+    const fetchMock = stubFetch((...args: unknown[]) => {
+      const url = String(args[0]);
+      if (url === '/api/v1/auth/refresh') return gate.then(() => jsonResponse({}));
+      calls += 1;
+      return Promise.resolve(calls <= 2 ? unauthorized() : jsonResponse({ ok: true }));
+    });
+
+    const both = Promise.all([apiFetch('/api/v1/a'), apiFetch('/api/v1/b')]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    release();
+    await expect(both).resolves.toEqual([{ ok: true }, { ok: true }]);
+
+    const refreshCalls = fetchMock.mock.calls.filter(
+      (call) => String(call[0]) === '/api/v1/auth/refresh',
+    );
+    expect(refreshCalls).toHaveLength(1);
+  });
+
+  it('does not refresh for /api/v1/auth/login', async () => {
+    const fetchMock = stubFetch(() =>
+      Promise.resolve(
+        jsonResponse({ error: { code: 'INVALID_CREDENTIALS', message: 'Wrong' } }, 401),
+      ),
+    );
+
+    const error = await catchError(apiFetch('/api/v1/auth/login', { method: 'POST', body: '{}' }));
+
+    expect(error.code).toBe('INVALID_CREDENTIALS');
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('redirects to /login when refresh fails on a protected page', async () => {
+    window.history.replaceState(null, '', '/account/bookings?page=2');
+    const assign = vi.spyOn(navigation, 'assign').mockImplementation(() => undefined);
+    stubRoutes([unauthorized], () => unauthorized());
+
+    const error = await catchError(apiFetch('/api/v1/bookings'));
+
+    expect(error.status).toBe(401);
+    expect(assign).toHaveBeenCalledWith(
+      `/login?next=${encodeURIComponent('/account/bookings?page=2')}`,
+    );
+  });
+
+  it('does not redirect on a public page', async () => {
+    window.history.replaceState(null, '', '/shops');
+    const assign = vi.spyOn(navigation, 'assign').mockImplementation(() => undefined);
+    stubRoutes([unauthorized], () => unauthorized());
+
+    const error = await catchError(apiFetch('/api/v1/auth/me'));
+
+    expect(error.status).toBe(401);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it('does not retry on the server', async () => {
+    vi.stubGlobal('window', undefined);
+    const fetchMock = stubFetch(() => Promise.resolve(unauthorized()));
+
+    const error = await catchError(apiFetch('/api/v1/auth/me'));
+
+    expect(error.status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/^http.*\/api\/v1\/auth\/me$/);
   });
 });
