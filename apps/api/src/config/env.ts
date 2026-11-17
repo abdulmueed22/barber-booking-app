@@ -11,6 +11,13 @@ export const envSchema = z.object({
   CORS_ORIGIN: z.string().url().default('http://localhost:3000'),
   APP_URL: z.string().url().default('http://localhost:3000'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** HS256 key for access JWTs. Shared with the web app's proxy.ts. */
+  JWT_ACCESS_SECRET: z.string().min(32, 'Use at least 32 characters'),
+  /** HMAC key for hashing refresh and reset tokens before they are stored. */
+  JWT_REFRESH_SECRET: z.string().min(32, 'Use at least 32 characters'),
+  BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
+  /** Express `trust proxy` hops, so req.ip is the browser's IP (1 = the Next.js rewrite). */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 export type Env = Readonly<z.infer<typeof envSchema>>;

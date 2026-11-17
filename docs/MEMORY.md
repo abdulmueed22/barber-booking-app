@@ -68,8 +68,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 1.5 Shared enums and Zod schemas
 
 ### Phase 2 — Auth and RBAC
-- ⬜ 2.1 Register/login/logout/refresh/me
-- ⬜ 2.2 authenticate/authorize middleware + login rate limit
+- ✅ 2.1 Register/login/logout/refresh/me
+- 🟡 2.2 authenticate/authorize middleware + login rate limit
 - ⬜ 2.3 Login/register pages, auth hook, navbar
 - ⬜ 2.4 Next.js route protection, /403, auto refresh
 - ⬜ 2.5 Forgot/reset password (P2)
@@ -200,8 +200,6 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- **Before Phase 2 routes (review note, Medium):** `errorHandler` logs the whole error on 500s. Drizzle's `DrizzleQueryError` carries `params` (and a `params:` line in its message), so password/token hashes could reach the logs. Log only the cause's `code`/`constraint`/`message` and `err.query`, and add a unit test. Put this in the Phase 2 spec
-- Seeded barber replies can be dated up to 2 h after `now` (`seed/run.ts`, use `Math.min(..., now)`) (review note, Low)
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
 - CI actions bumped to v7 in task 1.1 (Node 20 deprecation warning); not yet run on GitHub
 - Local `.env` `DATABASE_URL` now uses `sslmode=verify-full` (same behaviour as before, no `pg` SSL warning). Use the same in production URLs (Neon/Render)

@@ -10,3 +10,7 @@ process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 // Unit tests never connect; a syntactically valid URL keeps env validation happy without a .env.
 process.env.DATABASE_URL ??= 'postgres://postgres:postgres@localhost:5432/barber';
+// Test-only secrets (unit tests run without a .env) and a fast bcrypt cost.
+process.env.JWT_ACCESS_SECRET ??= 'test-access-secret-at-least-32-characters-long';
+process.env.JWT_REFRESH_SECRET ??= 'test-refresh-secret-at-least-32-characters-long';
+process.env.BCRYPT_COST = '4';

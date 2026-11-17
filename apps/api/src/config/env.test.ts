@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { EnvError, parseEnv } from './env';
 
 const DATABASE_URL = 'postgres://postgres:postgres@localhost:5432/barber';
+const JWT_ACCESS_SECRET = 'a'.repeat(32);
+const JWT_REFRESH_SECRET = 'r'.repeat(32);
+const base = { DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET };
 
 describe('parseEnv', () => {
   it('applies defaults for optional vars', () => {
-    const env = parseEnv({ DATABASE_URL });
+    const env = parseEnv(base);
 
     expect(env).toEqual({
       NODE_ENV: 'development',
@@ -14,6 +17,10 @@ describe('parseEnv', () => {
       CORS_ORIGIN: 'http://localhost:3000',
       APP_URL: 'http://localhost:3000',
       LOG_LEVEL: 'info',
+      JWT_ACCESS_SECRET,
+      JWT_REFRESH_SECRET,
+      BCRYPT_COST: 12,
+      TRUST_PROXY_HOPS: 1,
     });
     expect(Object.isFrozen(env)).toBe(true);
   });
@@ -21,21 +28,43 @@ describe('parseEnv', () => {
   it('rejects a missing DATABASE_URL and names the key', () => {
     expect(() => parseEnv({})).toThrow(EnvError);
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({ JWT_ACCESS_SECRET, JWT_REFRESH_SECRET })).toThrow(/DATABASE_URL/);
   });
 
   it('rejects an invalid LOG_LEVEL', () => {
-    expect(() => parseEnv({ DATABASE_URL, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
+    expect(() => parseEnv({ ...base, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
   });
 
   it('never includes the value of a bad variable in the message', () => {
     let message = '';
     try {
-      parseEnv({ DATABASE_URL: 'not a url with s3cret' });
+      parseEnv({ ...base, DATABASE_URL: 'not a url with s3cret' });
     } catch (error) {
       message = (error as Error).message;
     }
 
     expect(message).toContain('DATABASE_URL');
     expect(message).not.toContain('s3cret');
+  });
+
+  it('rejects a JWT secret shorter than 32 chars', () => {
+    expect(() => parseEnv({ ...base, JWT_ACCESS_SECRET: 'change-me' })).toThrow(
+      /JWT_ACCESS_SECRET/,
+    );
+    expect(() => parseEnv({ ...base, JWT_REFRESH_SECRET: 'short' })).toThrow(/JWT_REFRESH_SECRET/);
+  });
+
+  it('requires both JWT secrets', () => {
+    expect(() => parseEnv({ DATABASE_URL })).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('BCRYPT_COST defaults to 12 and rejects values out of range', () => {
+    expect(parseEnv(base).BCRYPT_COST).toBe(12);
+    expect(() => parseEnv({ ...base, BCRYPT_COST: '3' })).toThrow(/BCRYPT_COST/);
+  });
+
+  it('TRUST_PROXY_HOPS defaults to 1', () => {
+    expect(parseEnv(base).TRUST_PROXY_HOPS).toBe(1);
+    expect(parseEnv({ ...base, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
   });
 });

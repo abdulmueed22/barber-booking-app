@@ -9,6 +9,7 @@ import { logger } from './lib/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { requestId } from './middleware/requestId';
+import { authRoutes } from './modules/auth/routes';
 import { healthRoutes } from './modules/health/routes';
 
 export type AppDeps = { pingDb: () => Promise<void> };
@@ -18,7 +19,8 @@ const defaultDeps: AppDeps = { pingDb };
 /** Builds the Express app without listening, so tests can import it. */
 export function createApp(deps: AppDeps = defaultDeps): Express {
   const app = express();
-  app.set('trust proxy', 1);
+  // Proxy hops in front of the API (1 = the Next.js rewrite locally), so req.ip is the browser's IP.
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
   app.use(requestId);
   app.use(pinoHttp({ logger, genReqId: (req) => req.id }));
@@ -29,6 +31,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
 
   const v1 = Router();
   v1.use(healthRoutes(deps));
+  v1.use('/auth', authRoutes());
   app.use('/api/v1', v1);
 
   app.use(notFound);

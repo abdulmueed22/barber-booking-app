@@ -40,6 +40,8 @@ jobs:
       API_URL: http://localhost:4000
       LOG_LEVEL: silent
       RUN_DB_TESTS: '1'
+      JWT_ACCESS_SECRET: ci-only-access-secret-not-used-anywhere-else
+      JWT_REFRESH_SECRET: ci-only-refresh-secret-not-used-anywhere-else
 
     steps:
       - uses: actions/checkout@v7
