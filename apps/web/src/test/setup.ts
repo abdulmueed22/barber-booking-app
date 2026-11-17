@@ -7,3 +7,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+// jsdom gaps that Radix (dropdown menu, radio group) relies on.
+class NoopResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+globalThis.ResizeObserver ??= NoopResizeObserver as unknown as typeof ResizeObserver;
+const elementProto = Element.prototype as unknown as Record<string, unknown>;
+const elementShims: Record<string, () => unknown> = {
+  hasPointerCapture: () => false,
+  releasePointerCapture: () => undefined,
+  scrollIntoView: () => undefined,
+};
+for (const [name, shim] of Object.entries(elementShims)) elementProto[name] ??= shim;

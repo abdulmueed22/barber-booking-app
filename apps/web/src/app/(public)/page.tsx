@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 /** Temporary setup-check page (Phase 0). Task 4.3 replaces it with the real home page. */
 export default function HomePage() {
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-12">
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
       <Card className="w-full max-w-md gap-0 overflow-hidden py-0">
         <div aria-hidden="true" className="h-[3px] bg-brand" />
         <CardHeader className="gap-1 py-6">

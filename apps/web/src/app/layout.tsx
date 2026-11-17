@@ -19,7 +19,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'Barber Booking',
+  title: { default: 'Barber Booking', template: '%s · Barber Booking' },
   description: 'Book your next haircut.',
 };
 

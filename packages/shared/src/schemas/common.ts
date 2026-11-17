@@ -7,23 +7,34 @@ import { z } from 'zod';
 
 export const uuidSchema = z.uuid();
 
-export const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const EMAIL_MESSAGE = 'Enter a valid email address';
+
+export const emailSchema = z
+  .string(EMAIL_MESSAGE)
+  .trim()
+  .toLowerCase()
+  .max(254, EMAIL_MESSAGE)
+  .pipe(z.email(EMAIL_MESSAGE));
 
 const PASSWORD_MESSAGE = 'Use 8–72 characters with at least one letter and one number';
 
 /** 72 characters is bcrypt's input limit. */
 export const passwordSchema = z
-  .string()
+  .string(PASSWORD_MESSAGE)
   .min(8, PASSWORD_MESSAGE)
   .max(72, PASSWORD_MESSAGE)
   .regex(/[A-Za-z]/, PASSWORD_MESSAGE)
   .regex(/[0-9]/, PASSWORD_MESSAGE);
 
-export const personNameSchema = z.string().trim().min(2).max(100);
+export const personNameSchema = z
+  .string('Enter your name')
+  .trim()
+  .min(2, 'Enter at least 2 characters')
+  .max(100, 'Use at most 100 characters');
 
 /** Strips spaces and dashes, then accepts 10–15 digits with an optional leading `+`. */
 export const phoneSchema = z
-  .string()
+  .string('Enter a valid phone number')
   .transform((value) => value.replace(/[\s-]/g, ''))
   .pipe(z.string().regex(/^\+?[0-9]{10,15}$/, 'Enter a valid phone number'));
 
