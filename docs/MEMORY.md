@@ -13,8 +13,8 @@
 ## Current status
 
 - **Current phase:** Phase 2 — Auth and RBAC (Phase 1 reviewed: PASS WITH NOTES)
-- **Next task:** 2.1, starting with the Phase 1 Medium review note (strip Drizzle query params from error logs). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/spec-phase 2`
+- **Next task:** 2.1, starting with review fixes R1/R2 (spec §4). Local JWT secrets are set. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/build-phase 2` (spec approved 2026-11-17)
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -36,7 +36,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
-| 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
+| 2 Auth and RBAC | Approved | ⬜ | ⬜ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
@@ -73,7 +73,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ⬜ 2.3 Login/register pages, auth hook, navbar
 - ⬜ 2.4 Next.js route protection, /403, auto refresh
 - ⬜ 2.5 Forgot/reset password (P2)
-- ⬜ 2.6 Email verification (P3)
+- ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1)
 
 ### Phase 3 — Barber onboarding and shop (→ M1)
 - ⬜ 3.1 Cloudinary signed uploads + ImageUploader
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-17: Admins cannot open `/account`, `/book` or `/barber`; they manage all customers and barbers (list, approve shops, remove profiles) from `/admin` in Phase 9. ARCHITECTURE.md updated? no (spec phase 2, Phase 9 spec)
 - 2026-11-17: Checks, uniques, trigram and HNSW indexes live in the Drizzle schema; only `no_staff_overlap` is custom SQL; CI drift check (`db:generate` + `git diff --exit-code`). ARCHITECTURE.md updated? yes (§7)
 - 2026-11-17: New env vars `SEED_DEMO_PASSWORD`, `SEED_ALLOW_RESET` (seed only). ARCHITECTURE.md updated? yes (§13)
 - 2026-11-17: Drizzle 0.45 (stable) instead of the 1.0 beta. ARCHITECTURE.md updated? no
@@ -227,6 +228,15 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 7
+- Step: `/spec-phase 2` → wrote `docs/specs/phase-02-auth.md` (Status Draft). Tasks 2.1–2.5 in scope (2.5 is P2); 2.6 ⏭ deferred to Phase 8
+- Design: HMAC-hashed rotating refresh tokens with a 30 s reuse interval; Next 16 `proxy.ts` (renamed from middleware.ts) refreshes expired sessions; new env vars `BCRYPT_COST`, `TRUST_PROXY_HOPS`; JWT secrets now required, min 32 chars
+- Phase 1 review notes R1 (Drizzle params in logs) and R2 (seed reply time) are the first step of 2.1
+- Open questions for human: refresh inside proxy, 30 s reuse interval, admins blocked from /account /book /barber; action: replace `change-me` JWT secrets in `.env`
+- Human answers: refresh in proxy yes; reuse interval left to Claude (kept 30 s); admins blocked from customer/barber areas but manage all users and approve shops in Phase 9. Claude generated local JWT secrets into `.env`
+- Spec approved in chat
+- Next: `/build-phase 2`
 
 ### 2026-11-17 — Session 6
 - Step: `/review-phase 1` (quick, at the human's request). Reviewer: PASS WITH NOTES, no Critical/High, so no fixes and no re-review
