@@ -201,7 +201,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
 - CI actions bumped to v7 in task 1.1 (Node 20 deprecation warning); not yet run on GitHub
-- `pg` prints an SSL-mode warning: the Neon `DATABASE_URL` uses `sslmode=require`. Change it to `sslmode=verify-full` in the local `.env` to keep today's behaviour and silence the warning
+- Local `.env` `DATABASE_URL` now uses `sslmode=verify-full` (same behaviour as before, no `pg` SSL warning). Use the same in production URLs (Neon/Render)
 - Neon cold connections take about 2 s from this machine (pool connect timeout is 10 s; the health ping limit stays 2 s)
 - Local DB tests and the seed reset the Neon dev branch; re-run `npm run db:seed` any time to restore demo data
 - `RUN_DB_TESTS=1` is now set locally (human, 2026-11-17). Never gate must-run tests (e.g. booking concurrency) behind anything CI skips
