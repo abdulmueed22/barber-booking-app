@@ -55,7 +55,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 ### Phase 0 — Setup
 - 🟡 0.1 Monorepo (npm workspaces)
 - 🟡 0.2 TS strict, ESLint, Prettier, .env.example
-- ⬜ 0.3 Docker Compose Postgres (pgvector image)
+- 🟡 0.3 Docker Compose Postgres (pgvector image)
 - ⬜ 0.4 Express skeleton + health check
 - ⬜ 0.5 Next.js skeleton + /api rewrite
 - ⬜ 0.6 Vitest, Supertest, GitHub Actions CI

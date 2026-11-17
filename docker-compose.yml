@@ -1,0 +1,27 @@
+# Local PostgreSQL 16 with pgvector for development.
+#   Start:  docker compose up -d      Reset data:  docker compose down -v
+# If port 5432 is already used (for example by a Postgres installed directly on Windows),
+# stop that service or change the mapping to "5433:5432" and update DATABASE_URL in .env.
+# Credentials are for local development only.
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: barber-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: barber
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d barber']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
