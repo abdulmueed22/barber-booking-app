@@ -1,0 +1,55 @@
+import {
+  boolean,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  smallint,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { bookings } from './bookings';
+import { id, timestamps, timestamptz } from './columns';
+import { shops } from './shops';
+import { users } from './users';
+
+/** One review per completed booking (FR-REV-01..04). */
+export const reviews = pgTable(
+  'reviews',
+  {
+    id: id(),
+    bookingId: uuid()
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'restrict' }),
+    customerId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    shopId: uuid()
+      .notNull()
+      .references(() => shops.id, { onDelete: 'restrict' }),
+    rating: smallint().notNull(),
+    comment: varchar({ length: 1000 }),
+    barberReply: varchar({ length: 1000 }),
+    barberRepliedAt: timestamptz(),
+    isHidden: boolean().notNull().default(false),
+    reportCount: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index('reviews_shop_created_idx').on(t.shopId, t.createdAt)],
+);
+
+/** One report per user per review, so a single user cannot inflate `report_count`. */
+export const reviewReports = pgTable(
+  'review_reports',
+  {
+    reviewId: uuid()
+      .notNull()
+      .references(() => reviews.id, { onDelete: 'cascade' }),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    reason: varchar({ length: 300 }),
+    ...timestamps,
+  },
+  (t) => [primaryKey({ name: 'review_reports_pkey', columns: [t.reviewId, t.userId] })],
+);

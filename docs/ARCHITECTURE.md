@@ -190,8 +190,8 @@ The frontend always calls relative URLs (`/api/v1/...`). Cookies are then first-
 - Soft delete via `is_active` / `status`; never hard-delete shops, bookings or reviews
 - Extensions created in the first migration: `pgcrypto`, `btree_gist`, `pg_trgm`, `vector`
 
-**Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs`.
-Full field lists are in the SRS §5. Keep schema files in `apps/api/src/db/schema/`.
+**Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `review_reports`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs` (21).
+Base field lists are in the SRS §5. The schema adds columns later phases need (e.g. `shops.timezone`, `indexed_at`, Cloudinary `*_public_id`, `bookings.reminder_*_sent_at`, `walk_in_name`, `refresh_tokens.replaced_by_id`); the full, authoritative column list is `docs/specs/phase-01-database.md` §4 and the Drizzle files in `apps/api/src/db/schema/`. `review_reports` (one report per user per review) keeps `reviews.report_count` honest.
 
 **Constraints that must exist (custom SQL migration)**
 

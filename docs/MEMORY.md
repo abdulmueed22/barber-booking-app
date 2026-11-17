@@ -62,7 +62,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 
 ### Phase 1 — Database
 - 🟡 1.1 Drizzle + extensions migration
-- ⬜ 1.2 All table schemas
+- 🟡 1.2 All table schemas
 - ⬜ 1.3 Exclusion constraint + checks + HNSW index
 - ⬜ 1.4 Seed script
 - ⬜ 1.5 Shared enums and Zod schemas
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-17: Schema has 21 tables (adds `review_reports`) and extra columns beyond the SRS (`shops.timezone/indexed_at/approved_at/*_public_id`, booking reminder/cancel/walk-in fields, etc.); human approved in the phase 1 spec. ARCHITECTURE.md updated? yes (§7)
 - 2026-11-17: Node 22 LTS instead of Node 20 (Node 20 is end-of-life; human chose the installed version). `.nvmrc` = 22, CI and tsup target node22. ARCHITECTURE.md updated? yes (§3)
 - 2026-11-17: Added `LOG_LEVEL` env var for pino (tests use `silent`). ARCHITECTURE.md updated? yes (§13)
 - 2026-11-17: One root `.env` for local dev, loaded by the api (dotenv) and Next.js (`@next/env` loadEnvConfig). ARCHITECTURE.md updated? no (spec phase 0)
