@@ -1,2 +1,26 @@
+# dependencies
 node_modules/
+
+# builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# env (never commit secrets)
 .env
+.env.*
+!.env.example
+
+# misc
+*.log
+*.pem
+.DS_Store
+.vercel

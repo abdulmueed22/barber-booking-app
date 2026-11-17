@@ -54,7 +54,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 
 ### Phase 0 — Setup
 - 🟡 0.1 Monorepo (npm workspaces)
-- ⬜ 0.2 TS strict, ESLint, Prettier, .env.example
+- 🟡 0.2 TS strict, ESLint, Prettier, .env.example
 - ⬜ 0.3 Docker Compose Postgres (pgvector image)
 - ⬜ 0.4 Express skeleton + health check
 - ⬜ 0.5 Next.js skeleton + /api rewrite
@@ -182,6 +182,11 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-17: Node 22 LTS instead of Node 20 (Node 20 is end-of-life; human chose the installed version). `.nvmrc` = 22, CI and tsup target node22. ARCHITECTURE.md updated? yes (§3)
+- 2026-11-17: Added `LOG_LEVEL` env var for pino (tests use `silent`). ARCHITECTURE.md updated? yes (§13)
+- 2026-11-17: One root `.env` for local dev, loaded by the api (dotenv) and Next.js (`@next/env` loadEnvConfig). ARCHITECTURE.md updated? no (spec phase 0)
+- 2026-11-17: Local dev DB is a free Neon dev branch for now (Docker not installed); docker-compose.yml kept for later and verified via CI's pgvector service. ARCHITECTURE.md updated? no
+- 2026-11-17: Tooling pins: TypeScript 5.9 (typescript-eslint supports <6.1, so not TS 7) and ESLint 9 (React lint plugins do not support ESLint 10 yet). ARCHITECTURE.md updated? no
 - 2026-11-17: Phase workflow adopted: each phase is spec → build → review via `/spec-phase`, `/build-phase`, `/review-phase`; review by separate `phase-reviewer` agent (quality gate per phase). ARCHITECTURE.md updated? no (documented in CLAUDE.md)
 - 2026-11-17: Design system fixed: charcoal `#1C1917` + brass gold `#A16207` on stone neutrals, Playfair Display + Inter, Soft UI Evolution (from UI UX Pro Max). Tokens in CLAUDE.md §5. ARCHITECTURE.md updated? no (CLAUDE.md §5 is the source)
 - 2026-11-17: Initial architecture set in ARCHITECTURE.md (Next.js + Express + PostgreSQL/pgvector, Drizzle, own JWT auth, Cloudinary, Gemini, free hosting). ARCHITECTURE.md updated? yes

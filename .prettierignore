@@ -1,0 +1,10 @@
+node_modules
+.next
+dist
+coverage
+package-lock.json
+docs/*.docx
+apps/web/next-env.d.ts
+apps/web/AGENTS.md
+# Markdown docs are hand- and skill-maintained; Prettier table padding would churn them
+*.md

@@ -50,7 +50,7 @@ Do not add a paid service, a credit-card-only service, or a new dependency that 
 | Language | TypeScript everywhere (`strict: true`) |
 | Monorepo | **npm workspaces** |
 | Frontend | **Next.js (App Router)**, Tailwind CSS, **shadcn/ui**, TanStack Query, React Hook Form + Zod, react-leaflet, Recharts (admin charts) |
-| Backend | **Node.js 20 LTS + Express**, Zod validation, pino logging, helmet, cors, express-rate-limit, cookie-parser |
+| Backend | **Node.js 22 LTS + Express**, Zod validation, pino logging, helmet, cors, express-rate-limit, cookie-parser |
 | Database | **PostgreSQL 15+** with extensions `pgvector`, `btree_gist`, `pg_trgm` |
 | ORM | **Drizzle ORM + drizzle-kit** (native pgvector type; custom SQL migrations for constraints) |
 | Auth | Own JWT auth in Express: `jsonwebtoken` (API) + `jose` (Next.js middleware), `bcrypt` |
@@ -304,6 +304,7 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 # apps/api
 NODE_ENV=development
 PORT=4000
+LOG_LEVEL=info                  # pino level; tests use silent
 DATABASE_URL=postgres://postgres:postgres@localhost:5432/barber
 JWT_ACCESS_SECRET=change-me
 JWT_REFRESH_SECRET=change-me

@@ -486,3 +486,11 @@ Tests never call the network outside localhost.
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+**Installed versions:** Next.js 16.4.6, React 19.3, Tailwind CSS 4.3, Express 5, Zod 4, ESLint 9, TypeScript 5.9.3, Vitest (latest at install).
+
+- **0.1 / 0.2 — Node 22.** Per the human's answer, `.nvmrc` is `22`, the tsup target is `node22`, and ARCHITECTURE §3 now says Node 22 LTS. `engines` stays `>=20`
+- **0.2 — TypeScript 5.9, not 7.** TypeScript 7 is `latest` on npm, but typescript-eslint supports only `<6.1`. ESLint is pinned to 9 because `eslint-plugin-react`/`jsx-a11y` (pulled by Next's config) do not support ESLint 10; the root config uses `@next/eslint-plugin-next` and `eslint-plugin-react-hooks` directly
+- **0.2 — Markdown excluded from Prettier.** The spec said to format `docs/` once. Prettier pads every Markdown table, so each later spec or MEMORY.md edit written in compact style would fail `prettier --check`. `*.md` is in `.prettierignore`; code and config files are formatted
+- **0.2 — `jsx: "react-jsx"` in the web tsconfig** (the spec said `preserve`). Next.js 16 sets and enforces `react-jsx`
+- **0.2 — `apps/web/AGENTS.md` kept.** `next dev` regenerates it (Next.js agent rules); it is excluded from Prettier
