@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 01 — Database (BUILDPLAN Phase 1, P0) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M1 is reached at the end of Phase 3) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-17 |
@@ -781,3 +781,24 @@ labels, and reusable field schemas that Phase 2+ request schemas and React Hook 
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+**Installed versions:** drizzle-orm 0.45.4 and drizzle-kit 0.31.11 (latest stable; 1.0 is still beta), bcrypt 6, date-fns 4.4, date-fns-tz 3.2.
+`numeric` columns use Drizzle's `mode: 'number'`; relations use the 0.x `relations()` API (Open questions 6 and 8).
+
+- **1.1 — dotenv helper moved** to `src/config/dotenv.ts` (re-exported from `env.ts`), so `drizzle.config.ts` and the seed can load `.env` without running env validation
+- **1.1 — pool connect timeout raised from 2 s to 10 s.** The first `db:migrate` against Neon failed: a cold TLS connection from this machine takes about 1.7–2 s. `pingDb` keeps its own 2 s limit, so the health check behaves as before
+- **1.1 — `health.db.test.ts` opens one pooled connection in `beforeAll`.** It was flaky for the same reason. The test checks the endpoint, not connect latency; its assertion is unchanged
+- **1.1 — CI actions bumped to `actions/checkout@v7` and `actions/setup-node@v7`** (current majors), which removes the Node 20 deprecation warning
+- **1.1 — `apps/api/src/db/migrations/meta` is in `.prettierignore`.** drizzle-kit owns that JSON. Run Prettier from the repo root; running it from `apps/api` skips the root ignore file
+- **1.1 — extra test helpers** in `src/test/db.ts`: `expectPgError` (runs a statement in a savepoint and returns `{ code, constraint }`) and `pgErrorOf`
+- **1.2 — enum TypeScript types** (`UserRole`, `BookingStatus`…) were added to `packages/shared/src/enums.ts` together with the tuples, because the seed (1.4) needed them before 1.5
+- **1.2 — FK constraint names** are drizzle-kit's defaults (e.g. `bookings_customer_id_users_id_fk`). Every constraint and index the spec names has its exact name
+- **1.3 — bug fix in `mapError`.** Drizzle 0.45 wraps driver errors in `DrizzleQueryError` with the pg error as `cause`, so a real `23P01` was mapped to 500. `mapError` now looks through a short `cause` chain for the SQLSTATE code. Caught by the spec's real-DB test; a unit test for the wrapped shape was added
+- **1.3 — check constraints are written with raw column names** (`sql\`ends_at > starts_at\``), which keeps the generated SQL exact
+- **1.4 — logos are null.** Cloudinary's public demo cloud has no neutral logo images, so the UI will show initials. Covers, gallery and staff photos use demo-cloud URLs that returned 200 (image/jpeg) on 2026-11-17 (human's answer to Open question 2). Staff rows also get demo photos
+- **1.4 — 71 bookings (about 12 per shop)**, slightly above "about 10": 11 planned per shop, plus walk-ins on every second shop and Fade Studio's today and tomorrow bookings
+- **1.4 — pure inputs module** `src/db/seed/inputs.ts`, so unit tests run the generator on the real demo data without a database
+- **1.4 — slot times are converted once per day** (opening time) and then stepped in minutes. This is exact for `Asia/Karachi` (no DST) and makes the generator about 30× faster. A unit test runs it for every week of a year at four times of day
+- **1.4 — `seed.db.test.ts` seeds with the current time and the real seed password**, so the dev database stays usable for manual testing after `npm test`. The pinned-clock checks live in the unit tests
+- **1.4 — seeded users have `email_verified = true`**, so task 2.6 (booking requires a verified email) will not lock out demo accounts
+- **1.5 — extras:** `USER_ROLE_LABELS`, `MAX_PAGE_LIMIT`, `DEFAULT_TIMEZONE` and the `PaginationQuery` type
