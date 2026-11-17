@@ -1,4 +1,4 @@
-﻿# MEMORY.md — Build progress and project memory
+# MEMORY.md — Build progress and project memory
 
 > **For Claude Code:** Read this file at the start of every session and update it at the end.
 > It is the only record of what has been done. Keep it short and factual.
@@ -58,7 +58,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 0.3 Docker Compose Postgres (pgvector image)
 - 🟡 0.4 Express skeleton + health check
 - ✅ 0.5 Next.js skeleton + /api rewrite
-- ⬜ 0.6 Vitest, Supertest, GitHub Actions CI
+- 🟡 0.6 Vitest, Supertest, GitHub Actions CI
 
 ### Phase 1 — Database
 - ⬜ 1.1 Drizzle + extensions migration
