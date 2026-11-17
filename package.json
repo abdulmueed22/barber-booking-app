@@ -31,8 +31,5 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.73.0"
-  },
-  "overrides": {
-    "jsdom": "26.1.0"
   }
 }
