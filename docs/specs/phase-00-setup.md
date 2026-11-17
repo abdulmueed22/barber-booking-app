@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 00 — Project setup (BUILDPLAN Phase 0, P0) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M1 is reached at the end of Phase 3) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-17 |
@@ -494,3 +494,16 @@ Tests never call the network outside localhost.
 - **0.2 — Markdown excluded from Prettier.** The spec said to format `docs/` once. Prettier pads every Markdown table, so each later spec or MEMORY.md edit written in compact style would fail `prettier --check`. `*.md` is in `.prettierignore`; code and config files are formatted
 - **0.2 — `jsx: "react-jsx"` in the web tsconfig** (the spec said `preserve`). Next.js 16 sets and enforces `react-jsx`
 - **0.2 — `apps/web/AGENTS.md` kept.** `next dev` regenerates it (Next.js agent rules); it is excluded from Prettier
+- **0.3 — not run locally.** Docker is not installed (the human chose Neon). The same `pgvector/pgvector:pg16` image runs as CI's service container. A native Postgres already listens on port 5432 on this machine, so Docker will need port `5433` later
+- **0.4 — `db: ok` path not verified locally.** No reachable database (the native Postgres rejects the default dev credentials). The 503 path, env failure, headers, 404 and `INVALID_JSON` were checked by hand. The real-DB test covers `db: ok` in CI
+- **0.4 — `parseEnv` exported** so tests can check validation without `process.exit`. `.env` is found by walking up from the working directory (works from the repo root, `apps/api` and `apps/api/dist`)
+- **0.4 — tsup options live in `apps/api/tsup.config.ts`.** The tsup CLI does not accept `--noExternal`
+- **0.5 — shadcn/ui v4 (Radix base).** It uses shadcn's own `cn` package (MIT, shadcn-ui org) instead of `clsx` + `tailwind-merge`, and the Sonner component brings `next-themes`. `Providers` wraps the app in `ThemeProvider` (class strategy, light default, no system) so toasts match the light theme until the Phase 11 toggle
+- **0.5 — Button defaults changed** to `h-11` (44 px touch target), `rounded-lg`, `cursor-pointer` and 200 ms color transitions per CLAUDE.md §5. Status colors (`success`, `warning`, `info`, `cancelled`) are Tailwind tokens
+- **0.5 — "Try again" uses `aria-disabled`** while refetching instead of `disabled`, so keyboard focus is not dropped. On success the button unmounts and the live region announces "API ok"
+- **0.5 — `cacheComponents` and `partialPrefetching`** (create-next-app 16.4 defaults) are kept. `turbopack.root` points at the repo root
+- **0.5 — not checked in a real browser at 360 px.** Layout uses `w-full max-w-md` + `px-4`; the reviewer or human should confirm visually
+- **0.6 — DB-backed test gated by `RUN_DB_TESTS=1`.** The spec wanted it to always run; with no local database `npm test` would always fail. CI sets the flag. With the flag set it fails loudly ("Postgres at DATABASE_URL is not reachable"). `RUN_DB_TESTS` is in `.env.example`
+- **0.6 — jsdom pinned to 26.1 at the root** (plus an `overrides` entry). jsdom 27 needs `require(esm)`, which Node enables only from 22.12; the local Node is 22.11. Vitest resolved to 4.1. The web config is `vitest.config.mts` because the web package is not `type: module`
+- **0.6 — extra tests** beyond the spec list: env errors never echo values, and `apiFetch` sets a JSON content type when a body is sent
+- **0.6 — CI not yet run.** It needs the human's push. `npm audit` reports 5 low/moderate advisories in dev tooling only (esbuild 0.27 via tsup, affecting esbuild's dev server which is unused; minimatch via the shadcn CLI). No runtime dependency is affected
