@@ -1,0 +1,214 @@
+# MEMORY.md — Build progress and project memory
+
+> **For Claude Code:** Read this file at the start of every session and update it at the end.
+> It is the only record of what has been done. Keep it short and factual.
+> - Tick tasks only when their **Done when** criteria in `BUILDPLAN.md` pass, along with lint, typecheck and tests
+> - Never delete history. Add new entries at the **top** of the session log
+> - Record every decision that changes or clarifies `ARCHITECTURE.md` in the *Decisions log*
+>
+> Status: ⬜ not started · 🟡 in progress · ✅ done · ⏭ deferred · ⛔ blocked (say why under Known issues)
+
+---
+
+## Current status
+
+- **Current phase:** Phase 0 — Project setup
+- **Next task:** 0.1
+- **Next pipeline step:** human reviews and approves `docs/specs/phase-00-setup.md`, then `/build-phase 0`
+- **Last milestone reached:** none
+- **Live URLs:** web: — · api: —
+- **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
+
+### Milestones
+
+- ⬜ **M1** App runs: register, log in, barber creates shop (end of Phase 3)
+- ⬜ **M2** Core product: search + booking + barber booking management (end of Phase 6)
+- ⬜ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9)
+- ⬜ **M4** RAG chatbot live (end of Phase 10)
+- ⬜ **M5** Deployed on free hosting, README done (end of Phase 12)
+
+### Phase pipeline
+
+Each phase goes spec → build → review (see `CLAUDE.md` §2). Spec values: ⬜ · Draft · Approved.
+Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previous phase's Review is ✅.
+
+| Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
+|---|---|---|---|---|
+| 0 Setup | Approved | ⬜ | ⬜ | `docs/specs/phase-00-setup.md` |
+| 1 Database | ⬜ | ⬜ | ⬜ | — |
+| 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
+| 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
+| 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
+| 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
+| 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
+| 7 Reviews | ⬜ | ⬜ | ⬜ | — |
+| 8 Notifications | ⬜ | ⬜ | ⬜ | — |
+| 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
+| 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
+| 11 Polish | ⬜ | ⬜ | ⬜ | — |
+| 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
+
+---
+
+## Task tracker
+
+### Phase 0 — Setup
+- ⬜ 0.1 Monorepo (npm workspaces)
+- ⬜ 0.2 TS strict, ESLint, Prettier, .env.example
+- ⬜ 0.3 Docker Compose Postgres (pgvector image)
+- ⬜ 0.4 Express skeleton + health check
+- ⬜ 0.5 Next.js skeleton + /api rewrite
+- ⬜ 0.6 Vitest, Supertest, GitHub Actions CI
+
+### Phase 1 — Database
+- ⬜ 1.1 Drizzle + extensions migration
+- ⬜ 1.2 All table schemas
+- ⬜ 1.3 Exclusion constraint + checks + HNSW index
+- ⬜ 1.4 Seed script
+- ⬜ 1.5 Shared enums and Zod schemas
+
+### Phase 2 — Auth and RBAC
+- ⬜ 2.1 Register/login/logout/refresh/me
+- ⬜ 2.2 authenticate/authorize middleware + login rate limit
+- ⬜ 2.3 Login/register pages, auth hook, navbar
+- ⬜ 2.4 Next.js route protection, /403, auto refresh
+- ⬜ 2.5 Forgot/reset password (P2)
+- ⬜ 2.6 Email verification (P3)
+
+### Phase 3 — Barber onboarding and shop (→ M1)
+- ⬜ 3.1 Cloudinary signed uploads + ImageUploader
+- ⬜ 3.2 Shop create/update API + default staff
+- ⬜ 3.3 Nominatim geocoding + manual pin (P2)
+- ⬜ 3.4 Hours + time off API
+- ⬜ 3.5 Services CRUD
+- ⬜ 3.6 Staff CRUD + staff services (P2)
+- ⬜ 3.7 Logo, cover, gallery photos
+- ⬜ 3.8 /barber/onboarding wizard
+- ⬜ 3.9 Barber layout + shop/services/staff/hours/settings pages
+
+### Phase 4 — Public browsing
+- ⬜ 4.1 GET /shops search + filters
+- ⬜ 4.2 GET /shops/:slug
+- ⬜ 4.3 Home page
+- ⬜ 4.4 /shops results page
+- ⬜ 4.5 /shops/[slug] profile page
+- ⬜ 4.6 Map view + near me (P2)
+- ⬜ 4.7 Favourites (P2)
+
+### Phase 5 — Slots and booking
+- ⬜ 5.1 Slot engine + unit tests
+- ⬜ 5.2 GET slots endpoint
+- ⬜ 5.3 POST /bookings + concurrency test
+- ⬜ 5.4 Booking flow page
+- ⬜ 5.5 Booking success page + .ics (P2)
+- ⬜ 5.6 My bookings, cancel, reschedule
+- ⬜ 5.7 Book again (P3)
+
+### Phase 6 — Barber booking management (→ M2)
+- ⬜ 6.1 Barber bookings API + status actions
+- ⬜ 6.2 /barber/calendar
+- ⬜ 6.3 /barber/bookings
+- ⬜ 6.4 Walk-in booking (P2)
+- ⬜ 6.5 /barber dashboard
+
+### Phase 7 — Reviews
+- ⬜ 7.1 Create review + rating aggregate
+- ⬜ 7.2 Review form + /account/reviews
+- ⬜ 7.3 Barber reply + /barber/reviews (P2)
+- ⬜ 7.4 Report review
+
+### Phase 8 — Notifications
+- ⬜ 8.1 Email service (console/resend/smtp)
+- ⬜ 8.2 Booking + shop status emails
+- ⬜ 8.3 In-app notifications bell (P2)
+- ⬜ 8.4 Reminder job + cron (P2)
+
+### Phase 9 — Admin panel (→ M3)
+- ⬜ 9.1 Admin layout + admin_logs helper
+- ⬜ 9.2 Shop approval pages
+- ⬜ 9.3 User management
+- ⬜ 9.4 Review/photo moderation
+- ⬜ 9.5 Admin dashboard
+- ⬜ 9.6 Admin bookings (P2)
+- ⬜ 9.7 Categories + cities (P2)
+- ⬜ 9.8 Activity log viewer (P2)
+
+### Phase 10 — RAG chatbot (→ M4)
+- ⬜ 10.1 lib/llm.ts (Gemini/Groq + fakes)
+- ⬜ 10.2 Ingestion service
+- ⬜ 10.3 Shop indexer + reindex job
+- ⬜ 10.4 /admin/chatbot knowledge base
+- ⬜ 10.5 POST /chat SSE pipeline
+- ⬜ 10.6 Chat widget
+- ⬜ 10.7 /help page (P2)
+- ⬜ 10.8 Admin chat logs (P2)
+- ⬜ 10.9 Eval script (P2)
+
+### Phase 11 — Polish
+- ⬜ 11.1 Loading/empty/error states
+- ⬜ 11.2 SEO, sitemap, robots
+- ⬜ 11.3 Accessibility + mobile pass
+- ⬜ 11.4 Static pages (P3)
+- ⬜ 11.5 Playwright E2E
+- ⬜ 11.6 Google sign-in (P3)
+
+### Phase 12 — Deployment (→ M5)
+- ⬜ 12.1 Neon DB + migrate + seed
+- ⬜ 12.2 API on Render
+- ⬜ 12.3 Web on Vercel + cookie check
+- ⬜ 12.4 GitHub Actions cron
+- ⬜ 12.5 README
+
+---
+
+## External accounts and keys (free tiers)
+
+Record only **whether** each is set up, never the secret values.
+
+| Service | Purpose | Set up? | Env vars |
+|---|---|---|---|
+| Cloudinary | Images | ⬜ | CLOUDINARY_* , NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME |
+| Google AI Studio (Gemini) | LLM + embeddings | ⬜ | GOOGLE_API_KEY, LLM_MODEL |
+| Groq (optional) | Backup LLM | ⬜ | GROQ_API_KEY |
+| Resend / Brevo / Gmail SMTP | Email | ⬜ | EMAIL_PROVIDER, RESEND_API_KEY or SMTP_* |
+| Neon or Supabase | Production Postgres | ⬜ | DATABASE_URL |
+| Render | API hosting | ⬜ | (dashboard env vars) |
+| Vercel | Web hosting | ⬜ | API_URL, JWT_ACCESS_SECRET |
+| cron-job.org (optional) | Scheduled jobs | ⬜ | CRON_SECRET |
+
+---
+
+## Decisions log
+
+Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
+
+- 2026-11-17: Phase workflow adopted: each phase is spec → build → review via `/spec-phase`, `/build-phase`, `/review-phase`; review by separate `phase-reviewer` agent (quality gate per phase). ARCHITECTURE.md updated? no (documented in CLAUDE.md)
+- 2026-11-17: Design system fixed: charcoal `#1C1917` + brass gold `#A16207` on stone neutrals, Playfair Display + Inter, Soft UI Evolution (from UI UX Pro Max). Tokens in CLAUDE.md §5. ARCHITECTURE.md updated? no (CLAUDE.md §5 is the source)
+- 2026-11-17: Initial architecture set in ARCHITECTURE.md (Next.js + Express + PostgreSQL/pgvector, Drizzle, own JWT auth, Cloudinary, Gemini, free hosting). ARCHITECTURE.md updated? yes
+
+---
+
+## Known issues / blockers / TODO
+
+- (none yet)
+
+---
+
+## Session log
+
+Newest first. Keep each entry to 3–6 lines.
+
+<!--
+### YYYY-MM-DD — Session N
+- Tasks: 3.4 ✅, 3.5 🟡
+- Changed: apps/api/src/modules/availability/*, apps/web/src/app/barber/hours/page.tsx
+- Tests: 12 new, all passing
+- Notes: time-off overlap check done in service, not DB
+- Next: finish 3.5 services CRUD UI
+-->
+
+### 2026-11-17 — Session 1
+- Step: `/spec-phase 0` → wrote `docs/specs/phase-00-setup.md` (Status Draft). Tasks 0.1–0.6 in scope, none deferred
+- Found: Docker not installed; folder not yet a git repo; local Node 22.11 vs ARCHITECTURE's Node 20
+- Open questions for human: Node 22 vs 20, Docker install (or Neon fallback), GitHub repo + push for CI
+- Next: human approves spec, then `/build-phase 0`
