@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 1 — Database (Phase 0 reviewed: PASS WITH NOTES)
-- **Next task:** 1.1 (and confirm CI green on `8df18d7` or the first Phase 1 push to tick 0.3, 0.6)
-- **Next pipeline step:** `/build-phase 1`
+- **Current phase:** Phase 1 — Database (built, awaiting review)
+- **Next task:** review Phase 1; human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/review-phase 1`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -35,7 +35,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
-| 1 Database | Approved | ⬜ | ⬜ | `docs/specs/phase-01-database.md` |
+| 1 Database | Approved | ✅ | ⬜ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,9 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-17: Checks, uniques, trigram and HNSW indexes live in the Drizzle schema; only `no_staff_overlap` is custom SQL; CI drift check (`db:generate` + `git diff --exit-code`). ARCHITECTURE.md updated? yes (§7)
+- 2026-11-17: New env vars `SEED_DEMO_PASSWORD`, `SEED_ALLOW_RESET` (seed only). ARCHITECTURE.md updated? yes (§13)
+- 2026-11-17: Drizzle 0.45 (stable) instead of the 1.0 beta. ARCHITECTURE.md updated? no
 - 2026-11-17: Schema has 21 tables (adds `review_reports`) and extra columns beyond the SRS (`shops.timezone/indexed_at/approved_at/*_public_id`, booking reminder/cancel/walk-in fields, etc.); human approved in the phase 1 spec. ARCHITECTURE.md updated? yes (§7)
 - 2026-11-17: Node 22 LTS instead of Node 20 (Node 20 is end-of-life; human chose the installed version). `.nvmrc` = 22, CI and tsup target node22. ARCHITECTURE.md updated? yes (§3)
 - 2026-11-17: Added `LOG_LEVEL` env var for pino (tests use `silent`). ARCHITECTURE.md updated? yes (§13)
@@ -197,7 +200,10 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 ## Known issues / blockers / TODO
 
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
-- CI warning: `actions/checkout@v4` and `actions/setup-node@v4` target deprecated Node 20; bump them in task 1.1
+- CI actions bumped to v7 in task 1.1 (Node 20 deprecation warning); not yet run on GitHub
+- `pg` prints an SSL-mode warning: the Neon `DATABASE_URL` uses `sslmode=require`. Change it to `sslmode=verify-full` in the local `.env` to keep today's behaviour and silence the warning
+- Neon cold connections take about 2 s from this machine (pool connect timeout is 10 s; the health ping limit stays 2 s)
+- Local DB tests and the seed reset the Neon dev branch; re-run `npm run db:seed` any time to restore demo data
 - `RUN_DB_TESTS=1` is now set locally (human, 2026-11-17). Never gate must-run tests (e.g. booking concurrency) behind anything CI skips
 - Local DB: set a Neon dev `DATABASE_URL` in the root `.env`, then `RUN_DB_TESTS=1 npm test` checks `db: ok` locally
 - A native Postgres already listens on port 5432 on this machine; use `5433:5432` if Docker is installed later
@@ -219,6 +225,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 5
+- Step: `/build-phase 1`. Base commit ecc1ed6. Tasks 1.1–1.5 ✅ (commits 5ec3e7f, 17db3d3, 09da5b0, 7fb4d8d, 7773cb8)
+- Tests: api 64 (incl. 26 real-DB tests on Neon), web 13, shared 25; lint, typecheck, build pass; `db:generate` reports no drift
+- Fixed: `mapError` missed Drizzle-wrapped pg errors (23P01 → 500); now unwraps `cause`
+- Notes: 21 tables, seed = 18 users, 7 shops, 71 bookings, 21 reviews; demo password Demo@12345. Deviations in spec §8
+- Next: human pushes `main` (CI), then `/review-phase 1`
 
 ### 2026-11-17 — Session 4
 - Step: `/spec-phase 1` → wrote `docs/specs/phase-01-database.md` (Status Draft). Tasks 1.1–1.5 in scope, none deferred

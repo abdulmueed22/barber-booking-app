@@ -794,7 +794,7 @@ labels, and reusable field schemas that Phase 2+ request schemas and React Hook 
 - **1.2 — enum TypeScript types** (`UserRole`, `BookingStatus`…) were added to `packages/shared/src/enums.ts` together with the tuples, because the seed (1.4) needed them before 1.5
 - **1.2 — FK constraint names** are drizzle-kit's defaults (e.g. `bookings_customer_id_users_id_fk`). Every constraint and index the spec names has its exact name
 - **1.3 — bug fix in `mapError`.** Drizzle 0.45 wraps driver errors in `DrizzleQueryError` with the pg error as `cause`, so a real `23P01` was mapped to 500. `mapError` now looks through a short `cause` chain for the SQLSTATE code. Caught by the spec's real-DB test; a unit test for the wrapped shape was added
-- **1.3 — check constraints are written with raw column names** (`sql\`ends_at > starts_at\``), which keeps the generated SQL exact
+- **1.3 — check constraints are written with raw column names** (for example `ends_at > starts_at`, not interpolated Drizzle columns), which keeps the generated SQL exact
 - **1.4 — logos are null.** Cloudinary's public demo cloud has no neutral logo images, so the UI will show initials. Covers, gallery and staff photos use demo-cloud URLs that returned 200 (image/jpeg) on 2026-11-17 (human's answer to Open question 2). Staff rows also get demo photos
 - **1.4 — 71 bookings (about 12 per shop)**, slightly above "about 10": 11 planned per shop, plus walk-ins on every second shop and Fade Studio's today and tomorrow bookings
 - **1.4 — pure inputs module** `src/db/seed/inputs.ts`, so unit tests run the generator on the real demo data without a database
