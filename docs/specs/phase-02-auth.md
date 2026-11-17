@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 02 — Authentication and RBAC (BUILDPLAN Phase 2, P0) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M1 is reached at the end of Phase 3) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-17 |
@@ -498,4 +498,30 @@ Commits: `fix(api): phase 1 review notes`, `feat(api): 2.1 auth routes and sessi
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+Commits from base `bd6c961`: `b0f6dfa` (review fixes R1, R2), `394bfd1` (2.1), `8d6c16f` (2.2), `6606de8` (2.3),
+`e0a7072` (2.4), `1e49cbe` (2.5).
+
+**Deviations and additions**
+1. `authenticate` was built in the 2.1 commit, because `/me` needs it (§5 allowed this). 2.2 added `optionalAuth`, `authorize` and the rate limiters
+2. `requiredRoleFor`, `PROTECTED_PREFIXES` and a `postAuthTarget(next, role)` helper landed in `lib/auth-routes.ts` in 2.3 instead of 2.4, because the login and register redirects already need them
+3. `useForgotPassword` and `useResetPassword` were added to `lib/queries/auth.ts` in the 2.3 commit together with the other auth hooks
+4. Shared schemas got friendly messages (`Enter a valid email address`, `Enter at least 2 characters`, `Enter a valid phone number`, the password rule message), because the forms show Zod messages as they are. No rule changed
+5. The refresh token lookup computes `isExpired` and `inReuseInterval` in SQL (`now()`), so the 30 s reuse interval and the expiry use the database clock, not the API clock
+6. `serializeError` (R1) also keeps the cause's message as `causeMessage`, cut before any `params:` line
+7. `createApp` accepts an optional `deliverResetLink` so tests capture reset links. `authRoutes` takes `Partial<AuthServiceDeps>`
+8. `apiFetch` exports a `navigation` object (`navigation.assign`) so tests can check the login redirect; jsdom does not allow replacing `window.location`
+9. `proxy.ts` reads `JWT_ACCESS_SECRET` on each request (still throws when it is missing or shorter than 32 characters). At module load the root `.env` might not be in `process.env` yet
+10. New `apps/web/scripts/next-with-env.mjs`: `npm run dev` and `npm start` load the repo-root `.env` before starting Next.js. `next dev` resets `process.env` from `apps/web`, which dropped the root values, so `proxy.ts` never saw `JWT_ACCESS_SECRET`. `node --env-file-if-exists` does not work, because Next forwards it into `NODE_OPTIONS` and Node 22.11 rejects it there. Vercel uses dashboard variables, so production is unaffected
+11. The `/403` page lives in the `(public)` group. Placeholders use a shared `ComingSoon` component. `CenteredCard` is shared by the auth pages, `/403`, 404 and the placeholders
+12. shadcn `Input` was changed to `h-11 rounded-lg` and `text-base` at every width (44 px touch target, no iOS zoom)
+13. `zod` was added to `apps/web` dependencies (same version as the other packages), because the reset form builds a browser-only schema with a confirm field
+14. Web tests: `src/test/render.tsx` (QueryClient wrapper) and Radix jsdom shims in `src/test/setup.ts`, guarded so Node-environment tests (`proxy-auth.test.ts`) still run
+
+**Checks done**
+- Lint, typecheck, `npm test` (api 148 including real-DB tests on Neon, web 78, shared 34) and `npm run build` pass
+- Live in dev through `localhost:3000`: register and login set `access_token` and `refresh_token` on the Next.js origin (`HttpOnly`, `SameSite=Lax`, `Path=/`); `/me` works with them; wrong password gives 401
+- Live proxy: guest on `/admin`, `/account`, `/barber/shop` and `/book/abc?service=1` gets `/login?next=` with the query kept; a customer on `/admin` and `/barber` gets `/403`; `/account` loads; `/login` sends a logged-in customer to `/`; a refresh cookie alone loads `/account` with two new `Set-Cookie` headers
+- Live reset: forgot → link from the API log → reset page 200 with `referrer: no-referrer` → reset 200 → second use 400 → old password 401 → new password 200
+
+**Not checked**
+- The pages were not viewed in a real browser at 360, 768, 1024 and 1440 px. Layout follows the spec and component tests cover behaviour, but a visual pass is still open (also open from task 0.5)

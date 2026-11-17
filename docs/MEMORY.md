@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 2 — Auth and RBAC (Phase 1 reviewed: PASS WITH NOTES)
-- **Next task:** 2.1, starting with review fixes R1/R2 (spec §4). Local JWT secrets are set. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/build-phase 2` (spec approved 2026-11-17)
+- **Current phase:** Phase 2 — Auth and RBAC (built; awaiting review)
+- **Next task:** Phase 3 (3.1) after the Phase 2 review. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/review-phase 2`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -36,7 +36,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
-| 2 Auth and RBAC | Approved | ⬜ | ⬜ | `docs/specs/phase-02-auth.md` |
+| 2 Auth and RBAC | Approved | ✅ | ⬜ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,10 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-18: `apps/web` dev/start run through `scripts/next-with-env.mjs`, which loads the root `.env` before Next.js (next dev resets process.env, so proxy.ts lost JWT_ACCESS_SECRET). ARCHITECTURE.md updated? no (spec phase 2 §8)
+- 2026-11-18: Next.js 16 `proxy.ts` replaces `middleware.ts`; it also refreshes expired sessions itself. ARCHITECTURE.md updated? yes (§4, §6)
+- 2026-11-18: Refresh tokens are HMAC-SHA256 hashed with `JWT_REFRESH_SECRET`; a rotated token may be reused for 30 s, later reuse revokes all of the user's sessions. ARCHITECTURE.md updated? yes (§6)
+- 2026-11-18: New env vars `BCRYPT_COST`, `TRUST_PROXY_HOPS`; both JWT secrets now required, min 32 chars. ARCHITECTURE.md updated? yes (§13)
 - 2026-11-17: Admins cannot open `/account`, `/book` or `/barber`; they manage all customers and barbers (list, approve shops, remove profiles) from `/admin` in Phase 9. ARCHITECTURE.md updated? no (spec phase 2, Phase 9 spec)
 - 2026-11-17: Checks, uniques, trigram and HNSW indexes live in the Drizzle schema; only `no_staff_overlap` is custom SQL; CI drift check (`db:generate` + `git diff --exit-code`). ARCHITECTURE.md updated? yes (§7)
 - 2026-11-17: New env vars `SEED_DEMO_PASSWORD`, `SEED_ALLOW_RESET` (seed only). ARCHITECTURE.md updated? yes (§13)
@@ -199,6 +203,10 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 ---
 
 ## Known issues / blockers / TODO
+
+- Production `TRUST_PROXY_HOPS` must be set for Vercel → Render in task 12.3 (likely 2), or every user shares one login rate limit
+- Phase 2 pages not yet viewed in a real browser at 360/768/1024/1440 px (spec 2 §8)
+- C: drive on this machine is full; `CLAUDE_CODE_TMPDIR=F:\claude-tmp` is set for the user. Two Claude sessions ran on this repo at once on 2026-11-18; run one session at a time (DB tests reset the shared Neon branch)
 
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
 - CI actions bumped to v7 in task 1.1 (Node 20 deprecation warning); not yet run on GitHub
@@ -226,6 +234,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-18 — Session 8
+- Step: `/build-phase 2`. Base bd6c961. Review fixes b0f6dfa; 2.1 394bfd1, 2.2 8d6c16f, 2.3 6606de8, 2.4 e0a7072, 2.5 1e49cbe (all ✅); 2.6 ⏭ Phase 8
+- Tests: api 148 (incl. real-DB auth and reset tests), web 78, shared 34; lint, typecheck, build pass. Live checks of cookies, proxy redirects, refresh and reset passed (spec §8)
+- Notes: C: disk full mid-build, temp moved to F:. A second session briefly edited the same files; it stopped and its next-with-env launcher was kept. Deviations in spec §8
+- Next: `/review-phase 2`
 
 ### 2026-11-17 — Session 7
 - Step: `/spec-phase 2` → wrote `docs/specs/phase-02-auth.md` (Status Draft). Tasks 2.1–2.5 in scope (2.5 is P2); 2.6 ⏭ deferred to Phase 8
