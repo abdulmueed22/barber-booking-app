@@ -516,6 +516,8 @@ Commits from base `bd6c961`: `b0f6dfa` (review fixes R1, R2), `394bfd1` (2.1), `
 12. shadcn `Input` was changed to `h-11 rounded-lg` and `text-base` at every width (44 px touch target, no iOS zoom)
 13. `zod` was added to `apps/web` dependencies (same version as the other packages), because the reset form builds a browser-only schema with a confirm field
 14. Web tests: `src/test/render.tsx` (QueryClient wrapper) and Radix jsdom shims in `src/test/setup.ts`, guarded so Node-environment tests (`proxy-auth.test.ts`) still run
+15. `NETWORK_ERROR` shows "Could not reach the server. Check your connection and try again." instead of the generic "Something went wrong. Please try again." (still used for 500s). It tells the user what to fix (review note)
+16. Review fix: the 30 s reuse interval now applies only while the rotated token's successor is still active, so logout, password reset and reuse detection also end the grace window. The Postgres pool connect timeout went from 10 s to 20 s, because cold Neon connections took over 10 s
 
 **Checks done**
 - Lint, typecheck, `npm test` (api 148 including real-DB tests on Neon, web 78, shared 34) and `npm run build` pass

@@ -32,6 +32,13 @@ const newEmail = () => `${EMAIL_PREFIX}${randomUUID()}@example.com`;
 const errorOf = (res: { body: unknown }) => (res.body as ApiErrorBody).error;
 const tokenOf = (link: ResetLink) => new URL(link.url).searchParams.get('token')!;
 
+/** The refresh_token value from a response's Set-Cookie header. */
+function refreshOf(res: { headers: Record<string, unknown> }): string {
+  const raw = (res.headers['set-cookie'] as string[] | undefined) ?? [];
+  const cookie = raw.find((c) => c.startsWith('refresh_token='));
+  return decodeURIComponent(cookie?.slice('refresh_token='.length).split(';')[0] ?? '');
+}
+
 async function registerUser() {
   const email = newEmail();
   const res = await request(createApp({ pingDb: () => Promise.resolve() }))
@@ -133,6 +140,41 @@ describe.skipIf(!runDbTests)('password reset (real database)', () => {
       .from(refreshTokens)
       .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
     expect(active).toHaveLength(0);
+  });
+
+  it('rotated refresh token within 30 s returns 401 after password reset', async () => {
+    const { email } = await registerUser();
+    const session = await login(email, PASSWORD);
+    const oldRefresh = refreshOf(session);
+    const rotated = await request(createApp({ pingDb: () => Promise.resolve() }))
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', `refresh_token=${oldRefresh}`);
+    expect(rotated.status).toBe(200);
+    const token = tokenOf((await requestLink(email)).outbox[0]!);
+    await reset(token);
+
+    const res = await request(createApp({ pingDb: () => Promise.resolve() }))
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', `refresh_token=${oldRefresh}`);
+
+    expect(res.status).toBe(401);
+  });
+
+  it('reset updates users.updated_at', async () => {
+    const { email, userId } = await registerUser();
+    await db
+      .update(users)
+      .set({ updatedAt: sql`now() - interval '1 day'` })
+      .where(eq(users.id, userId));
+    const token = tokenOf((await requestLink(email)).outbox[0]!);
+
+    await reset(token);
+
+    const [row] = await db
+      .select({ updatedAt: users.updatedAt })
+      .from(users)
+      .where(eq(users.id, userId));
+    expect(Date.now() - row!.updatedAt.getTime()).toBeLessThan(60 * 60_000);
   });
 
   it('reset twice with the same token returns 400 RESET_TOKEN_INVALID', async () => {

@@ -337,6 +337,16 @@ describe.skipIf(!runDbTests)('auth routes (real database)', () => {
       expect(cookiesOf(again).refresh).toBeTruthy();
     });
 
+    it('rotated token within 30 s returns 401 after logout', async () => {
+      const { cookies } = await registerUser();
+      const rotated = cookiesOf(await refreshWith(cookies.refresh!));
+      await request(app())
+        .post('/api/v1/auth/logout')
+        .set('Cookie', `refresh_token=${rotated.refresh}`);
+
+      expect((await refreshWith(cookies.refresh!)).status).toBe(401);
+    });
+
     it('two parallel refreshes with the same token both return 200', async () => {
       const { cookies } = await registerUser();
       const [a, b] = await Promise.all([

@@ -10,8 +10,8 @@ const PING_TIMEOUT_MS = 2000;
 export const pool = new pg.Pool({
   connectionString: env.DATABASE_URL,
   max: 10,
-  // Serverless Postgres (Neon) can take a few seconds to wake up. The health ping keeps its own 2 s limit.
-  connectionTimeoutMillis: 10_000,
+  // Serverless Postgres (Neon) can take over 10 s to wake up on a cold connection. The health ping keeps its own 2 s limit.
+  connectionTimeoutMillis: 20_000,
 });
 
 // An idle client error must not crash the process.

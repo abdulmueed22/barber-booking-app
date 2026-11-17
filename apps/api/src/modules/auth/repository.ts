@@ -94,7 +94,7 @@ export type RefreshTokenRow = {
 /** Refresh token plus checks computed with the database clock. */
 export type LockedRefreshTokenRow = RefreshTokenRow & {
   isExpired: boolean;
-  /** Revoked by rotation less than `reuseIntervalSec` ago. */
+  /** Rotated less than `reuseIntervalSec` ago, and its successor is still active. */
   inReuseInterval: boolean;
 };
 
@@ -125,7 +125,17 @@ export async function findRefreshTokenForUpdate(
     .select({
       ...refreshTokenColumns,
       isExpired: sql<boolean>`${refreshTokens.expiresAt} <= now()`,
-      inReuseInterval: sql<boolean>`coalesce(${refreshTokens.replacedById} is not null and ${refreshTokens.revokedAt} > now() - make_interval(secs => ${reuseIntervalSec}), false)`,
+      // A harmless race only while the token that replaced it is still active. After logout,
+      // password reset or reuse detection revoked the successor, the old token is dead too.
+      inReuseInterval: sql<boolean>`coalesce(
+        ${refreshTokens.replacedById} is not null
+        and ${refreshTokens.revokedAt} > now() - make_interval(secs => ${reuseIntervalSec})
+        and exists (
+          select 1 from refresh_tokens successor
+          -- Drizzle renders single-table columns unqualified, so name the outer row explicitly.
+          where successor.id = "refresh_tokens"."replaced_by_id" and successor.revoked_at is null
+        ),
+        false)`,
     })
     .from(refreshTokens)
     .where(eq(refreshTokens.tokenHash, tokenHash))
