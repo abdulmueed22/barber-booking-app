@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   pgTable,
@@ -39,7 +41,11 @@ export const services = pgTable(
     sortOrder: integer().notNull().default(0),
     ...timestamps,
   },
-  (t) => [index('services_shop_id_idx').on(t.shopId)],
+  (t) => [
+    index('services_shop_id_idx').on(t.shopId),
+    check('services_duration_range', sql`duration_min BETWEEN 5 AND 480`),
+    check('services_price_nonneg', sql`price >= 0`),
+  ],
 );
 
 /** Barbers working in a shop. Every shop has at least one row (the owner, task 3.2). */

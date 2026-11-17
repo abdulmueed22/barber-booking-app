@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   pgTable,
@@ -20,7 +22,8 @@ export const reviews = pgTable(
     id: id(),
     bookingId: uuid()
       .notNull()
-      .references(() => bookings.id, { onDelete: 'restrict' }),
+      .references(() => bookings.id, { onDelete: 'restrict' })
+      .unique('one_review_per_booking'),
     customerId: uuid()
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
@@ -35,7 +38,11 @@ export const reviews = pgTable(
     reportCount: integer().notNull().default(0),
     ...timestamps,
   },
-  (t) => [index('reviews_shop_created_idx').on(t.shopId, t.createdAt)],
+  (t) => [
+    index('reviews_shop_created_idx').on(t.shopId, t.createdAt),
+    check('rating_range', sql`rating BETWEEN 1 AND 5`),
+    check('reviews_report_count_nonneg', sql`report_count >= 0`),
+  ],
 );
 
 /** One report per user per review, so a single user cannot inflate `report_count`. */

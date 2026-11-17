@@ -63,7 +63,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 ### Phase 1 — Database
 - 🟡 1.1 Drizzle + extensions migration
 - 🟡 1.2 All table schemas
-- ⬜ 1.3 Exclusion constraint + checks + HNSW index
+- 🟡 1.3 Exclusion constraint + checks + HNSW index
 - ⬜ 1.4 Seed script
 - ⬜ 1.5 Shared enums and Zod schemas
 

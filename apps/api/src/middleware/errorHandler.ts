@@ -12,6 +12,20 @@ function field(err: unknown, key: string): unknown {
     : undefined;
 }
 
+/**
+ * Finds the Postgres driver error. Drizzle wraps driver errors in `DrizzleQueryError`
+ * and keeps the original as `cause`, so look through a short cause chain for a SQLSTATE code.
+ */
+function findPgError(err: unknown): unknown {
+  let current = err;
+  for (let depth = 0; depth < 3 && current; depth += 1) {
+    const code = field(current, 'code');
+    if (typeof code === 'string' && /^[0-9A-Z]{5}$/.test(code)) return current;
+    current = field(current, 'cause');
+  }
+  return undefined;
+}
+
 /** Maps any thrown value to a status and API error code (ARCHITECTURE §5). */
 export function mapError(err: unknown): Mapped {
   if (err instanceof AppError) {
@@ -32,12 +46,13 @@ export function mapError(err: unknown): Mapped {
   if (type === 'entity.too.large') {
     return { status: 413, code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large' };
   }
-  const pgCode = field(err, 'code');
+  const pgError = findPgError(err);
+  const pgCode = field(pgError, 'code');
   if (pgCode === '23P01') {
     return { status: 409, code: 'SLOT_TAKEN', message: 'This time slot was just taken' };
   }
   if (pgCode === '23505') {
-    const constraint = field(err, 'constraint');
+    const constraint = field(pgError, 'constraint');
     return {
       status: 409,
       code: 'CONFLICT',

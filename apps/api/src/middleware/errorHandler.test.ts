@@ -30,6 +30,12 @@ function testApp() {
   app.get('/exclusion', () => {
     throw pgError('23P01');
   });
+  app.get('/wrapped-exclusion', () => {
+    // Drizzle wraps driver errors: DrizzleQueryError { cause: <pg error> }.
+    throw Object.assign(new Error('Failed query: insert into "bookings" ...'), {
+      cause: pgError('23P01', { constraint: 'no_staff_overlap' }),
+    });
+  });
   app.get('/unique', () => {
     throw pgError('23505', { constraint: 'users_email_key' });
   });
@@ -71,6 +77,13 @@ describe('errorHandler', () => {
 
   it('maps postgres 23P01 to 409 SLOT_TAKEN', async () => {
     const res = await request(testApp()).get('/exclusion');
+
+    expect(res.status).toBe(409);
+    expect(errorOf(res).code).toBe('SLOT_TAKEN');
+  });
+
+  it('maps a Drizzle-wrapped postgres 23P01 (error.cause) to 409 SLOT_TAKEN', async () => {
+    const res = await request(testApp()).get('/wrapped-exclusion');
 
     expect(res.status).toBe(409);
     expect(errorOf(res).code).toBe('SLOT_TAKEN');

@@ -1,4 +1,14 @@
-import { boolean, index, integer, pgTable, primaryKey, uuid, varchar } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
 import { services, staff } from './catalog';
 import { id, money, timestamps, timestamptz } from './columns';
 import { bookingActor, bookingStatus } from './enums';
@@ -7,6 +17,11 @@ import { users } from './users';
 
 /**
  * A customer booking or a walk-in (FR-BOOK-01..09).
+ *
+ * Double-booking is blocked by the exclusion constraint `no_staff_overlap`
+ * (migration `0003_no_staff_overlap.sql`): no two `pending`/`confirmed` bookings of the same staff
+ * may overlap in `[starts_at, ends_at)`. Drizzle cannot express it, so drizzle-kit does not see it.
+ * A violation raises Postgres `23P01`, which the error handler maps to 409 `SLOT_TAKEN`.
  */
 export const bookings = pgTable(
   'bookings',
@@ -38,6 +53,9 @@ export const bookings = pgTable(
   (t) => [
     index('bookings_shop_starts_idx').on(t.shopId, t.startsAt),
     index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    check('valid_range', sql`ends_at > starts_at`),
+    check('bookings_total_price_nonneg', sql`total_price >= 0`),
+    check('bookings_walk_in_customer', sql`is_walk_in OR customer_id IS NOT NULL`),
   ],
 );
 
@@ -56,5 +74,8 @@ export const bookingServices = pgTable(
     durationAtBooking: integer().notNull(),
     ...timestamps,
   },
-  (t) => [primaryKey({ name: 'booking_services_pkey', columns: [t.bookingId, t.serviceId] })],
+  (t) => [
+    primaryKey({ name: 'booking_services_pkey', columns: [t.bookingId, t.serviceId] }),
+    check('booking_services_values_valid', sql`price_at_booking >= 0 AND duration_at_booking > 0`),
+  ],
 );

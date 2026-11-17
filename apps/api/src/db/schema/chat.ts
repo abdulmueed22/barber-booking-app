@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   jsonb,
@@ -57,7 +58,10 @@ export const documentChunks = pgTable(
     metadata: jsonb().$type<ChunkMetadata>().notNull().default({}),
     ...timestamps,
   },
-  (t) => [index('document_chunks_source_idx').on(t.sourceType, t.sourceId)],
+  (t) => [
+    index('document_chunks_source_idx').on(t.sourceType, t.sourceId),
+    index('document_chunks_embedding_hnsw_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+  ],
 );
 
 /** Chat logs (FR-BOT-06/07). */
@@ -83,5 +87,6 @@ export const chatMessages = pgTable(
   (t) => [
     index('chat_messages_session_created_idx').on(t.sessionId, t.createdAt),
     index('chat_messages_created_idx').on(t.createdAt),
+    check('chat_messages_rating_values', sql`rating IS NULL OR rating IN (-1, 1)`),
   ],
 );

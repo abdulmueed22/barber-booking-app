@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   integer,
   numeric,
@@ -54,7 +56,16 @@ export const shops = pgTable(
     indexedAt: timestamptz(),
     ...timestamps,
   },
-  (t) => [index('shops_status_city_idx').on(t.status, t.city)],
+  (t) => [
+    index('shops_status_city_idx').on(t.status, t.city),
+    index('shops_name_trgm_idx').using('gin', t.name.op('gin_trgm_ops')),
+    check('shops_booking_window', sql`min_notice_min >= 0 AND max_days_ahead BETWEEN 1 AND 365`),
+    check('shops_rating_range', sql`avg_rating BETWEEN 0 AND 5 AND review_count >= 0`),
+    check(
+      'shops_lat_lng_range',
+      sql`(lat IS NULL OR lat BETWEEN -90 AND 90) AND (lng IS NULL OR lng BETWEEN -180 AND 180)`,
+    ),
+  ],
 );
 
 /** Gallery photos, max 10 per shop (enforced in the service, task 3.7). */
@@ -88,7 +99,15 @@ export const shopHours = pgTable(
     isClosed: boolean().notNull().default(false),
     ...timestamps,
   },
-  (t) => [unique('shop_hours_shop_weekday_unique').on(t.shopId, t.weekday)],
+  (t) => [
+    unique('shop_hours_shop_weekday_unique').on(t.shopId, t.weekday),
+    check('shop_hours_weekday_range', sql`weekday BETWEEN 0 AND 6`),
+    // Overnight hours (closing after midnight) are not supported in v1.0.
+    check(
+      'shop_hours_open_range',
+      sql`is_closed OR (opens_at IS NOT NULL AND closes_at IS NOT NULL AND closes_at > opens_at)`,
+    ),
+  ],
 );
 
 /** Holidays and time off. A null `staffId` closes the whole shop (FR-SHOP-05). */
@@ -105,5 +124,8 @@ export const timeOff = pgTable(
     reason: varchar({ length: 200 }),
     ...timestamps,
   },
-  (t) => [index('time_off_shop_starts_idx').on(t.shopId, t.startsAt)],
+  (t) => [
+    index('time_off_shop_starts_idx').on(t.shopId, t.startsAt),
+    check('time_off_valid_range', sql`ends_at > starts_at`),
+  ],
 );
