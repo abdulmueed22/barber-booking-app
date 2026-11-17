@@ -63,11 +63,37 @@ export function mapError(err: unknown): Mapped {
   return { status: 500, code: 'INTERNAL_ERROR', message: 'Something went wrong' };
 }
 
+/**
+ * Safe log view of an unexpected error. Drizzle's `DrizzleQueryError` carries the bound `params`
+ * (password and token hashes) both as a property and in a `params:` line of its message,
+ * so only pick known-safe fields and cut the message before that line.
+ */
+export function serializeError(err: unknown): Record<string, unknown> {
+  const name = field(err, 'name');
+  const message = field(err, 'message');
+  const query = field(err, 'query');
+  const pgError = findPgError(err);
+  const pgCode = field(pgError, 'code');
+  const constraint = field(pgError, 'constraint');
+  const pgMessage = pgError && pgError !== err ? field(pgError, 'message') : undefined;
+  const cut = (value: unknown) =>
+    typeof value === 'string' ? value.split('\nparams:')[0] : undefined;
+  const out: Record<string, unknown> = {
+    name: typeof name === 'string' ? name : typeof err,
+    message: cut(message),
+  };
+  if (typeof pgCode === 'string') out.code = pgCode;
+  if (typeof constraint === 'string') out.constraint = constraint;
+  if (typeof pgMessage === 'string') out.causeMessage = cut(pgMessage);
+  if (typeof query === 'string') out.query = query;
+  return out;
+}
+
 export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, _next) => {
   const mapped = mapError(err);
   const log = req.log ?? logger;
   if (mapped.status >= 500) {
-    log.error({ err, requestId: req.id }, 'Unhandled error');
+    log.error({ err: serializeError(err), requestId: req.id }, 'Unhandled error');
   } else {
     log.warn({ code: mapped.code, status: mapped.status, requestId: req.id }, mapped.message);
   }

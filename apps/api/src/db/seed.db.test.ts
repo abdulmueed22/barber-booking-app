@@ -81,6 +81,13 @@ describe.skipIf(!runDbTests)('db:seed (real database)', () => {
     expect(rated.rows[0]?.count).toBeGreaterThan(0);
   });
 
+  it('no barber reply is dated after the seed time', async () => {
+    const result = await db.execute<{ count: number }>(sql`
+      select count(*)::int as count from reviews
+      where barber_replied_at is not null and barber_replied_at > ${NOW.toISOString()}::timestamptz`);
+    expect(result.rows[0]?.count).toBe(0);
+  });
+
   it('demo users can be verified with the seed password', async () => {
     const result = await db.execute<{ email: string; password_hash: string }>(sql`
       select email, password_hash from users

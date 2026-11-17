@@ -1,11 +1,12 @@
 import type { ApiErrorBody } from '@barber/shared';
 import express from 'express';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '../app';
 import { AppError } from '../lib/errors';
-import { errorHandler } from './errorHandler';
+import { logger } from '../lib/logger';
+import { errorHandler, serializeError } from './errorHandler';
 import { notFound } from './notFound';
 
 const errorOf = (res: { body: unknown }) => (res.body as ApiErrorBody).error;
@@ -117,5 +118,57 @@ describe('errorHandler', () => {
 
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
+  });
+});
+
+/** Shape of Drizzle 0.45's DrizzleQueryError: params as a property and in the message. */
+function drizzleQueryError(): Error {
+  const query = 'insert into "users" ("email", "password_hash") values ($1, $2)';
+  const params = ['ali@example.com', '$2b$12$secret-hash'];
+  return Object.assign(
+    new Error(`Failed query: ${query}
+params: ${params.join(',')}`),
+    {
+      name: 'DrizzleQueryError',
+      query,
+      params,
+      cause: pgError('22001', { message: 'value too long for type character varying(254)' }),
+    },
+  );
+}
+
+describe('errorHandler logging', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('500 log never contains Drizzle params', async () => {
+    const spy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const app = express();
+    app.get('/db-fail', () => {
+      throw drizzleQueryError();
+    });
+    app.use(errorHandler);
+
+    const res = await request(app).get('/db-fail');
+
+    expect(res.status).toBe(500);
+    expect(spy).toHaveBeenCalledOnce();
+    const logged = JSON.stringify(spy.mock.calls[0]?.[0]);
+    expect(logged).not.toContain('secret-hash');
+    expect(logged).not.toContain('ali@example.com');
+    expect(logged).toContain('insert into \\"users\\"');
+    expect(logged).toContain('22001');
+  });
+
+  it('serializeError keeps only safe fields', () => {
+    const out = serializeError(drizzleQueryError());
+
+    expect(Object.keys(out).sort()).toEqual(
+      ['causeMessage', 'code', 'message', 'name', 'query'].sort(),
+    );
+    expect(out.message).toBe(
+      'Failed query: insert into "users" ("email", "password_hash") values ($1, $2)',
+    );
   });
 });

@@ -318,7 +318,7 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
     .slice(0, 2)
     .forEach((r) => {
       r.barberReply = 'Thanks for visiting Fade Studio. See you next time!';
-      r.barberRepliedAt = new Date(r.createdAt.getTime() + 2 * HOUR);
+      r.barberRepliedAt = new Date(Math.min(r.createdAt.getTime() + 2 * HOUR, now.getTime()));
     });
   const reported = reviewRows.find((r) => r.shopId !== fadeStudioId);
   const hidden = reviewRows.filter((r) => r.shopId !== fadeStudioId)[1];
