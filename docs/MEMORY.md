@@ -13,8 +13,8 @@
 ## Current status
 
 - **Current phase:** Phase 0 — Project setup
-- **Next task:** 0.1
-- **Next pipeline step:** human reviews and approves `docs/specs/phase-00-setup.md`, then `/build-phase 0`
+- **Next task:** push to GitHub so CI verifies 0.3 and 0.6, then 1.1
+- **Next pipeline step:** `/review-phase 0`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -34,7 +34,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 
 | Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
 |---|---|---|---|---|
-| 0 Setup | Approved | ⬜ | ⬜ | `docs/specs/phase-00-setup.md` |
+| 0 Setup | Approved | ✅ | ⬜ | `docs/specs/phase-00-setup.md` |
 | 1 Database | ⬜ | ⬜ | ⬜ | — |
 | 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
@@ -53,12 +53,12 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 ## Task tracker
 
 ### Phase 0 — Setup
-- 🟡 0.1 Monorepo (npm workspaces)
-- 🟡 0.2 TS strict, ESLint, Prettier, .env.example
-- 🟡 0.3 Docker Compose Postgres (pgvector image)
-- 🟡 0.4 Express skeleton + health check
+- ✅ 0.1 Monorepo (npm workspaces)
+- ✅ 0.2 TS strict, ESLint, Prettier, .env.example
+- 🟡 0.3 Docker Compose Postgres (pgvector image) — written; verify via CI (no local Docker)
+- ✅ 0.4 Express skeleton + health check
 - ✅ 0.5 Next.js skeleton + /api rewrite
-- 🟡 0.6 Vitest, Supertest, GitHub Actions CI
+- 🟡 0.6 Vitest, Supertest, GitHub Actions CI — tests pass locally; awaiting first CI run after push
 
 ### Phase 1 — Database
 - ⬜ 1.1 Drizzle + extensions migration
@@ -195,7 +195,12 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- (none yet)
+- ⛔ CI has not run yet: human must create the GitHub repo and push (0.3 and 0.6 Done-when depend on it)
+- Local DB: set a Neon dev `DATABASE_URL` in the root `.env`, then `RUN_DB_TESTS=1 npm test` checks `db: ok` locally
+- A native Postgres already listens on port 5432 on this machine; use `5433:5432` if Docker is installed later
+- Local Node is 22.11; upgrading to 22.12+ would allow unpinning jsdom (26.1 pinned for require(esm))
+- `npm audit`: 5 low/moderate advisories in dev tooling only (tsup's esbuild, shadcn CLI's minimatch)
+- 0.5 page not yet checked visually in a browser at 360 px
 
 ---
 
@@ -211,6 +216,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 2
+- Step: `/build-phase 0`. Spec approved in chat (Node 22, Neon for now, human pushes). Base commit 912a73e
+- Tasks: 0.1 ✅, 0.2 ✅, 0.3 🟡 (CI), 0.4 ✅, 0.5 ✅, 0.6 🟡 (CI). Commits ccb45aa..b452e2a
+- Tests: api 19 passed + 1 DB test skipped locally (runs in CI); web 11 passed. Lint, typecheck, build pass
+- Notes: Next 16.4, Express 5, Tailwind 4, Zod 4, TS 5.9, ESLint 9, shadcn v4. Deviations in spec §8
+- Next: human pushes to GitHub, then `/review-phase 0`
 
 ### 2026-11-17 — Session 1
 - Step: `/spec-phase 0` → wrote `docs/specs/phase-00-setup.md` (Status Draft). Tasks 0.1–0.6 in scope, none deferred
