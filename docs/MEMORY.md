@@ -13,8 +13,8 @@
 ## Current status
 
 - **Current phase:** Phase 1 — Database (Phase 0 reviewed: PASS WITH NOTES)
-- **Next task:** confirm CI green on `cd155cd` (0.3, 0.6), then 1.1
-- **Next pipeline step:** `/spec-phase 1`
+- **Next task:** 1.1 (and confirm CI green on `8df18d7` or the first Phase 1 push to tick 0.3, 0.6)
+- **Next pipeline step:** `/build-phase 1`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -35,7 +35,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | Phase | Spec (`/spec-phase`) | Build (`/build-phase`) | Review (`/review-phase`) | Spec file |
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
-| 1 Database | ⬜ | ⬜ | ⬜ | — |
+| 1 Database | Approved | ⬜ | ⬜ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | ⬜ | ⬜ | ⬜ | — |
 | 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
@@ -195,8 +195,9 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd` (pushed); confirm the new run is green to tick 0.3 and 0.6 (review note, Medium)
-- Phase 1: set `RUN_DB_TESTS=1` locally once the DB URL works; never gate must-run tests (e.g. booking concurrency) behind it (review note, Low)
+- First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
+- CI warning: `actions/checkout@v4` and `actions/setup-node@v4` target deprecated Node 20; bump them in task 1.1
+- `RUN_DB_TESTS=1` is now set locally (human, 2026-11-17). Never gate must-run tests (e.g. booking concurrency) behind anything CI skips
 - Local DB: set a Neon dev `DATABASE_URL` in the root `.env`, then `RUN_DB_TESTS=1 npm test` checks `db: ok` locally
 - A native Postgres already listens on port 5432 on this machine; use `5433:5432` if Docker is installed later
 - Local Node is 22.11; upgrading to 22.12+ would allow unpinning jsdom (26.1 pinned for require(esm))
@@ -217,6 +218,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-17 — Session 4
+- Step: `/spec-phase 1` → wrote `docs/specs/phase-01-database.md` (Status Draft). Tasks 1.1–1.5 in scope, none deferred
+- Design: 21 tables (ARCHITECTURE's 20 + `review_reports`), shared enum tuples feed `pgEnum`s, checks/indexes in Drizzle schema, only `no_staff_overlap` as custom SQL, CI drift check
+- Open questions for human: OK to wipe Neon dev DB in tests/seed + set `RUN_DB_TESTS=1`; seed images from Cloudinary public demo cloud; approve extra columns/table; confirm Phase 0 CI green
+- Spec approved in chat: Neon wipe OK + `RUN_DB_TESTS=1` set; public seed images with placeholder fallback; extra columns/table approved. `cd155cd` CI run was cancelled (superseded), not failed
+- Next: `/build-phase 1`
 
 ### 2026-11-17 — Session 3
 - Step: `/review-phase 0` (quick). Reviewer: PASS WITH NOTES; main session added 2 High CI bugs from the failed first run
