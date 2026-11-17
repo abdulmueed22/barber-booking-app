@@ -9,10 +9,15 @@ import { logger } from './lib/logger';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { requestId } from './middleware/requestId';
+import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
 import { healthRoutes } from './modules/health/routes';
 
-export type AppDeps = { pingDb: () => Promise<void> };
+export type AppDeps = {
+  pingDb: () => Promise<void>;
+  /** Tests capture reset links here instead of reading logs. */
+  deliverResetLink?: DeliverResetLink;
+};
 
 const defaultDeps: AppDeps = { pingDb };
 
@@ -31,7 +36,10 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
 
   const v1 = Router();
   v1.use(healthRoutes(deps));
-  v1.use('/auth', authRoutes());
+  v1.use(
+    '/auth',
+    authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),
+  );
   app.use('/api/v1', v1);
 
   app.use(notFound);

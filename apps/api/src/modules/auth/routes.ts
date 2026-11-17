@@ -1,4 +1,9 @@
-import { loginSchema, registerSchema } from '@barber/shared';
+import {
+  forgotPasswordSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from '@barber/shared';
 import { Router, type RequestHandler } from 'express';
 import { db } from '../../db/client';
 import { logger } from '../../lib/logger';
@@ -14,13 +19,14 @@ const noStore: RequestHandler = (_req, res, next) => {
 };
 
 /** Mounted at /api/v1/auth. A new router (and new rate limiters) per app, so tests stay isolated. */
-export function authRoutes(deps: AuthServiceDeps = { db, logger }): Router {
+export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
   const router = Router();
-  const controller = createAuthController(createAuthService(deps));
+  const controller = createAuthController(createAuthService({ db, logger, ...deps }));
 
   // NFR-03: 10 attempts per minute per IP. The limiter runs before validation, so every request counts.
   const loginLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
   const registerLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+  const forgotLimiter = createRateLimiter({ windowMs: 15 * 60_000, limit: 5 });
 
   router.use(noStore);
   router.post(
@@ -33,5 +39,12 @@ export function authRoutes(deps: AuthServiceDeps = { db, logger }): Router {
   router.post('/refresh', controller.refresh);
   router.post('/logout', controller.logout);
   router.get('/me', authenticate, controller.me);
+  router.post(
+    '/forgot-password',
+    forgotLimiter,
+    validate({ body: forgotPasswordSchema }),
+    controller.forgotPassword,
+  );
+  router.post('/reset-password', validate({ body: resetPasswordSchema }), controller.resetPassword);
   return router;
 }

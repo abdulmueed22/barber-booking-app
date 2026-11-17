@@ -71,8 +71,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 2.1 Register/login/logout/refresh/me
 - 🟡 2.2 authenticate/authorize middleware + login rate limit
 - 🟡 2.3 Login/register pages, auth hook, navbar
-- 🟡 2.4 Next.js route protection, /403, auto refresh
-- 🟡 2.5 Forgot/reset password (P2)
+- ✅ 2.4 Next.js route protection, /403, auto refresh
+- ✅ 2.5 Forgot/reset password (P2)
 - ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1)
 
 ### Phase 3 — Barber onboarding and shop (→ M1)

@@ -1,7 +1,7 @@
 import type { AuthUser } from '@barber/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
-import { refreshTokens, users } from '../../db/schema';
+import { passwordResetTokens, refreshTokens, users } from '../../db/schema';
 
 /** Every column the API may return. Never includes `passwordHash`. */
 export const publicUserColumns = {
@@ -166,4 +166,46 @@ export async function revokeAllForUser(db: DbOrTx, userId: string): Promise<void
     .update(refreshTokens)
     .set({ revokedAt: sql`now()`, updatedAt: sql`now()` })
     .where(and(eq(refreshTokens.userId, userId), isNull(refreshTokens.revokedAt)));
+}
+
+/** Ends every unused reset link of a user, so only the newest one works. */
+export async function invalidateResetTokens(db: DbOrTx, userId: string): Promise<void> {
+  await db
+    .update(passwordResetTokens)
+    .set({ usedAt: sql`now()` })
+    .where(and(eq(passwordResetTokens.userId, userId), isNull(passwordResetTokens.usedAt)));
+}
+
+export async function insertResetToken(
+  db: DbOrTx,
+  token: { userId: string; tokenHash: string; expiresAt: Date },
+): Promise<void> {
+  await db.insert(passwordResetTokens).values(token);
+}
+
+/** Atomic single use: marks the token used and returns its user, or undefined if invalid. */
+export async function consumeResetToken(
+  db: DbOrTx,
+  tokenHash: string,
+): Promise<{ userId: string } | undefined> {
+  const [row] = await db
+    .update(passwordResetTokens)
+    .set({ usedAt: sql`now()` })
+    .where(
+      and(
+        eq(passwordResetTokens.tokenHash, tokenHash),
+        isNull(passwordResetTokens.usedAt),
+        sql`${passwordResetTokens.expiresAt} > now()`,
+      ),
+    )
+    .returning({ userId: passwordResetTokens.userId });
+  return row;
+}
+
+export async function updatePassword(
+  db: DbOrTx,
+  userId: string,
+  passwordHash: string,
+): Promise<void> {
+  await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
 }

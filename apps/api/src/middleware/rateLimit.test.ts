@@ -53,4 +53,13 @@ describe('auth rate limits', () => {
 
     expect((await hit(target, '/api/v1/auth/register')).status).toBe(429);
   });
+
+  it('6th forgot-password in 15 minutes returns 429', async () => {
+    const target = app();
+    for (let i = 0; i < 5; i += 1) {
+      expect((await hit(target, '/api/v1/auth/forgot-password')).status).toBe(400);
+    }
+
+    expect((await hit(target, '/api/v1/auth/forgot-password')).status).toBe(429);
+  });
 });

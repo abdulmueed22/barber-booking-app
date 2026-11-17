@@ -1,6 +1,13 @@
-import type { AuthUser, LoginBody, RegisterBody } from '@barber/shared';
+import type {
+  AuthUser,
+  ForgotPasswordBody,
+  LoginBody,
+  RegisterBody,
+  ResetPasswordBody,
+} from '@barber/shared';
 import type { Logger } from 'pino';
 import type { Db, DbOrTx } from '../../db/client';
+import { env } from '../../config/env';
 import { AppError } from '../../lib/errors';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import {
@@ -10,6 +17,7 @@ import {
   signAccessToken,
   unauthorized,
 } from '../../lib/tokens';
+import { createDeliverResetLink, type DeliverResetLink } from './reset-link';
 import * as repo from './repository';
 
 /** A rotated refresh token still works this long, so parallel refreshes are not mistaken for theft. */
@@ -18,7 +26,15 @@ export const REFRESH_REUSE_INTERVAL_SEC = 30;
 export type Session = { accessToken: string; refreshToken: string };
 export type SessionResult = { user: AuthUser; session: Session };
 
-export type AuthServiceDeps = { db: Db; logger: Logger };
+export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+
+export type AuthServiceDeps = {
+  db: Db;
+  logger: Logger;
+  /** Defaults to the console-log stub until the email service (8.1). */
+  deliverResetLink?: DeliverResetLink;
+  appUrl?: string;
+};
 
 function isUniqueViolation(error: unknown, constraint: string): boolean {
   let current: unknown = error;
@@ -30,7 +46,12 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
   return false;
 }
 
-export function createAuthService({ db, logger }: AuthServiceDeps) {
+export function createAuthService({
+  db,
+  logger,
+  deliverResetLink = createDeliverResetLink(logger),
+  appUrl = env.APP_URL,
+}: AuthServiceDeps) {
   /** Inserts a refresh token row and signs an access token for the user's current role. */
   async function issueSession(tx: DbOrTx, user: repo.PublicUserRow): Promise<Session> {
     const refreshToken = generateOpaqueToken();
@@ -134,7 +155,43 @@ export function createAuthService({ db, logger }: AuthServiceDeps) {
     return repo.toAuthUser(user);
   }
 
-  return { register, login, refresh, logout, me };
+  /**
+   * Always resolves the same way, whether or not the email exists (no account enumeration).
+   * Active users get a new 30-minute link; older unused links stop working.
+   */
+  async function forgotPassword(body: ForgotPasswordBody): Promise<void> {
+    const found = await repo.findCredentialsByEmail(db, body.email);
+    if (!found || !found.isActive) return;
+    const token = generateOpaqueToken(32);
+    await db.transaction(async (tx) => {
+      await repo.invalidateResetTokens(tx, found.id);
+      await repo.insertResetToken(tx, {
+        userId: found.id,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+      });
+    });
+    const url = new URL('/reset-password', appUrl);
+    url.searchParams.set('token', token);
+    await deliverResetLink({ to: found.email, url: url.toString() });
+  }
+
+  /** Uses a reset link once, sets the new password and logs the user out everywhere. */
+  async function resetPassword(body: ResetPasswordBody): Promise<void> {
+    const passwordHash = await hashPassword(body.password);
+    const ok = await db.transaction(async (tx) => {
+      const consumed = await repo.consumeResetToken(tx, hashToken(body.token));
+      if (!consumed) return false;
+      await repo.updatePassword(tx, consumed.userId, passwordHash);
+      await repo.revokeAllForUser(tx, consumed.userId);
+      return true;
+    });
+    if (!ok) {
+      throw new AppError(400, 'RESET_TOKEN_INVALID', 'This reset link is invalid or has expired');
+    }
+  }
+
+  return { register, login, refresh, logout, me, forgotPassword, resetPassword };
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;

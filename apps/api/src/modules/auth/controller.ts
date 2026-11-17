@@ -1,4 +1,10 @@
-import type { LoginBody, RegisterBody } from '@barber/shared';
+import type {
+  ForgotPasswordBody,
+  LoginBody,
+  MessageResponse,
+  RegisterBody,
+  ResetPasswordBody,
+} from '@barber/shared';
 import type { RequestHandler } from 'express';
 import { AppError } from '../../lib/errors';
 import { REFRESH_COOKIE, clearAuthCookies, setAuthCookies } from './cookies';
@@ -46,5 +52,20 @@ export function createAuthController(service: AuthService) {
     res.status(200).json({ user });
   };
 
-  return { register, login, refresh, logout, me };
+  const forgotPassword: RequestHandler = async (req, res) => {
+    await service.forgotPassword(req.body as ForgotPasswordBody);
+    const body: MessageResponse = {
+      message: 'If an account exists for this email, we sent a reset link.',
+    };
+    res.status(202).json(body);
+  };
+
+  const resetPassword: RequestHandler = async (req, res) => {
+    await service.resetPassword(req.body as ResetPasswordBody);
+    clearAuthCookies(res);
+    const body: MessageResponse = { message: 'Password updated. Please log in.' };
+    res.status(200).json(body);
+  };
+
+  return { register, login, refresh, logout, me, forgotPassword, resetPassword };
 }
