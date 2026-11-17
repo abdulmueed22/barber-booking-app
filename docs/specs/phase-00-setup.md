@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-17 |
 | Approved | 2026-11-17 (in chat, with answers to open questions 1–3) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | 912a73ebc5f7902a4de5773adc31758dbff69cb3 <!-- filled by /build-phase before the first change --> |
 
 ## 1. Goal
 
