@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |
 | Approved | 2026-11-19 (human: "spec approved", all §6 answers as proposed) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `428f3cb` |
 
 > Drafted before the Phase 4 review (human decision, 2026-11-18: "I'll review phase 4 before building phase 5").
 > The pipeline gate is waived for the **spec only**. `/build-phase 5` still waits for Phase 4 `Reviewed`. If the

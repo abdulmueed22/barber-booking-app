@@ -96,7 +96,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 4.7 Favourites (P2)
 
 ### Phase 5 — Slots and booking
-- ⬜ 5.1 Slot engine + unit tests
+- 🟡 5.1 Slot engine + unit tests
 - ⬜ 5.2 GET slots endpoint
 - ⬜ 5.3 POST /bookings + concurrency test
 - ⬜ 5.4 Booking flow page
