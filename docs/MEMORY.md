@@ -90,8 +90,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 4.1 GET /shops search + filters
 - ✅ 4.2 GET /shops/:slug
 - ✅ 4.3 Home page
-- 🟡 4.4 /shops results page
-- ⬜ 4.5 /shops/[slug] profile page
+- ✅ 4.4 /shops results page
+- 🟡 4.5 /shops/[slug] profile page
 - ⬜ 4.6 Map view + near me (P2)
 - ⬜ 4.7 Favourites (P2)
 
