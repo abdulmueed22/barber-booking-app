@@ -82,7 +82,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 3.4 Hours + time off API
 - 🟡 3.5 Services CRUD
 - 🟡 3.6 Staff CRUD + staff services (P2)
-- ⬜ 3.7 Logo, cover, gallery photos
+- 🟡 3.7 Logo, cover, gallery photos
 - ⬜ 3.8 /barber/onboarding wizard
 - ⬜ 3.9 Barber layout + shop/services/staff/hours/settings pages
 

@@ -21,6 +21,7 @@ import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { servicesRoutes } from './modules/services/routes';
 import { shopRoutes } from './modules/shops/routes';
+import { staffRoutes } from './modules/staff/routes';
 import { uploadRoutes } from './modules/uploads/routes';
 
 export type AppDeps = {
@@ -86,6 +87,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/shop', shopRoutes());
   barber.use(availabilityRoutes());
   barber.use('/services', servicesRoutes());
+  barber.use('/staff', staffRoutes({ imageStore }));
   v1.use('/barber', barber);
   v1.use('/uploads', uploadRoutes({ imageStore }));
   v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));
