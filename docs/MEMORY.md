@@ -84,7 +84,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 3.6 Staff CRUD + staff services (P2)
 - 🟡 3.7 Logo, cover, gallery photos
 - 🟡 3.8 /barber/onboarding wizard
-- ⬜ 3.9 Barber layout + shop/services/staff/hours/settings pages
+- 🟡 3.9 Barber layout + shop/services/staff/hours/settings pages
 
 ### Phase 4 — Public browsing
 - ⬜ 4.1 GET /shops search + filters

@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, vi } from 'vitest';
 
 afterEach(() => {
@@ -25,3 +26,15 @@ if (typeof Element !== 'undefined') {
   const elementProto = Element.prototype as unknown as Record<string, unknown>;
   for (const [name, shim] of Object.entries(elementShims)) elementProto[name] ??= shim;
 }
+
+// next/image validates remote hosts against next.config, which tests do not load. Render a plain img.
+vi.mock('next/image', () => ({
+  default: ({
+    src,
+    alt,
+    fill: _fill,
+    sizes: _sizes,
+    priority: _priority,
+    ...rest
+  }: Record<string, unknown>) => createElement('img', { src, alt, ...rest }),
+}));

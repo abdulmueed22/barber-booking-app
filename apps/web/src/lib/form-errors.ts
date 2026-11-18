@@ -55,3 +55,17 @@ export function applyServerErrors<T extends FieldValues>(
   }
   return applied;
 }
+
+/** The API's own message for known errors, else a generic one. Used by the barber editors. */
+export function apiErrorMessage(
+  error: unknown,
+  fallback = 'Something went wrong. Please try again.',
+): string {
+  if (error instanceof ApiError) {
+    if (error.code === 'NETWORK_ERROR') {
+      return 'Could not reach the server. Check your connection and try again.';
+    }
+    if (error.code !== 'INTERNAL_ERROR' && error.code !== 'UNKNOWN_ERROR') return error.message;
+  }
+  return fallback;
+}
