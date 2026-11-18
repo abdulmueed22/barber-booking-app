@@ -14,7 +14,7 @@
 
 - **Current phase:** Phase 4 — Public browsing Reviewed (PASS WITH NOTES, `docs/reviews/phase-04-review.md`). Next: Phase 5 — Slots and booking
 - **Next task:** human reviews and approves the Phase 5 spec (Draft; re-check its §6 Q9 against the Phase 4 review). Human: try favourites and "near me" in a real browser (spec 4 §8 *Not checked*). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** human approves `docs/specs/phase-05-booking.md`, then `/build-phase 5`
+- **Next pipeline step:** `/build-phase 5` (spec Approved 2026-11-19)
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -39,7 +39,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
-| 5 Slots and booking | Draft | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
+| 5 Slots and booking | Approved | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-19: Phase 5 spec approved with §6 answers as proposed: custom date strip (no react-day-picker); reschedule at a manual-confirm shop returns the booking to `pending`; max 10 upcoming bookings per customer and 20 booking changes/min per user; no overlapping active bookings per customer across shops (`BOOKING_OVERLAP`); Claude runs the live checks in Chrome. ARCHITECTURE.md updated? no (done in /build-phase 5, §8)
 - 2026-11-18: Public pages use Cache Components (`'use cache'` fetchers with `cacheLife('minutes')`, data inside `<Suspense>` after `params`/`searchParams`/`connection()`), so `next build` never calls the API; request-time `notFound()` keeps HTTP 200 + `noindex`. ARCHITECTURE.md updated? yes (§12)
 - 2026-11-18: Public read routes `GET /shops*`: visibility = approved shop + active owner, same body for every visitor, `Cache-Control: public, max-age=60`, no per-IP rate limit (server components share one IP). ARCHITECTURE.md updated? yes (§5)
 - 2026-11-18: `next/image` uses a custom Cloudinary loader (`src/lib/cloudinary-loader.ts`) instead of the Next.js optimizer; LCP images use `loading="eager"` + `fetchPriority="high"` (`priority` is deprecated in Next 16). ARCHITECTURE.md updated? no (spec 4 §8; §9 already says Cloudinary transforms + next/image)
