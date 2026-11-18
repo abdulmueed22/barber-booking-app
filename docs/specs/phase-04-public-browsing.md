@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 04 — Public browsing and search (BUILDPLAN Phase 4, P1) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M2 completes at the end of Phase 6) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |

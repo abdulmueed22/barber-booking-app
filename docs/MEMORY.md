@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 4 — Public browsing built (spec Implemented, commits `ff2face`..`82cc241`); awaiting `/review-phase 4`. Phase 3 Reviewed (PASS WITH NOTES)
-- **Next task:** `/review-phase 4`. Human: try favourites and "near me" in a real browser (spec 4 §8 *Not checked*). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** human reviews Phase 4 (`/review-phase 4`) and the Phase 5 spec (Draft); then `/build-phase 5`
+- **Current phase:** Phase 4 — Public browsing Reviewed (PASS WITH NOTES, `docs/reviews/phase-04-review.md`). Next: Phase 5 — Slots and booking
+- **Next task:** human reviews and approves the Phase 5 spec (Draft; re-check its §6 Q9 against the Phase 4 review). Human: try favourites and "near me" in a real browser (spec 4 §8 *Not checked*). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** human approves `docs/specs/phase-05-booking.md`, then `/build-phase 5`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -38,7 +38,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
-| 4 Public browsing | Approved | ✅ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
+| 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Draft | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
@@ -211,6 +211,13 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 4 review (Medium): `/shops` and `/shops/[slug]` `error.tsx` call `reset()`, which in Next 16.4 re-renders without refetching; use `retry()` so "Try again" reloads server data
+- Phase 4 review (Medium): soft 404 (HTTP 200 + `noindex`) for unknown or pending shop slugs; pick up in 11.2 (proxy slug check or status-aware route)
+- Phase 4 review (Medium): mobile Lighthouse 73 on the shop page and 71 on results (NFR-08); pick up in 11.3 (e.g. cover image or preload in the prerendered shell)
+- Phase 4 review (Low): search box keeps the old text after the search chip or "Clear all" removes `q` (uncontrolled input); add `key={state.q ?? ''}`
+- Phase 4 review (Low): favourites page shows an empty grid after removing the last card on a later page; show "This page is empty" with a link to page 1
+- Phase 4 review (Low): missing tests: HTTP `GET /shops?openNow=true`, relevance result order, `generateMetadata` calls `notFound()` for a missing shop
+- Phase 4 review (Low): shop hero rating link under 44 px; single-review rating reads "from 1 review"; `text-success` on the dark background is ~3.9:1 (dark mode has no switch yet)
 - Phase 4: mobile Lighthouse performance is 73 on `/shops/fade-studio` and 71 on `/shops` (desktop 96/93, home 85 mobile). LCP is the streamed cover image from Cloudinary; NFR-08 not met for the shop page on mobile. Revisit in 11.3 (spec 4 §8)
 - Phase 4: with Cache Components, an unknown or pending shop slug shows the not-found UI with `noindex` but HTTP 200 (the shell streams first). The API answers 404. A proxy slug check could give a real 404 in 11.2
 - Phase 4: commit `ff2face` (4.1) alone does not typecheck the web app (a staged `git rm` of the health widget rode along); `97f0cb9` (4.3) fixes it. Every later commit is green
@@ -259,6 +266,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-19 — Session 15
+- Step: `/review-phase 4` → `phase-reviewer` on `2d11ffd..610fe59`: **PASS WITH NOTES** (3 Medium, 4 Low, no Critical/High). Report `docs/reviews/phase-04-review.md`. No fixes needed; spec 4 → Reviewed
+- Checks (reviewer): lint, typecheck, tests green (api 368 + 1 opt-in skipped, web 218, shared 64)
+- Medium/Low findings moved to Known issues (retry() on error pages, soft 404 → 11.2, mobile LCP → 11.3)
+- Next: human approves the Phase 5 spec (already Draft), then `/build-phase 5`
 
 ### 2026-11-18 — Session 14
 - Step: `/build-phase 4` → built 4.1–4.7, one commit each (base `2d11ffd`), plus `f274ea0` (image loading) and `82cc241` (header at 360 px); spec 4 → Implemented
