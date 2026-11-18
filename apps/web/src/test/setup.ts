@@ -21,6 +21,22 @@ const elementShims: Record<string, () => unknown> = {
   releasePointerCapture: () => undefined,
   scrollIntoView: () => undefined,
 };
+// jsdom has no matchMedia (the sidebar's useIsMobile reads it). Tests can override window.innerWidth.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (query: string) => {
+    const max = /max-width:\s*(\d+)px/.exec(query);
+    return {
+      matches: max ? window.innerWidth <= Number(max[1]) : false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    } as MediaQueryList;
+  };
+}
 // Node-environment test files (e.g. proxy-auth) have no DOM.
 if (typeof Element !== 'undefined') {
   const elementProto = Element.prototype as unknown as Record<string, unknown>;

@@ -33,6 +33,20 @@ export const resetPasswordSchema = z
   })
   .strict();
 
+/** `POST /auth/change-password`. The new password must differ from the current one. */
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password').max(72),
+    newPassword: passwordSchema,
+  })
+  .strict()
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    message: 'Choose a password different from your current one',
+    path: ['newPassword'],
+  });
+
+export type ChangePasswordBody = z.output<typeof changePasswordSchema>;
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type RegisterBody = z.output<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;

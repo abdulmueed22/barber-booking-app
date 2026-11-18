@@ -1,5 +1,6 @@
 import type {
   AuthUser,
+  ChangePasswordBody,
   ForgotPasswordBody,
   LoginBody,
   RegisterBody,
@@ -114,9 +115,14 @@ export function createAuthService({
         REFRESH_REUSE_INTERVAL_SEC,
       );
       if (!token || token.isExpired) return { kind: 'invalid' as const };
-      if (token.revokedAt && !token.inReuseInterval) {
-        await repo.revokeAllForUser(tx, token.userId);
-        return { kind: 'reused' as const, userId: token.userId };
+      if (token.revokedAt) {
+        // Ended without a successor (logout, password change or reset): dead, but not theft.
+        // Treating it as theft would let a stale device log out the session that changed the password.
+        if (token.replacedById === null) return { kind: 'invalid' as const };
+        if (!token.inReuseInterval) {
+          await repo.revokeAllForUser(tx, token.userId);
+          return { kind: 'reused' as const, userId: token.userId };
+        }
       }
       const user = await repo.findPublicUserById(tx, token.userId);
       if (!user || !user.isActive) {
@@ -191,7 +197,39 @@ export function createAuthService({
     }
   }
 
-  return { register, login, refresh, logout, me, forgotPassword, resetPassword };
+  /**
+   * Changes the password of the logged-in user (spec 3.9). Every other session ends;
+   * this one gets a fresh refresh token so the user stays logged in here.
+   */
+  async function changePassword(userId: string, body: ChangePasswordBody): Promise<Session> {
+    const found = await repo.findPasswordHashById(db, userId);
+    if (!found || !found.isActive) throw unauthorized();
+    if (!(await verifyPassword(body.currentPassword, found.passwordHash))) {
+      throw new AppError(400, 'WRONG_PASSWORD', 'Your current password is incorrect', {
+        formErrors: [],
+        fieldErrors: { currentPassword: ['Your current password is incorrect'] },
+      });
+    }
+    const passwordHash = await hashPassword(body.newPassword);
+    return db.transaction(async (tx) => {
+      await repo.updatePassword(tx, userId, passwordHash);
+      await repo.revokeAllForUser(tx, userId);
+      const user = await repo.findPublicUserById(tx, userId);
+      if (!user) throw unauthorized();
+      return issueSession(tx, user);
+    });
+  }
+
+  return {
+    register,
+    login,
+    refresh,
+    logout,
+    me,
+    forgotPassword,
+    resetPassword,
+    changePassword,
+  };
 }
 
 export type AuthService = ReturnType<typeof createAuthService>;

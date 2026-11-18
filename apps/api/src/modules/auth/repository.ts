@@ -55,7 +55,7 @@ export async function insertUser(db: DbOrTx, user: NewUser): Promise<PublicUserR
   return row;
 }
 
-/** The only query that reads `passwordHash`; used by login alone. */
+/** Reads `passwordHash` for login. `findPasswordHashById` is the only other such query. */
 export async function findCredentialsByEmail(
   db: DbOrTx,
   email: string,
@@ -64,6 +64,19 @@ export async function findCredentialsByEmail(
     .select({ ...publicUserColumns, passwordHash: users.passwordHash })
     .from(users)
     .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .limit(1);
+  return row;
+}
+
+/** Password hash of one user, for change-password only. */
+export async function findPasswordHashById(
+  db: DbOrTx,
+  id: string,
+): Promise<{ passwordHash: string; isActive: boolean } | undefined> {
+  const [row] = await db
+    .select({ passwordHash: users.passwordHash, isActive: users.isActive })
+    .from(users)
+    .where(eq(users.id, id))
     .limit(1);
   return row;
 }

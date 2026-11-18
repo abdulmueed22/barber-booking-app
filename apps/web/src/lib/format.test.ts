@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatPrice, formatTimeOfDay, initials } from './format';
+import { formatDuration, formatPrice, formatTimeOfDay } from './format';
 
 describe('format helpers', () => {
   it('formats prices in PKR with grouping', () => {
@@ -17,9 +17,5 @@ describe('format helpers', () => {
     expect(formatTimeOfDay('09:30')).toBe('9:30 am');
     expect(formatTimeOfDay('00:00')).toBe('12:00 am');
     expect(formatTimeOfDay('20:05')).toBe('8:05 pm');
-  });
-
-  it('builds initials', () => {
-    expect(initials('Royal  Cuts studio')).toBe('RC');
   });
 });

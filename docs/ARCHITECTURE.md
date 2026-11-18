@@ -158,7 +158,7 @@ barber-booking/
 **Tokens**
 - Access token: JWT, 15 min, payload `{ sub: userId, role }`, cookie `access_token`
 - Refresh token: random 64 bytes, 7 days, stored as an HMAC-SHA256 hash (key `JWT_REFRESH_SECRET`) in `refresh_tokens`, cookie `refresh_token`, rotated on every refresh, old one revoked
-- Reuse interval: a rotated token can still be refreshed for 30 s (parallel tabs and prefetches). Reusing it later counts as theft and revokes every refresh token of the user
+- Reuse interval: a rotated token can still be refreshed for 30 s (parallel tabs and prefetches). Reusing it later counts as theft and revokes every refresh token of the user. Only a *rotated* token (one with `replaced_by_id`) can count as reused; a token ended without a successor (logout, password change or reset) just answers 401, so a stale device cannot log out the session that changed the password (Phase 3)
 - Cookies: `httpOnly`, `secure` in prod, `sameSite: 'lax'`, `path: '/'`
 
 **Same-origin trick (important):** Vercel and Render are different domains, so third-party cookies would be blocked.

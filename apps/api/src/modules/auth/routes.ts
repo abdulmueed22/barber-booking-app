@@ -1,4 +1,5 @@
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
@@ -27,6 +28,7 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
   const loginLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
   const registerLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
   const forgotLimiter = createRateLimiter({ windowMs: 15 * 60_000, limit: 5 });
+  const changePasswordLimiter = createRateLimiter({ windowMs: 60_000, limit: 10, byUser: true });
 
   router.use(noStore);
   router.post(
@@ -46,5 +48,12 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
     controller.forgotPassword,
   );
   router.post('/reset-password', validate({ body: resetPasswordSchema }), controller.resetPassword);
+  router.post(
+    '/change-password',
+    authenticate,
+    changePasswordLimiter,
+    validate({ body: changePasswordSchema }),
+    controller.changePassword,
+  );
   return router;
 }

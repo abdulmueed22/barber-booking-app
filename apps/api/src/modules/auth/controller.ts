@@ -1,4 +1,5 @@
 import type {
+  ChangePasswordBody,
   ForgotPasswordBody,
   LoginBody,
   MessageResponse,
@@ -67,5 +68,23 @@ export function createAuthController(service: AuthService) {
     res.status(200).json(body);
   };
 
-  return { register, login, refresh, logout, me, forgotPassword, resetPassword };
+  const changePassword: RequestHandler = async (req, res) => {
+    const session = await service.changePassword(req.user!.id, req.body as ChangePasswordBody);
+    setAuthCookies(res, session);
+    const body: MessageResponse = {
+      message: 'Password changed. Other devices were logged out.',
+    };
+    res.status(200).json(body);
+  };
+
+  return {
+    register,
+    login,
+    refresh,
+    logout,
+    me,
+    forgotPassword,
+    resetPassword,
+    changePassword,
+  };
 }
