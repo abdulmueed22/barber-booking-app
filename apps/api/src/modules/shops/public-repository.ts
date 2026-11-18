@@ -261,6 +261,9 @@ export async function findPublicShop(db: DbOrTx, by: { slug: string } | { id: st
       avgRating: shops.avgRating,
       reviewCount: shops.reviewCount,
       timezone: shops.timezone,
+      minNoticeMin: shops.minNoticeMin,
+      maxDaysAhead: shops.maxDaysAhead,
+      autoConfirm: shops.autoConfirm,
     })
     .from(shops)
     .innerJoin(users, eq(users.id, shops.ownerId))

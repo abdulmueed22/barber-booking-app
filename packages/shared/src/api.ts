@@ -32,6 +32,14 @@ export const ERROR_CODES = [
   'GEOCODE_UNAVAILABLE',
   // Phase 4: public browsing
   'FAVOURITE_LIMIT',
+  // Phase 5: slots and booking
+  'SERVICE_UNAVAILABLE',
+  'STAFF_UNAVAILABLE',
+  'SLOT_UNAVAILABLE',
+  'BOOKING_OVERLAP',
+  'BOOKING_LIMIT',
+  'CHANGE_WINDOW_CLOSED',
+  'INVALID_BOOKING_STATUS',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

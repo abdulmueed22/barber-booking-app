@@ -175,7 +175,9 @@ describe.skipIf(!runDbTests)('public shop profile (real database)', () => {
       avgRating: 4.5,
       reviewCount: 3,
       timezone: 'Asia/Karachi',
+      bookingRules: { minNoticeMin: 60, maxDaysAhead: 30, autoConfirm: false },
     });
+    expect(shop).not.toHaveProperty('minNoticeMin');
     expect(shop.hours).toHaveLength(7);
     expect(shop.hours.map((h) => h.weekday)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(typeof shop.isOpenNow).toBe('boolean');

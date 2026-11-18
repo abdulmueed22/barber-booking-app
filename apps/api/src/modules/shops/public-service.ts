@@ -42,8 +42,9 @@ export function createPublicShopService({
   }
 
   async function profile(slug: string): Promise<PublicShop> {
-    const shop = await findPublicShop(db, { slug });
-    if (!shop) throw shopNotFound();
+    const found = await findPublicShop(db, { slug });
+    if (!found) throw shopNotFound();
+    const { minNoticeMin, maxDaysAhead, autoConfirm, ...shop } = found;
     const at = now();
     const [hours, closures, photos, services, staff] = await Promise.all([
       listHours(db, shop.id),
@@ -58,6 +59,7 @@ export function createPublicShopService({
       lng: shop.lng ?? null,
       avgRating: Number(shop.avgRating),
       reviewCount: Number(shop.reviewCount),
+      bookingRules: { minNoticeMin, maxDaysAhead, autoConfirm },
       isOpenNow: openStatus(hours, closures, shop.timezone, at).isOpen,
       hours,
       closures,

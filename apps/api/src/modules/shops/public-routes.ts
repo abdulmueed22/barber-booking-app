@@ -20,7 +20,7 @@ const reviewsQuerySchema = z
   .strict();
 
 /** A malformed slug or id is just a page that does not exist: 404, not 400 (spec 4.2). */
-function paramsOr404(schema: z.ZodType): RequestHandler {
+export function paramsOr404(schema: z.ZodType): RequestHandler {
   return (req, _res, next) => {
     next(schema.safeParse(req.params).success ? undefined : notFound('Shop not found'));
   };

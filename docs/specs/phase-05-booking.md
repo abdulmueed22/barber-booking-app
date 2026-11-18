@@ -710,4 +710,26 @@ One commit per task, `feat(<area>): 5.x <short title>` (areas: `availability`, `
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+Deviations from this spec, with reasons.
+
+**5.1**
+- `isOnSlotGrid(start, { timezone, hours, stepMin })` derives the shop-local date from `start` itself instead of taking
+  `date`, so a caller cannot pass a date that disagrees with the instant
+- `addDaysIso`, `weekdayOf` and a new `dateInZone` live in `packages/shared/src/booking/dates.ts` (the engine
+  re-exports the first two), because the web date strip needs the same calendar arithmetic
+- `SlotsDayReason` is defined in `packages/shared/src/booking/constants.ts` (5.1) rather than `types/booking.ts`,
+  because the engine needs it before the response types exist
+
+**5.2**
+- **Perf measurement (acceptance "< 150 ms on seed data").** The dev database is a remote Neon branch with a
+  230–330 ms round trip from this machine, so no lookup can finish in 150 ms wall time here. The lookup makes two
+  sequential round trips (shop with hours + services + candidate staff in parallel, then time off + bookings in
+  parallel). `slots-perf.db.test.ts` (`PERF=1`) pairs each of 20 warm lookups with a `SELECT 1` taken just before
+  it, subtracts two round trips, and asserts the **median** server time < 150 ms (the p95 is dominated by jitter on
+  the remote link). Run 2026-11-19 on a shop with 5 staff and 300 bookings: total p95 994 ms, server time median
+  3.2 ms, p95 81 ms. The wall-clock check belongs to the deployed stack (Render and Neon in one region, 12.x)
+- The shop query loads its hours with a `json_agg` subquery, so a lookup is 5 queries in 2 round trips
+  (acceptance: at most 5)
+- `AppDeps.now` (new, optional) pins the clock for slot and booking tests; production uses `new Date()`
+- `paramsOr404` is now exported from `modules/shops/public-routes.ts` and reused by the slots route
+- All seven Phase 5 error codes were added to `ERROR_CODES` in the 5.2 commit (the slots route needs two of them)

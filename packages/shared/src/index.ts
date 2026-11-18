@@ -14,3 +14,5 @@ export * from './time/open-status';
 export * from './booking/constants';
 export * from './booking/totals';
 export * from './booking/dates';
+export * from './schemas/booking';
+export * from './types/booking';

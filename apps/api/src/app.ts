@@ -4,7 +4,7 @@ import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { DEFAULT_NOMINATIM_USER_AGENT, env } from './config/env';
-import { pingDb } from './db/client';
+import { db, pingDb } from './db/client';
 import { createCloudinaryStore, type ImageStore } from './lib/cloudinary';
 import { createNominatimGeocoder, type Geocoder } from './lib/geocode';
 import { logger } from './lib/logger';
@@ -16,6 +16,8 @@ import { requestId } from './middleware/requestId';
 import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
 import { availabilityRoutes } from './modules/availability/routes';
+import { slotRoutes } from './modules/availability/slots-routes';
+import { createSlotsService } from './modules/availability/slots-service';
 import { categoryRoutes } from './modules/categories/routes';
 import { favouriteRoutes } from './modules/favourites/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
@@ -35,6 +37,8 @@ export type AppDeps = {
   imageStore?: ImageStore;
   /** Nominatim in production; tests pass a stub so they never call it. */
   geocoder?: Geocoder;
+  /** Clock for slot and booking rules. Tests pin it. */
+  now?: () => Date;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -79,6 +83,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   const v1 = Router();
   v1.use(healthRoutes(deps));
   v1.use('/categories', categoryRoutes());
+  // Phase 5: slots (public, never cached). Mounted before the cached public shop routes.
+  v1.use('/shops', slotRoutes(createSlotsService({ db, ...(deps.now ? { now: deps.now } : {}) })));
   // Phase 4: public browsing. The same answer for every visitor.
   v1.use('/shops', publicShopRoutes());
   v1.use('/favourites', favouriteRoutes());

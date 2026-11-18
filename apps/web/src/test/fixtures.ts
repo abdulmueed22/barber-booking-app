@@ -74,6 +74,7 @@ export function makePublicShop(
     avgRating: 4.5,
     reviewCount: 2,
     timezone: 'Asia/Karachi',
+    bookingRules: { minNoticeMin: 60, maxDaysAhead: 30, autoConfirm: false },
     isOpenNow: true,
     hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) =>
       weekday === 0

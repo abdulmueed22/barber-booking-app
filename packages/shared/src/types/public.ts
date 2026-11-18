@@ -1,4 +1,5 @@
 import type { ShopSort } from '../schemas/public';
+import type { BookingRules } from './booking';
 import type { ShopHoursDay } from './barber';
 
 /** Response types of the public routes (Phase 4). Public ids and owner data are never returned. */
@@ -69,6 +70,8 @@ export type PublicShop = {
   avgRating: number;
   reviewCount: number;
   timezone: string;
+  /** Phase 5: the booking flow needs these before any slot request. */
+  bookingRules: BookingRules;
   isOpenNow: boolean;
   hours: ShopHoursDay[];
   closures: ShopClosure[];
