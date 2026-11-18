@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 2 — Auth and RBAC (built; awaiting review)
-- **Next task:** Phase 3 (3.1) after the Phase 2 review. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/review-phase 2`
+- **Current phase:** Phase 3 — Barber shop (spec Draft, awaiting approval). Phase 2 Reviewed (PASS WITH NOTES)
+- **Next task:** Phase 3 (3.1) once its spec is approved. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** approve the Phase 3 spec (Draft), then `/build-phase 3`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -36,8 +36,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 |---|---|---|---|---|
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
-| 2 Auth and RBAC | Approved | ✅ | ⬜ | `docs/specs/phase-02-auth.md` |
-| 3 Barber shop (M1) | ⬜ | ⬜ | ⬜ | — |
+| 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
+| 3 Barber shop (M1) | Draft | ⬜ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
@@ -204,6 +204,9 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 2 review (Low): a stale pre-rotation refresh token that arrives after logout or reset within 30 s now triggers reuse detection (`revokeAllForUser` + `refresh_token_reuse` log). Safe, but can sign out other devices and log a false theft warning
+- Phase 2 review (Low): forgot-password response time differs for known vs unknown emails; move token creation and delivery off the request path in 8.1
+- Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it
 - Production `TRUST_PROXY_HOPS` must be set for Vercel → Render in task 12.3 (likely 2), or every user shares one login rate limit
 - Phase 2 pages not yet viewed in a real browser at 360/768/1024/1440 px (spec 2 §8)
 - C: drive on this machine is full; `CLAUDE_CODE_TMPDIR=F:\claude-tmp` is set for the user. Two Claude sessions ran on this repo at once on 2026-11-18; run one session at a time (DB tests reset the shared Neon branch)
@@ -234,6 +237,20 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-18 — Session 10
+- Step: `/review-phase 2` → re-review of `ba24bcf..34cdfd3` by `phase-reviewer`: **PASS WITH NOTES**. Spec Status Reviewed
+- Checks: lint, typecheck, `npm test` green (api 151, web 78, shared 34)
+- Medium reuse-interval finding fixed with DB tests; `updated_at` dispute upheld; 3 Low notes moved to Known issues
+- Next: human approves the Phase 3 spec, then `/build-phase 3`
+
+### 2026-11-18 — Session 9
+- Step: `/spec-phase 3` → wrote `docs/specs/phase-03-barber-shop.md` (Status Draft). Tasks 3.1–3.9 in scope, none deferred
+- Gate: Phase 2 review report still says CHANGES REQUIRED (flaky Neon tests only). Full `npm test` on 34cdfd3 passed this session (api 151, web 78, shared 34). The verdict was not changed by the main session; human or `/review-phase 2` closes it
+- Design: new `shops.submitted_at` (draft vs submitted), injected Cloudinary image store with server-side image check, Nominatim proxy (1 req/s, cached), 15 new error codes, `POST /auth/change-password` for /barber/settings
+- Open questions for human: submitted_at column, barber-only upload signature, default hours, no re-approval on edit, change-password API, no per-staff weekly days
+- Human actions: create a Cloudinary account and put its 3 keys in `.env`; set `NOMINATIM_USER_AGENT` with a contact address
+- Next: close the Phase 2 review, approve the Phase 3 spec, then `/build-phase 3`
 
 ### 2026-11-18 — Session 8
 - Step: `/build-phase 2`. Base bd6c961. Review fixes b0f6dfa; 2.1 394bfd1, 2.2 8d6c16f, 2.3 6606de8, 2.4 e0a7072, 2.5 1e49cbe (all ✅); 2.6 ⏭ Phase 8

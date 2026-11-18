@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 02 — Authentication and RBAC (BUILDPLAN Phase 2, P0) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M1 is reached at the end of Phase 3) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-17 |
