@@ -16,8 +16,10 @@ import { requestId } from './middleware/requestId';
 import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
 import { availabilityRoutes } from './modules/availability/routes';
+import { categoryRoutes } from './modules/categories/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
+import { servicesRoutes } from './modules/services/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { uploadRoutes } from './modules/uploads/routes';
 
@@ -72,6 +74,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
 
   const v1 = Router();
   v1.use(healthRoutes(deps));
+  v1.use('/categories', categoryRoutes());
   v1.use(
     '/auth',
     authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),
@@ -82,6 +85,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use(authenticate, authorize('barber'), noStore);
   barber.use('/shop', shopRoutes());
   barber.use(availabilityRoutes());
+  barber.use('/services', servicesRoutes());
   v1.use('/barber', barber);
   v1.use('/uploads', uploadRoutes({ imageStore }));
   v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));
