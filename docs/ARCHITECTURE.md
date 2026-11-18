@@ -243,9 +243,9 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 
 ## 9. Images (Cloudinary, free)
 
-- Backend endpoint `POST /api/v1/uploads/signature` (barber/admin only) returns a **signed upload signature** for folder `barber-booking/shops/<shopId>`
+- Backend endpoint `POST /api/v1/uploads/signature` (barber only since Phase 3; the phase that needs admin uploads adds its own folder rule) returns a **signed upload signature** for folder `barber-booking/shops/<shopId>/<purpose>` (`logo`, `cover`, `gallery`, `staff`), with `allowed_formats=jpg,png,webp`. 30 per minute per user. Missing Cloudinary keys → 503 `UPLOADS_UNAVAILABLE`
 - Browser uploads directly to Cloudinary (no file passes through Express → saves Render bandwidth)
-- Frontend then calls the API to save `{ url, publicId }`. Deleting a photo also deletes it in Cloudinary
+- Frontend then calls the API to save `{ publicId }` only. The API looks the asset up (Admin API), checks folder, format and size, and stores Cloudinary's `secure_url`; a client URL is never trusted. Deleting a photo also deletes it in Cloudinary, after the DB commit (a failed delete is logged, not fatal)
 - Limits enforced: JPG/PNG/WebP, ≤ 5 MB, ≤ 10 gallery photos per shop
 - Display through Cloudinary URL transforms (`f_auto,q_auto,w_800`) and `next/image`
 
@@ -316,6 +316,7 @@ BCRYPT_COST=12                  # 4-15; tests use 4
 TRUST_PROXY_HOPS=1              # proxies in front of Express (1 = Next.js rewrite); set for Vercel+Render in 12.3
 CORS_ORIGIN=http://localhost:3000
 APP_URL=http://localhost:3000
+# Cloudinary: all three or none; required in production. Empty = uploads answer 503
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=

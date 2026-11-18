@@ -14,6 +14,10 @@ const nextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   transpilePackages: ['@barber/shared'],
+  // Shop photos are Cloudinary assets (ARCHITECTURE §9).
+  images: {
+    remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: '/**' }],
+  },
   turbopack: {
     root: repoRoot,
     rules: {

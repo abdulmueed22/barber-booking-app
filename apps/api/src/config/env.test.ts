@@ -31,6 +31,35 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ JWT_ACCESS_SECRET, JWT_REFRESH_SECRET })).toThrow(/DATABASE_URL/);
   });
 
+  it('treats empty Cloudinary vars as not set', () => {
+    const env = parseEnv({
+      ...base,
+      CLOUDINARY_CLOUD_NAME: '',
+      CLOUDINARY_API_KEY: '',
+      CLOUDINARY_API_SECRET: '',
+    });
+    expect(env.CLOUDINARY_CLOUD_NAME).toBeUndefined();
+  });
+
+  it('cloudinary vars all or none', () => {
+    expect(() => parseEnv({ ...base, CLOUDINARY_CLOUD_NAME: 'demo' })).toThrow(
+      /CLOUDINARY_API_KEY: Set all three/,
+    );
+    const env = parseEnv({
+      ...base,
+      CLOUDINARY_CLOUD_NAME: 'demo',
+      CLOUDINARY_API_KEY: '123',
+      CLOUDINARY_API_SECRET: 'secret',
+    });
+    expect(env.CLOUDINARY_CLOUD_NAME).toBe('demo');
+  });
+
+  it('cloudinary vars required in production', () => {
+    expect(() => parseEnv({ ...base, NODE_ENV: 'production' })).toThrow(
+      /CLOUDINARY_CLOUD_NAME: Required in production/,
+    );
+  });
+
   it('rejects an invalid LOG_LEVEL', () => {
     expect(() => parseEnv({ ...base, LOG_LEVEL: 'loud' })).toThrow(/LOG_LEVEL/);
   });

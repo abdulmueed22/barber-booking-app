@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import { pingDb } from './db/client';
+import { createCloudinaryStore, type ImageStore } from './lib/cloudinary';
 import { logger } from './lib/logger';
 import { authenticate, authorize } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
@@ -15,18 +16,35 @@ import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
 import { healthRoutes } from './modules/health/routes';
 import { shopRoutes } from './modules/shops/routes';
+import { uploadRoutes } from './modules/uploads/routes';
 
 export type AppDeps = {
   pingDb: () => Promise<void>;
   /** Tests capture reset links here instead of reading logs. */
   deliverResetLink?: DeliverResetLink;
+  /** Cloudinary in production; tests pass a FakeImageStore. */
+  imageStore?: ImageStore;
 };
+
+function envImageStore(): ImageStore {
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = env;
+  return createCloudinaryStore(
+    CLOUDINARY_CLOUD_NAME && CLOUDINARY_API_KEY && CLOUDINARY_API_SECRET
+      ? {
+          cloudName: CLOUDINARY_CLOUD_NAME,
+          apiKey: CLOUDINARY_API_KEY,
+          apiSecret: CLOUDINARY_API_SECRET,
+        }
+      : undefined,
+  );
+}
 
 const defaultDeps: AppDeps = { pingDb };
 
 /** Builds the Express app without listening, so tests can import it. */
 export function createApp(deps: AppDeps = defaultDeps): Express {
   const app = express();
+  const imageStore = deps.imageStore ?? envImageStore();
   // Proxy hops in front of the API (1 = the Next.js rewrite locally), so req.ip is the browser's IP.
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
@@ -49,6 +67,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use(authenticate, authorize('barber'), noStore);
   barber.use('/shop', shopRoutes());
   v1.use('/barber', barber);
+  v1.use('/uploads', uploadRoutes({ imageStore }));
 
   app.use('/api/v1', v1);
 

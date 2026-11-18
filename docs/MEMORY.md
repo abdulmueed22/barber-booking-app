@@ -76,7 +76,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1)
 
 ### Phase 3 — Barber onboarding and shop (→ M1)
-- ⬜ 3.1 Cloudinary signed uploads + ImageUploader
+- ✅ 3.1 Cloudinary signed uploads + ImageUploader
 - ✅ 3.2 Shop create/update API + default staff
 - ⬜ 3.3 Nominatim geocoding + manual pin (P2)
 - ⬜ 3.4 Hours + time off API
