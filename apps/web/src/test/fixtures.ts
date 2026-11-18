@@ -88,3 +88,39 @@ export function makePublicShop(
     ...overrides,
   };
 }
+
+/** A customer booking as `GET /bookings/:id` returns it (Phase 5). */
+export function makeBookingDetail(
+  overrides: Partial<import('@barber/shared').BookingDetail> = {},
+): import('@barber/shared').BookingDetail {
+  return {
+    id: 'booking-1',
+    status: 'confirmed',
+    startsAt: '2030-01-07T05:00:00.000Z',
+    endsAt: '2030-01-07T05:30:00.000Z',
+    totalPrice: 800,
+    shop: {
+      id: 'shop1',
+      slug: 'fade-studio',
+      name: 'Fade Studio',
+      logoUrl: null,
+      city: 'Lahore',
+      area: 'Gulberg',
+      timezone: 'Asia/Karachi',
+      address: '12 Main Boulevard',
+      phone: '03001234567',
+      lat: 31.52,
+      lng: 74.35,
+    },
+    staff: { id: 'a', name: 'Ali' },
+    services: [{ serviceId: 's1', name: 'Haircut', price: 800, durationMin: 30 }],
+    canCancel: true,
+    canReschedule: true,
+    note: null,
+    cancelReason: null,
+    cancelledBy: null,
+    cancelledAt: null,
+    createdAt: '2030-01-01T10:00:00.000Z',
+    ...overrides,
+  };
+}
