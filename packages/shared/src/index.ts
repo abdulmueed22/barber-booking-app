@@ -8,3 +8,6 @@ export * from './types/barber';
 export * from './schemas/uploads';
 export * from './schemas/availability';
 export * from './schemas/catalog';
+export * from './schemas/public';
+export * from './types/public';
+export * from './time/open-status';

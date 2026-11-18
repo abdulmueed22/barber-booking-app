@@ -21,6 +21,7 @@ import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
+import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
 import { uploadRoutes } from './modules/uploads/routes';
@@ -77,6 +78,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   const v1 = Router();
   v1.use(healthRoutes(deps));
   v1.use('/categories', categoryRoutes());
+  // Phase 4: public browsing. The same answer for every visitor.
+  v1.use('/shops', publicShopRoutes());
   v1.use(
     '/auth',
     authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),

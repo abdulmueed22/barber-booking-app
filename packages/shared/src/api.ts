@@ -30,6 +30,8 @@ export const ERROR_CODES = [
   'WRONG_PASSWORD',
   'UPLOADS_UNAVAILABLE',
   'GEOCODE_UNAVAILABLE',
+  // Phase 4: public browsing
+  'FAVOURITE_LIMIT',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |
 | Approved | 2026-11-18 (human: Q3, Q4, Q6 yes as proposed; Q10 Claude runs Lighthouse in Chrome) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `2d11ffd` |
 
 > Drafted while the Phase 3 review ran in parallel (human decision, 2026-11-18). That review ended **PASS WITH NOTES**
 > with no code changes (`docs/reviews/phase-03-review.md`), so no contract used here changed. Its lessons are applied

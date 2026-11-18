@@ -87,8 +87,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 3.9 Barber layout + shop/services/staff/hours/settings pages
 
 ### Phase 4 — Public browsing
-- ⬜ 4.1 GET /shops search + filters
-- ⬜ 4.2 GET /shops/:slug
+- ✅ 4.1 GET /shops search + filters
+- 🟡 4.2 GET /shops/:slug
 - ⬜ 4.3 Home page
 - ⬜ 4.4 /shops results page
 - ⬜ 4.5 /shops/[slug] profile page
