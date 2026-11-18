@@ -1,4 +1,11 @@
-import { bookingIdParamsSchema, createBookingSchema } from '@barber/shared';
+import {
+  bookingIdParamsSchema,
+  cancelBookingSchema,
+  createBookingSchema,
+  myBookingsQuerySchema,
+  rescheduleBookingSchema,
+  rescheduleSlotsQuerySchema,
+} from '@barber/shared';
 import { Router } from 'express';
 import { db } from '../../db/client';
 import { authenticate, authorize } from '../../middleware/auth';
@@ -27,7 +34,27 @@ export function bookingRoutes({ events, now }: Options = {}): Router {
     message: 'Too many booking changes. Try again in a minute.',
   });
   router.use(authenticate, authorize('customer'), noStore);
+  const byId = { params: bookingIdParamsSchema };
   router.post('/', changeLimiter, validate({ body: createBookingSchema }), controller.create);
-  router.get('/:id', validate({ params: bookingIdParamsSchema }), controller.get);
+  // `/me` before `/:id`.
+  router.get('/me', validate({ query: myBookingsQuerySchema }), controller.listMine);
+  router.get('/:id', validate(byId), controller.get);
+  router.get(
+    '/:id/slots',
+    validate({ ...byId, query: rescheduleSlotsQuerySchema }),
+    controller.rescheduleSlots,
+  );
+  router.post(
+    '/:id/cancel',
+    changeLimiter,
+    validate({ ...byId, body: cancelBookingSchema }),
+    controller.cancel,
+  );
+  router.patch(
+    '/:id',
+    changeLimiter,
+    validate({ ...byId, body: rescheduleBookingSchema }),
+    controller.reschedule,
+  );
   return router;
 }

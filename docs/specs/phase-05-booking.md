@@ -762,3 +762,15 @@ Deviations from this spec, with reasons.
 - `booking-success.test.tsx` has no `beforeEach` mock reset: with `mockClear()` or `mockReset()` before it, vitest 4
   fails the 403 test on a rejection the component handles (reproduced in isolation, 3 of 3 runs). Each test sets its
   own implementation instead
+
+**5.6**
+- Upcoming/Past are two links styled as a segmented control (`aria-current="page"`), not the shadcn `Tabs`
+  component: each tab is a real URL (`/account/bookings?tab=past`), so Back, reload and deep links work and no new
+  UI component was needed
+- Reschedule and Cancel buttons with their dialogs live in one shared `booking-change-actions.tsx`, used by both the
+  card and the detail page
+- The reschedule dialog loads the shop (`GET /shops/:slug`) for the date strip and the barber list; a barber who no
+  longer offers the booked services falls back to "Any available barber". If the shop is no longer public the dialog
+  says the booking can't be moved
+- Reschedule tries each free barber in a savepoint, like booking creation, when "any" is chosen
+- `useMyBookings` uses 10 per page (`MY_BOOKINGS_PAGE_SIZE`)

@@ -1,6 +1,14 @@
 'use client';
 
-import type { BookingDetail, CreateBookingInput, PublicShop, SlotsResponse } from '@barber/shared';
+import type {
+  BookingDetail,
+  BookingSummary,
+  BookingTab,
+  CreateBookingInput,
+  Paginated,
+  PublicShop,
+  SlotsResponse,
+} from '@barber/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '@/lib/api';
 
@@ -10,6 +18,8 @@ export const bookingKeys = {
   detail: (id: string) => ['bookings', 'detail', id] as const,
   mine: (tab: string, page: number) => ['bookings', 'mine', tab, page] as const,
   shop: (slug: string) => ['bookings', 'shop', slug] as const,
+  rescheduleSlots: (bookingId: string, date: string, staffId: string | null) =>
+    ['bookings', 'reschedule-slots', bookingId, date, staffId ?? 'any'] as const,
   slots: (shopId: string, date: string, serviceIds: readonly string[], staffId: string | null) =>
     ['bookings', 'slots', shopId, date, serviceIds.join(','), staffId ?? 'any'] as const,
 };
@@ -68,4 +78,61 @@ export function useBooking(id: string) {
     queryFn: () => api.get<BookingDetail>(`/api/v1/bookings/${encodeURIComponent(id)}`),
     retry: retryUnlessClientError,
   });
+}
+
+export const MY_BOOKINGS_PAGE_SIZE = 10;
+
+/** `GET /bookings/me`: upcoming (soonest first) or past (latest first). */
+export function useMyBookings(tab: BookingTab, page: number) {
+  return useQuery({
+    queryKey: bookingKeys.mine(tab, page),
+    queryFn: () =>
+      api.get<Paginated<BookingSummary>>(
+        `/api/v1/bookings/me?tab=${tab}&page=${page}&limit=${MY_BOOKINGS_PAGE_SIZE}`,
+      ),
+  });
+}
+
+/** Slots for moving a booking; its own time is left out of busy times. */
+export function useRescheduleSlots(bookingId: string, date: string | null, staffId: string | null) {
+  return useQuery({
+    queryKey: bookingKeys.rescheduleSlots(bookingId, date ?? '', staffId),
+    queryFn: () => {
+      const params = new URLSearchParams({ date: date ?? '' });
+      if (staffId) params.set('staffId', staffId);
+      return api.get<SlotsResponse>(
+        `/api/v1/bookings/${encodeURIComponent(bookingId)}/slots?${params.toString()}`,
+      );
+    },
+    enabled: date !== null,
+    refetchInterval: 60_000,
+    retry: retryUnlessClientError,
+  });
+}
+
+/** After a change, the cached detail is replaced and every list refetches. */
+function useBookingChange<V>(request: (vars: V) => Promise<BookingDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: request,
+    onSuccess: (booking) => {
+      queryClient.setQueryData(bookingKeys.detail(booking.id), booking);
+      void queryClient.invalidateQueries({ queryKey: ['bookings', 'mine'] });
+    },
+  });
+}
+
+export function useCancelBooking() {
+  return useBookingChange(({ id, reason }: { id: string; reason?: string }) =>
+    api.post<BookingDetail>(`/api/v1/bookings/${encodeURIComponent(id)}/cancel`, {
+      ...(reason ? { reason } : {}),
+    }),
+  );
+}
+
+export function useRescheduleBooking() {
+  return useBookingChange(
+    ({ id, startsAt, staffId }: { id: string; startsAt: string; staffId: string | null }) =>
+      api.patch<BookingDetail>(`/api/v1/bookings/${encodeURIComponent(id)}`, { startsAt, staffId }),
+  );
 }

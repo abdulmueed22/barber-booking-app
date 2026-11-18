@@ -3,15 +3,31 @@ import {
   MAX_UPCOMING_BOOKINGS,
   type BookingDetail,
   type BookingSummary,
+  type CancelBookingBody,
   type CreateBookingBody,
+  type MyBookingsQuery,
+  type Paginated,
+  type RescheduleBookingBody,
+  type RescheduleSlotsQuery,
+  type SlotsResponse,
 } from '@barber/shared';
 import type { Db, DbOrTx } from '../../db/client';
 import { AppError, notFound } from '../../lib/errors';
 import { logger } from '../../lib/logger';
 import { isExclusionViolation } from '../../lib/pgErrors';
-import { dateWindowReason, isOnSlotGrid, localDateOf } from '../availability/slot-engine';
+import {
+  canTransition,
+  dateWindowReason,
+  isOnSlotGrid,
+  localDateOf,
+} from '../availability/slot-engine';
 import type { SlotShop } from '../availability/slots-repository';
-import { computeDay, loadBookableShop, resolveBookingInputs } from '../availability/slots-service';
+import {
+  computeDay,
+  loadBookableShop,
+  resolveBookingInputs,
+  slotsResponse,
+} from '../availability/slots-service';
 import { emitSafely, noopBookingEvents, type BookingEvents } from './events';
 import * as repo from './repository';
 
@@ -23,6 +39,16 @@ export const slotUnavailable = () =>
 const bookingNotFound = () => notFound('Booking not found');
 const notYourBooking = () =>
   new AppError(403, 'FORBIDDEN', 'This booking belongs to another customer');
+const invalidStatus = () =>
+  new AppError(409, 'INVALID_BOOKING_STATUS', 'This booking can no longer be changed');
+const changeWindowClosed = () =>
+  new AppError(
+    409,
+    'CHANGE_WINDOW_CLOSED',
+    'Bookings can be changed until 2 hours before the start',
+  );
+const bookingOverlap = () =>
+  new AppError(409, 'BOOKING_OVERLAP', 'You already have a booking at this time');
 
 /** Customer cancel/reschedule window and active status (FR-BOOK-06). */
 export function customerCanChange(row: Pick<repo.BookingRow, 'status' | 'startsAt'>, now: Date) {
@@ -136,7 +162,7 @@ export function createBookingService({
         );
       }
       if (await repo.hasCustomerOverlap(tx, customerId, { start: startsAt, end: endsAt })) {
-        throw new AppError(409, 'BOOKING_OVERLAP', 'You already have a booking at this time');
+        throw bookingOverlap();
       }
       const free = await freeStaffAt(tx, {
         shop,
@@ -183,13 +209,138 @@ export function createBookingService({
 
   /** `GET /bookings/:id`: the customer's own booking only (ownership checked here, ARCHITECTURE §6). */
   async function get(customerId: string, id: string): Promise<BookingDetail> {
+    return toDetail(await loadOwn(customerId, id), now());
+  }
+
+  /** The customer's own booking, or 404 / 403 (ownership checked here, ARCHITECTURE §6). */
+  async function loadOwn(customerId: string, id: string): Promise<repo.BookingRow> {
     const row = await repo.findBooking(db, id);
     if (!row) throw bookingNotFound();
     if (row.customerId !== customerId) throw notYourBooking();
-    return toDetail(row, now());
+    return row;
   }
 
-  return { create, get };
+  /** FR-BOOK-06: active status, and the current start at least 2 hours away. */
+  function assertCustomerCanChange(row: repo.BookingRow, at: Date): void {
+    if (!canTransition(row.status, 'cancelled')) throw invalidStatus();
+    if (!customerCanChange(row, at)) throw changeWindowClosed();
+  }
+
+  /** `GET /bookings/me` (spec 5.6 rule 1). */
+  async function listMine(
+    customerId: string,
+    query: MyBookingsQuery,
+  ): Promise<Paginated<BookingSummary>> {
+    const at = now();
+    const { data, total } = await repo.listCustomerBookings(db, customerId, query.tab, query, at);
+    return {
+      data: data.map((row) => toSummary(row, at)),
+      meta: { page: query.page, limit: query.limit, total },
+    };
+  }
+
+  /** `POST /bookings/:id/cancel` (spec 5.6 rule 2). */
+  async function cancel(
+    customerId: string,
+    id: string,
+    body: CancelBookingBody,
+  ): Promise<BookingDetail> {
+    const at = now();
+    const row = await loadOwn(customerId, id);
+    assertCustomerCanChange(row, at);
+    const changed = await repo.cancelActiveBooking(db, id, {
+      reason: body.reason ? body.reason : null,
+      by: 'customer',
+      at,
+    });
+    // 0 rows: a parallel barber action finished it first.
+    if (!changed) throw invalidStatus();
+    const detail = await loadDetail(id, at);
+    logger.info({ bookingId: id }, 'booking_cancelled');
+    await emitSafely(events, 'cancelled', detail);
+    return detail;
+  }
+
+  /** `PATCH /bookings/:id`: new time and optionally another barber, same services (spec 5.6 rule 3). */
+  async function reschedule(
+    customerId: string,
+    id: string,
+    body: RescheduleBookingBody,
+  ): Promise<BookingDetail> {
+    const at = now();
+    const row = await loadOwn(customerId, id);
+    assertCustomerCanChange(row, at);
+    const shop = await loadBookableShop(db, row.shop.id);
+    const serviceIds = row.services.map((s) => s.serviceId);
+    const inputs = await resolveBookingInputs(db, shop.id, serviceIds, body.staffId);
+    // Durations stay as booked; only the time and the barber change.
+    const durationMin = row.services.reduce((sum, s) => sum + s.durationMin, 0);
+    const startsAt = new Date(body.startsAt);
+    const date = assertStartAllowed(shop, startsAt, at);
+    const endsAt = new Date(startsAt.getTime() + durationMin * MINUTE_MS);
+
+    await db.transaction(async (tx) => {
+      await repo.lockBooking(tx, id);
+      if (await repo.hasCustomerOverlap(tx, customerId, { start: startsAt, end: endsAt }, id)) {
+        throw bookingOverlap();
+      }
+      const free = await freeStaffAt(tx, {
+        shop,
+        date,
+        startsAt,
+        staffIds: inputs.staffIds,
+        durationMin,
+        now: at,
+        excludeBookingId: id,
+      });
+      // Manual-confirm shops agreed to the old time only, so the booking waits for confirmation again.
+      const status = shop.autoConfirm ? 'confirmed' : 'pending';
+      for (const staffId of free) {
+        let moved: boolean;
+        try {
+          moved = await tx.transaction((sp) =>
+            repo.moveBooking(sp, id, { staffId, startsAt, endsAt, status, at }),
+          );
+        } catch (error) {
+          if (isExclusionViolation(error, 'no_staff_overlap')) continue;
+          throw error;
+        }
+        if (!moved) throw invalidStatus();
+        return;
+      }
+      throw slotTaken();
+    });
+
+    const detail = await loadDetail(id, at);
+    logger.info({ bookingId: id, status: detail.status }, 'booking_rescheduled');
+    await emitSafely(events, 'rescheduled', detail);
+    return detail;
+  }
+
+  /** `GET /bookings/:id/slots`: slots for moving this booking, its own time left out (spec 5.6 rule 5). */
+  async function rescheduleSlots(
+    customerId: string,
+    id: string,
+    query: RescheduleSlotsQuery,
+  ): Promise<SlotsResponse> {
+    const at = now();
+    const row = await loadOwn(customerId, id);
+    if (!canTransition(row.status, 'cancelled')) throw invalidStatus();
+    const shop = await loadBookableShop(db, row.shop.id);
+    const serviceIds = row.services.map((s) => s.serviceId);
+    const { staffIds } = await resolveBookingInputs(db, shop.id, serviceIds, query.staffId);
+    const durationMin = row.services.reduce((sum, s) => sum + s.durationMin, 0);
+    return slotsResponse(db, {
+      shop,
+      date: query.date,
+      staffIds,
+      durationMin,
+      now: at,
+      excludeBookingId: id,
+    });
+  }
+
+  return { create, get, listMine, cancel, reschedule, rescheduleSlots };
 }
 
 export type BookingService = ReturnType<typeof createBookingService>;
