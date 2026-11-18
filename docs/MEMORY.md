@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 — Barber shop (spec Draft, awaiting approval). Phase 2 Reviewed (PASS WITH NOTES)
-- **Next task:** Phase 3 (3.1) once its spec is approved. Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** approve the Phase 3 spec (Draft), then `/build-phase 3`
+- **Current phase:** Phase 3 — Barber shop (spec Approved, ready to build). Phase 2 Reviewed (PASS WITH NOTES)
+- **Next task:** Phase 3, starting with 3.2 (spec §5 order). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/build-phase 3`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -37,7 +37,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
-| 3 Barber shop (M1) | Draft | ⬜ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
+| 3 Barber shop (M1) | Approved | ⬜ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? not yet (§7, §9, §13 during /build-phase 3)
 - 2026-11-18: `apps/web` dev/start run through `scripts/next-with-env.mjs`, which loads the root `.env` before Next.js (next dev resets process.env, so proxy.ts lost JWT_ACCESS_SECRET). ARCHITECTURE.md updated? no (spec phase 2 §8)
 - 2026-11-18: Next.js 16 `proxy.ts` replaces `middleware.ts`; it also refreshes expired sessions itself. ARCHITECTURE.md updated? yes (§4, §6)
 - 2026-11-18: Refresh tokens are HMAC-SHA256 hashed with `JWT_REFRESH_SECRET`; a rotated token may be reused for 30 s, later reuse revokes all of the user's sessions. ARCHITECTURE.md updated? yes (§6)
@@ -250,7 +251,8 @@ Newest first. Keep each entry to 3–6 lines.
 - Design: new `shops.submitted_at` (draft vs submitted), injected Cloudinary image store with server-side image check, Nominatim proxy (1 req/s, cached), 15 new error codes, `POST /auth/change-password` for /barber/settings
 - Open questions for human: submitted_at column, barber-only upload signature, default hours, no re-approval on edit, change-password API, no per-staff weekly days
 - Human actions: create a Cloudinary account and put its 3 keys in `.env`; set `NOMINATIM_USER_AGENT` with a contact address
-- Next: close the Phase 2 review, approve the Phase 3 spec, then `/build-phase 3`
+- Phase 2 re-review closed by human (PASS WITH NOTES). `NOMINATIM_USER_AGENT` set in local `.env`. Human approved the Phase 3 spec (all §6 answers as proposed). Cloudinary account still pending (live checks of 3.1/3.7 wait on it)
+- Next: `/build-phase 3`
 
 ### 2026-11-18 — Session 8
 - Step: `/build-phase 2`. Base bd6c961. Review fixes b0f6dfa; 2.1 394bfd1, 2.2 8d6c16f, 2.3 6606de8, 2.4 e0a7072, 2.5 1e49cbe (all ✅); 2.6 ⏭ Phase 8
