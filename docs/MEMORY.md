@@ -13,8 +13,8 @@
 ## Current status
 
 - **Current phase:** Phase 3 Reviewed (PASS WITH NOTES). Next: Phase 4 — Public browsing
-- **Next task:** Phase 4 spec. Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/spec-phase 4`
+- **Next task:** build Phase 4 (spec Approved 2026-11-18). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/build-phase 4`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -38,7 +38,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
-| 4 Public browsing | Draft | ⬜ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
+| 4 Public browsing | Approved | ⬜ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-18: Phase 4 spec approved with §6 answers as proposed: public shops need `status = 'approved'` and an active owner; public pages cached by Next.js `cacheLife('minutes')`, no on-demand revalidation in v1; read-only `GET /shops/:id/reviews` built in Phase 4; Claude runs Lighthouse in Chrome on a production build. ARCHITECTURE.md updated? no (done in /build-phase 4)
 - 2026-11-18: Refresh reuse detection only applies to rotated tokens (`replaced_by_id` set); a token revoked without a successor (logout, password change, reset) answers 401 without revoking other sessions (a stale device must not log out the session that just changed the password). ARCHITECTURE.md updated? yes (§6)
 - 2026-11-18: Upload signature is barber-only, folder `barber-booking/shops/<shopId>/<purpose>`; the API verifies every saved asset via the Admin API and stores Cloudinary's `secure_url`. ARCHITECTURE.md updated? yes (§9)
 - 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? yes (§7, §9, §13)
@@ -252,7 +253,8 @@ Newest first. Keep each entry to 3–6 lines.
 - Next: finish 3.5 services CRUD UI
 -->
 
-### 2026-11-18 — Session 11
+### 2026-11-18 — Session 12
+- Phase 3 review confirmed (PASS WITH NOTES, no code changes). Spec 4 updated: §6 Q1 resolved, table-driven role test for all favourites routes, filter panel's non-RHF choice stated
 - Step: `/spec-phase 4` → wrote `docs/specs/phase-04-public-browsing.md` (Status Draft), while the Phase 3 review runs in a separate session (human decision)
 - Scope: 4.1–4.7 all in scope, none deferred. Adds read-only `GET /shops/:id/reviews`, `GET /shops/cities`, a `/book/[shopSlug]` placeholder, and error code `FAVOURITE_LIMIT`. No migration, no new env vars or deps
 - Open questions for the human: §6 Q1 (approve after the Phase 3 review), Q3 (hide shops of deactivated owners), Q4 (public pages up to a few minutes stale), Q6 (reviews list now), Q10 (who runs Lighthouse)

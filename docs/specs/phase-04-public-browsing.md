@@ -3,16 +3,16 @@
 | Field | Value |
 |---|---|
 | Phase | 04 — Public browsing and search (BUILDPLAN Phase 4, P1) |
-| Status | Draft  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M2 completes at the end of Phase 6) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |
-| Approved | — |
+| Approved | 2026-11-18 (human: Q3, Q4, Q6 yes as proposed; Q10 Claude runs Lighthouse in Chrome) |
 | Base commit | — <!-- filled by /build-phase before the first change --> |
 
-> **Drafted while the Phase 3 review runs in parallel** (human decision, 2026-11-18). Before approving, re-read
-> §3 and §6 question 1 against `docs/reviews/phase-03-review.md`. `/build-phase 4` must not start until Phase 3 is
-> `Reviewed`.
+> Drafted while the Phase 3 review ran in parallel (human decision, 2026-11-18). That review ended **PASS WITH NOTES**
+> with no code changes (`docs/reviews/phase-03-review.md`), so no contract used here changed. Its lessons are applied
+> below: role tests cover every route, and every form that skips React Hook Form says so in this spec.
 
 ## 1. Goal
 
@@ -48,9 +48,11 @@ No task is deferred. Every *Needs* points to Phase 3 or to this phase.
 
 ## 3. Prerequisites
 
-- MEMORY.md: Phase 3 Review ✅ (**pending at drafting time**, running in a separate session). 1.4 ✅ (the seed has
+- MEMORY.md: Phase 3 Review ✅ (PASS WITH NOTES, 2026-11-18; its Medium and Low notes are in *Known issues* and touch
+  no Phase 4 code). 1.4 ✅ (the seed has
   6 approved shops in Lahore and Karachi, 1 pending shop, reviews, and 3 favourites for `customer@demo.com`)
-- No new accounts or API keys. OSM tiles and Leaflet are already used (3.3). Cloudinary is only needed to see real
+- No new accounts or API keys. OSM tiles and Leaflet are already used (3.3). The open geocoder question from Phase 3
+  (Nominatim answers 403 from this machine) does not block this phase: "near me" uses the browser's own location. Cloudinary is only needed to see real
   photos; seed shops use placeholder URLs
 - No new environment variables. No database migration: all tables, the trigram index on `shops.name` and
   `favourites` exist since Phase 1
@@ -494,7 +496,10 @@ validation error. Changing any filter resets `page`.
   - **Open now**: a shadcn `Switch` labelled "Open now"
   - **City**: a native select of `CityOption`s, with "All cities"
 
-  On desktop each change applies at once. In the sheet, changes stay in local state until the sticky "Show results"
+  The panel is not a submitted form, so it deliberately skips React Hook Form (ARCHITECTURE §12 form rule). Each
+  value is checked with the matching field of `shopSearchQuerySchema`, and the price error sits under the inputs
+  with `aria-invalid` and `aria-describedby`. The search bar and the hero search are plain GET forms for the same
+  reason. On desktop each change applies at once. In the sheet, changes stay in local state until the sticky "Show results"
   button (full width, brand) applies them. "Clear all" resets. Closing the sheet without applying discards the
   changes. Focus returns to the "Filters" button
 - `ResultsHeader`: an `h1` "Barbershops" (plus " in <city>" when set) and a count in `aria-live="polite"`: "24 shops
@@ -768,7 +773,8 @@ saved shop is suspended, it disappears from the list and the ids, and DELETE sti
   `delete is idempotent`; `ids lists only public shops`; `list hides suspended shop but keeps row`; `404 when adding
   pending shop`; `404 for unknown shop`; `400 for malformed shop id`; `409 at 200 favourites`; `already saved is 204 at
   the limit`; `401 without login`; `403 for barber`; `403 for admin`; `customer B never sees customer A's favourites`;
-  `responses send no-store`
+  `responses send no-store`; `every favourites route gives 401 to guests and 403 to barber and admin`
+  (table-driven over all four `[method, path]` pairs, the pattern the Phase 3 review asked for)
 - UI (`favourite-button.test.tsx`): `guest is sent to login with next`; `customer toggles with aria-pressed`; `rolls
   back and toasts on error`; `not rendered for barber`; `disabled while loading keeps size`
 - UI (`favourites-grid.test.tsx`): `renders saved shops`; `empty state links to shops`; `remove then undo`; `error
@@ -797,16 +803,16 @@ One commit per task in BUILDPLAN order: `feat(<area>): 4.x <short title>` (areas
 
 | # | Question or risk | Proposed answer | Needs human? |
 |---|---|---|---|
-| 1 | This spec was written while the Phase 3 review was still running. Review fixes could change shop, staff or photo code that Phase 4 reads | Approve only after the Phase 3 review passes. If the review changed a contract used here, `/build-phase 4` records it under §8 | **Yes** (approve after the review) |
+| 1 | This spec was written while the Phase 3 review was still running | Resolved: the review passed with no code changes, so nothing here changed | No |
 | 2 | **Book now** points to `/book/[shopSlug]`, which 5.4 builds | Add a `ComingSoon builtIn="5.4"` placeholder now, like the other placeholders | No |
-| 3 | Should shops of a deactivated owner disappear from public pages? Admin user management is Phase 9 | Yes. The visibility rule also needs `users.is_active = true`. One join, and Phase 9 need not suspend shops by hand | **Yes** |
-| 4 | Next.js caches public pages (`cacheLife('minutes')`), so a barber's edit can take a few minutes to show | Accept for v1. On-demand revalidation needs a secret-protected Next.js endpoint called from Express. Phase 11 can add it if needed | **Yes** |
+| 3 | Should shops of a deactivated owner disappear from public pages? Admin user management is Phase 9 | Yes. The visibility rule also needs `users.is_active = true`. One join, and Phase 9 need not suspend shops by hand | Approved: yes |
+| 4 | Next.js caches public pages (`cacheLife('minutes')`), so a barber's edit can take a few minutes to show | Accept for v1. On-demand revalidation needs a secret-protected Next.js endpoint called from Express. Phase 11 can add it if needed | Approved: yes |
 | 5 | "Near me" puts coordinates in a shareable URL | Round to 3 decimals (about 110 m), and only after a click. Precise enough for a 2 km radius, not for a home address | No |
-| 6 | BUILDPLAN 4.5 shows a reviews list, but the reviews module is Phase 7 | Add the read-only `GET /shops/:id/reviews` (SRS §6) in 4.2. Writing, replying and reporting stay in Phase 7. Seed reviews make the list real now | **Yes** |
+| 6 | BUILDPLAN 4.5 shows a reviews list, but the reviews module is Phase 7 | Add the read-only `GET /shops/:id/reviews` (SRS §6) in 4.2. Writing, replying and reporting stay in Phase 7. Seed reviews make the list real now | Approved: yes |
 | 7 | A barber cannot preview their pending shop's public page | Not in v1: non-public shops are 404 for everyone. Approved shops get a "View public page" link in `/barber/shop` | No |
 | 8 | Unlimited favourites would make `/favourites/ids` large | Cap at 200 per customer (409 `FAVOURITE_LIMIT`) | No |
 | 9 | Server components call Express from one IP, so a per-IP rate limit on public reads would throttle everyone | No rate limit on public `GET /shops*` in v1. The queries are cheap and Next.js caches them. Phase 12 can add a limit keyed on the forwarded client IP | No |
-| 10 | Lighthouse cannot run in CI, and a local `next build` fails unless `NODE_ENV=production` is set (Phase 3 note) | Check by hand on a production build (`NODE_ENV=production npm run build -w @barber/web`, then `start`) with Chrome DevTools Lighthouse, and record the scores in §8 | **Yes** (the human runs it, or lets Claude run it in Chrome) |
+| 10 | Lighthouse cannot run in CI, and a local `next build` fails unless `NODE_ENV=production` is set (Phase 3 note) | Check by hand on a production build (`NODE_ENV=production npm run build -w @barber/web`, then `start`) with Chrome DevTools Lighthouse, and record the scores in §8 | Approved: Claude runs it in Chrome |
 | 11 | Free-text search over `area` and `city` has no trigram index | Fine at the SRS size of 5,000 shops. The opt-in `PERF=1` test checks < 500 ms. Add indexes only if it fails | No |
 | 12 | The SRS does not define how the price filter works | A shop matches when at least one bookable service (in the chosen category) is in the range. Price sort uses the lowest such price | No |
 | 13 | Reviewer names are public | Show "First L." only, never full names or contact details | No |
