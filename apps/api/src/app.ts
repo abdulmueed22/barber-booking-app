@@ -19,6 +19,7 @@ import { availabilityRoutes } from './modules/availability/routes';
 import { categoryRoutes } from './modules/categories/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
+import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -85,6 +86,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   const barber = Router();
   barber.use(authenticate, authorize('barber'), noStore);
   barber.use('/shop', shopRoutes());
+  barber.use('/shop', photoRoutes({ imageStore }));
   barber.use(availabilityRoutes());
   barber.use('/services', servicesRoutes());
   barber.use('/staff', staffRoutes({ imageStore }));
