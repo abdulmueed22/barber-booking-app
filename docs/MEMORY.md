@@ -40,7 +40,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
-| 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
+| 6 Barber bookings (M2) | Draft | ⬜ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
@@ -99,7 +99,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 5.1 Slot engine + unit tests
 - ✅ 5.2 GET slots endpoint
 - ✅ 5.3 POST /bookings + concurrency test
-- ⬜ 5.4 Booking flow page
+- ✅ 5.4 Booking flow page
 - ⬜ 5.5 Booking success page + .ics (P2)
 - ⬜ 5.6 My bookings, cancel, reschedule
 - ⬜ 5.7 Book again (P3)
@@ -267,6 +267,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-19 — Phase 6 spec (parallel to the Phase 5 build)
+- Step: `/spec-phase 6` → `docs/specs/phase-06-barber-bookings.md`, Status **Draft**. Gate waived for the spec only (human: "build will not start until phase 5 is done with review")
+- Scope: 6.1–6.5 all in scope, none deferred. New `modules/barber-bookings`, one new error code `BOOKING_NOT_STARTED`, `BookingEvents.confirmed`, no migration, no new env vars or dependencies (custom CSS calendar, shadcn Table)
+- Open questions for the human: §6 Q1–4, 7, 8, 10, 14 (customer contact shown to barber, action time rules, past pending, walk-in rules, no undo, week count, re-check after Phase 5 review, live checks)
+- Next: Phase 5 build and review continue; then the human approves the Phase 6 spec and runs `/build-phase 6`
 
 ### 2026-11-19 — Session 15
 - Step: `/review-phase 4` → `phase-reviewer` on `2d11ffd..610fe59`: **PASS WITH NOTES** (3 Medium, 4 Low, no Critical/High). Report `docs/reviews/phase-04-review.md`. No fixes needed; spec 4 → Reviewed

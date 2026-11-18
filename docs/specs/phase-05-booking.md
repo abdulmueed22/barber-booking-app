@@ -741,3 +741,24 @@ Deviations from this spec, with reasons.
   (`computeDay(..., { ignoreBusy: true })`): a start that is valid without bookings is `SLOT_TAKEN`, otherwise
   `SLOT_UNAVAILABLE`. One extra query, only on the failure path
 - The concurrency test passed 3 runs out of 3 locally (5 races per run, plus the any-staff race)
+
+**5.4**
+- With "Any available barber" the flow sends `staffId: null` (not the slot's first free staff), so the API's
+  savepoint fallback to the next free barber still works
+- Step 4 is kept in the URL (`step=4`) for Back/forward, but the flow shows step 3 until a slot is chosen, because
+  the slot itself is never in the URL. `parseFlowParams` therefore no longer demotes step 4; the flow does
+- The chosen slot is keyed to its date, barber and services instead of being cleared in an effect, so moving to
+  step 4 (a URL change) keeps it, and any change of date, barber or services drops it
+- Date and time helpers are in a new `lib/booking-format.ts` instead of `lib/format.ts`, to keep booking-only
+  formatting (time zones, chips) apart from the generic money and duration helpers
+- The staff avatar is `aria-hidden`, so each radio's accessible name is just the barber's name
+- The action button lives in one bar: fixed at the bottom below 1024 px, inline under the step from 1024 px. On step 4
+  it submits the confirm form through `form="booking-confirm-form"`
+
+**5.5**
+- `add-to-calendar-button.tsx` and `directions-link.tsx` are one file, `components/booking/booking-actions.tsx`
+  (`AddToCalendarButton`, `DirectionsLink`); `directionsUrl()` and `icsFileName()` live in `lib/ics.ts`
+- The `.ics` adds `CALSCALE:GREGORIAN`; folding never splits a multi-byte character (tested)
+- `booking-success.test.tsx` has no `beforeEach` mock reset: with `mockClear()` or `mockReset()` before it, vitest 4
+  fails the 403 test on a rejection the component handles (reproduced in isolation, 3 of 3 runs). Each test sets its
+  own implementation instead
