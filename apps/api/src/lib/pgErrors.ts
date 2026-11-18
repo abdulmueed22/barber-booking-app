@@ -16,3 +16,9 @@ export function isUniqueViolation(error: unknown, constraint: string): boolean {
   const pg = pgError(error);
   return pg?.code === '23505' && pg.constraint === constraint;
 }
+
+/** True when `error` is an exclusion violation (23P01) on the named constraint, e.g. `no_staff_overlap`. */
+export function isExclusionViolation(error: unknown, constraint: string): boolean {
+  const pg = pgError(error);
+  return pg?.code === '23P01' && pg.constraint === constraint;
+}

@@ -15,6 +15,8 @@ import { notFound } from './middleware/notFound';
 import { requestId } from './middleware/requestId';
 import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
+import type { BookingEvents } from './modules/bookings/events';
+import { bookingRoutes } from './modules/bookings/routes';
 import { availabilityRoutes } from './modules/availability/routes';
 import { slotRoutes } from './modules/availability/slots-routes';
 import { createSlotsService } from './modules/availability/slots-service';
@@ -39,6 +41,8 @@ export type AppDeps = {
   geocoder?: Geocoder;
   /** Clock for slot and booking rules. Tests pin it. */
   now?: () => Date;
+  /** Booking side effects (emails in 8.2). Tests pass a spy; default is a no-op. */
+  bookingEvents?: BookingEvents;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -88,6 +92,14 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   // Phase 4: public browsing. The same answer for every visitor.
   v1.use('/shops', publicShopRoutes());
   v1.use('/favourites', favouriteRoutes());
+  // Phase 5: customer bookings.
+  v1.use(
+    '/bookings',
+    bookingRoutes({
+      ...(deps.bookingEvents ? { events: deps.bookingEvents } : {}),
+      ...(deps.now ? { now: deps.now } : {}),
+    }),
+  );
   v1.use(
     '/auth',
     authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),

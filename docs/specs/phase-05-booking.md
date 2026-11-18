@@ -733,3 +733,11 @@ Deviations from this spec, with reasons.
 - `AppDeps.now` (new, optional) pins the clock for slot and booking tests; production uses `new Date()`
 - `paramsOr404` is now exported from `modules/shops/public-routes.ts` and reused by the slots route
 - All seven Phase 5 error codes were added to `ERROR_CODES` in the 5.2 commit (the slots route needs two of them)
+
+**5.3**
+- `GET /bookings/:id` (spec: built in 5.4) shipped with 5.3, with its 401/403/404 tests, because the creation tests
+  read a booking back to check stored prices
+- "Taken or unavailable" on the in-transaction re-check runs the engine a second time without bookings
+  (`computeDay(..., { ignoreBusy: true })`): a start that is valid without bookings is `SLOT_TAKEN`, otherwise
+  `SLOT_UNAVAILABLE`. One extra query, only on the failure path
+- The concurrency test passed 3 runs out of 3 locally (5 races per run, plus the any-staff race)
