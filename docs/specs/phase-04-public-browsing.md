@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 04 — Public browsing and search (BUILDPLAN Phase 4, P1) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M2 completes at the end of Phase 6) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |
@@ -837,4 +837,93 @@ One commit per task in BUILDPLAN order: `feat(<area>): 4.x <short title>` (areas
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+Deviations from this spec, with reasons. Commits: `ff2face` (4.1), `9b6873b` (4.2), `97f0cb9` (4.3),
+`ac33ec0` (4.4), `600bb14` (4.5), `6c5ce73` (4.6), `08c6053` (4.7), then `f274ea0` (image loading for
+Lighthouse) and `82cc241` (header fits at 360 px).
+
+**Behaviour**
+- **Not-found pages return HTTP 200, not 404 (4.5 acceptance).** `cacheComponents` streams the prerendered
+  shell before the page reads `params`, so a request-time `notFound()` renders the not-found UI with
+  `<meta name="robots" content="noindex">` and keeps status 200 (Next 16 docs, `loading.md` *Status codes*).
+  The API still answers 404. A real 404 would need a slug lookup in `proxy.ts` on every shop request, an extra
+  API call per page. Left for 11.2 (SEO) if wanted. ARCHITECTURE §12 records it
+- Moving focus from Min to Max applies a valid Min on its own (blur rule). Only an invalid pair is held back
+- The footer year is a fixed `2026`: `new Date()` in a prerendered server component is not allowed under
+  Cache Components, and a client clock would mean hydration noise for one number
+- The favourites page removes a card once the delete succeeds and shows an Undo toast; there is no 200 ms fade
+  (the list re-renders from the refetch)
+- `/shops` metadata also drops indexing for `sort`, `page > 1` and `view=map`, not only for non-city/category
+  filters, so only canonical city/category lists get indexed
+
+**Structure**
+- Spec 4.1 put the performance test inside `public-search.db.test.ts`; it is its own file
+  `public-search-perf.db.test.ts` (it inserts 5,000 shops and needs its own setup and teardown). Ran once with
+  `PERF=1`: passed (< 500 ms)
+- The 4.2 route and service code shipped in the 4.1 commit, because both live in the same `public-*` files.
+  The 4.2 commit adds the profile tests
+- The Phase 0 health widget (`health-status.tsx`, its test, `lib/queries/health.ts`) was deleted with `git rm`
+  during 4.3, and the staged deletion went out with the 4.1 commit. So the 4.1 commit alone does not typecheck
+  the web app (its home page still imported the widget); 4.3 fixes it. Not rewritten, since history is linear
+  and every later commit is green
+- `book-now-bar.tsx` is `book-now.tsx` (it holds the desktop card and the mobile bar). The profile also has
+  `profile-loading.tsx` (shared by `loading.tsx` and the page's Suspense fallback), and `/shops` has
+  `shops-loading.tsx` for the same reason
+- `initials()` moved from the client-only `user-menu.tsx` to `lib/format.ts` (server components cannot call a
+  function exported from a `'use client'` module); `user-menu.tsx` re-exports it
+- `useIsMobile(breakpoint = 1024)` now takes a breakpoint; the filter sheet asks for 640 (bottom sheet on phones)
+- New `useMinute()` hook (`useSyncExternalStore`, `null` on the server) drives the client-side open status and
+  the "Today" row, so the server HTML and the first client render always match
+- `@barber/shared` gained a subpath export `./open-status-cases`, so the API's SQL test runs the same fixture
+  table as the TypeScript unit test without shipping it from the main entry
+- `ShopCard` takes an `action` slot; pages pass `FavouriteButton` into it, so the card itself stays free of
+  client hooks
+- The results-map popup says "Rating 4.6" instead of a star glyph (no text symbols as icons, CLAUDE.md §5); the
+  radius circle uses `stroke-brand fill-brand` classes because SVG attributes cannot read CSS variables
+
+**Tests**
+- The `TopRatedShops` error test uses a swappable fetcher instead of `vi.fn().mockRejectedValue`, which vitest
+  reported as an unhandled rejection although the component catches it
+- The first full run after 4.1 had three web auth tests time out at 55 s while DB tests ran in parallel; they
+  pass alone and in later full runs (machine load, not a code change)
+
+**Lighthouse (§6 Q10, run by Claude with Lighthouse 12.6 headless Chrome on a production build, API in dev
+mode, seed data)**
+
+| Page | Mobile perf | Desktop perf | Accessibility | Best practices | SEO |
+|---|---|---|---|---|---|
+| `/` | 85 | 99 | 100 | 96 | 100 |
+| `/shops/fade-studio` | 73 | 96 | 100 | 96 | 91 |
+| `/shops?city=Lahore` | 71 | 93 | 100 | 96 | 91 |
+
+- 4.3 *Done when* (home ≥ 80) is met on mobile and desktop. NFR-08 for the **shop page on mobile** is not
+  met (73). Its LCP is the cover image, which arrives in the streamed part of the page (after the
+  prerendered shell) and comes from `res.cloudinary.com`; under Lighthouse's simulated slow 4G the resource
+  load delay is about 2 s. Already done to improve it: a Cloudinary `next/image` loader (no Next.js optimizer
+  round trip), `loading="eager"` + `fetchPriority="high"` on the cover and the first two result cards
+  (`priority` is deprecated in Next 16), Leaflet only loaded near the viewport, and a preconnect to Cloudinary.
+  Mobile shop page went from 48 to 73. Logged in MEMORY *Known issues* for 11.3
+- SEO 91 on the shop and results pages: Lighthouse flags "no meta description" because Next streams metadata
+  for non-bot user agents. Crawlers (bot user agents) get it in the initial `<head>`; `curl` of
+  `/shops/fade-studio` shows the description, canonical and `og:*` tags
+- Best practices 96 everywhere: the guest's `GET /auth/me` answers 401, which the browser logs as a console
+  error (Phase 2 behaviour, not new)
+- Next 16 `images.loader: 'custom'` + `loaderFile: src/lib/cloudinary-loader.ts`; `cloudinaryImageUrl()` stays
+  for explicit widths and the loader replaces its width with each srcset width
+
+**Checked live (dev and production builds)**
+- Home, `/shops` with filters, URL sharing, no-results and past-the-last-page states, profile page (gallery,
+  services, staff, hours with Today, closures, map, reviews with replies), `/book/<slug>` redirects a guest to
+  `/login?next=/book/fade-studio`, map view with all three Lahore pins, distance search (Fade Studio first at
+  0.98 km), pending `model-town-barbers` shows the not-found UI
+- 360 px (Lighthouse device emulation full-page captures) and 412 px for `/`, `/shops`, `/shops/fade-studio`;
+  1280 px in Chrome. The header overflowed at 360 px and was fixed (`82cc241`)
+- One hydration warning came from the favourite button (server rendered it disabled, the client sometimes had
+  the user cached); fixed by showing the loading state until hydration. A second warning in Chrome was
+  `fdprocessedid`, added by a browser extension, not by the app
+
+**Not checked (need a human or a logged-in browser session)**
+- Favourites in the browser as `customer@demo.com` (save, reload keeps the heart, `/account/favourites`, Undo).
+  The API and component tests cover it; Claude did not type the demo password into a browser
+- "Near me" with a real browser permission prompt (allow and deny). Component tests mock geolocation
+- 768 and 1024 px, and dark mode (the app has no theme switch yet; tokens exist for `.dark`)
+

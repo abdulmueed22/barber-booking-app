@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 Reviewed (PASS WITH NOTES). Next: Phase 4 — Public browsing
-- **Next task:** build Phase 4 (spec Approved 2026-11-18). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/build-phase 4`
+- **Current phase:** Phase 4 — Public browsing built (spec Implemented, commits `ff2face`..`82cc241`); awaiting `/review-phase 4`. Phase 3 Reviewed (PASS WITH NOTES)
+- **Next task:** `/review-phase 4`. Human: try favourites and "near me" in a real browser (spec 4 §8 *Not checked*). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** human reviews Phase 4 (`/review-phase 4`) and the Phase 5 spec (Draft); then `/build-phase 5`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -38,8 +38,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
-| 4 Public browsing | Approved | ⬜ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
-| 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
+| 4 Public browsing | Approved | ✅ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
+| 5 Slots and booking | Draft | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,9 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-18: Public pages use Cache Components (`'use cache'` fetchers with `cacheLife('minutes')`, data inside `<Suspense>` after `params`/`searchParams`/`connection()`), so `next build` never calls the API; request-time `notFound()` keeps HTTP 200 + `noindex`. ARCHITECTURE.md updated? yes (§12)
+- 2026-11-18: Public read routes `GET /shops*`: visibility = approved shop + active owner, same body for every visitor, `Cache-Control: public, max-age=60`, no per-IP rate limit (server components share one IP). ARCHITECTURE.md updated? yes (§5)
+- 2026-11-18: `next/image` uses a custom Cloudinary loader (`src/lib/cloudinary-loader.ts`) instead of the Next.js optimizer; LCP images use `loading="eager"` + `fetchPriority="high"` (`priority` is deprecated in Next 16). ARCHITECTURE.md updated? no (spec 4 §8; §9 already says Cloudinary transforms + next/image)
 - 2026-11-18: Phase 4 spec approved with §6 answers as proposed: public shops need `status = 'approved'` and an active owner; public pages cached by Next.js `cacheLife('minutes')`, no on-demand revalidation in v1; read-only `GET /shops/:id/reviews` built in Phase 4; Claude runs Lighthouse in Chrome on a production build. ARCHITECTURE.md updated? no (done in /build-phase 4)
 - 2026-11-18: Refresh reuse detection only applies to rotated tokens (`replaced_by_id` set); a token revoked without a successor (logout, password change, reset) answers 401 without revoking other sessions (a stale device must not log out the session that just changed the password). ARCHITECTURE.md updated? yes (§6)
 - 2026-11-18: Upload signature is barber-only, folder `barber-booking/shops/<shopId>/<purpose>`; the API verifies every saved asset via the Admin API and stores Cloudinary's `secure_url`. ARCHITECTURE.md updated? yes (§9)
@@ -208,6 +211,10 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 4: mobile Lighthouse performance is 73 on `/shops/fade-studio` and 71 on `/shops` (desktop 96/93, home 85 mobile). LCP is the streamed cover image from Cloudinary; NFR-08 not met for the shop page on mobile. Revisit in 11.3 (spec 4 §8)
+- Phase 4: with Cache Components, an unknown or pending shop slug shows the not-found UI with `noindex` but HTTP 200 (the shell streams first). The API answers 404. A proxy slug check could give a real 404 in 11.2
+- Phase 4: commit `ff2face` (4.1) alone does not typecheck the web app (a staged `git rm` of the health widget rode along); `97f0cb9` (4.3) fixes it. Every later commit is green
+- Phase 4: the guest's `GET /auth/me` 401 is logged as a browser console error (Lighthouse best practices 96); Phase 2 behaviour
 - Phase 2 review (Low): a stale pre-rotation refresh token that arrives after logout or reset within 30 s now triggers reuse detection (`revokeAllForUser` + `refresh_token_reuse` log). Safe, but can sign out other devices and log a false theft warning — partly fixed in Phase 3: a token revoked without a successor (logout, password change, reset) is now a plain 401, never reuse (spec 3 §8)
 - Phase 2 review (Low): forgot-password response time differs for known vs unknown emails; move token creation and delivery off the request path in 8.1
 - Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it — `.vscode` added to `.prettierignore` in Phase 3
@@ -252,6 +259,21 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-18 — Session 14
+- Step: `/build-phase 4` → built 4.1–4.7, one commit each (base `2d11ffd`), plus `f274ea0` (image loading) and `82cc241` (header at 360 px); spec 4 → Implemented
+- API: public search (trigram, filters, sorts, Haversine radius), cities, profile, reviews list, favourites (200 cap). Web: home, `/shops` (URL state, filter sheet, chips, pagination, map view, near me), `/shops/[slug]`, `/account/favourites`, `/book/[shopSlug]` placeholder
+- Final run green: lint, typecheck, tests api 368 (+1 opt-in perf test, passed with `PERF=1`), web 218, shared 64. `next build` passes without the API
+- Lighthouse (Claude, headless Chrome, production build): home 85/99 mobile/desktop perf; shop 73/96; results 71/93; accessibility 100 everywhere. Mobile shop page below 80 (Known issues)
+- Concurrent session wrote the Phase 5 spec meanwhile; its MEMORY edits are kept
+- Next: `/review-phase 4`
+
+### 2026-11-18 — Session 13
+- Step: `/spec-phase 5` → wrote `docs/specs/phase-05-booking.md` (Status Draft) before the Phase 4 review (human decision; the gate is waived for the spec only, the build still waits for Phase 4 Reviewed)
+- Scope: 5.1–5.7 all in scope, none deferred. No migration, no new env vars or deps (custom date strip, hand-built `.ics`). Adds `PublicShop.bookingRules`, `GET /bookings/:id/slots` for reschedule, a no-op `BookingEvents` hook for 8.2, and 7 error codes
+- Pipeline table: Phase 4 Build set to ✅ (tasks 4.1–4.7 were already ticked; human confirmed the build is complete)
+- Open questions for the human: §6 Q1 date strip vs react-day-picker, Q3 reschedule returns to pending at manual-confirm shops, Q4 limits (10 upcoming, 20 changes/min), Q5 no overlapping bookings per customer, Q9 re-check after Phase 4 review, Q10 who runs live checks
+- Next: `/review-phase 4` → human approves spec 5 → `/build-phase 5`
 
 ### 2026-11-18 — Session 12
 - Phase 3 review confirmed (PASS WITH NOTES, no code changes). Spec 4 updated: §6 Q1 resolved, table-driven role test for all favourites routes, filter panel's non-RHF choice stated

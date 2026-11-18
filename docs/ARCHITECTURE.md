@@ -146,6 +146,7 @@ barber-booking/
 - Status codes: 400 validation, 401 not logged in, 403 wrong role/not owner, 404, 409 conflict (slot taken, duplicate review), 429 rate limit, 500
 - Lists accept `page`, `limit` (max 50), `sort`, and filters
 - Never return `password_hash` or token hashes. Use explicit `select` columns
+- Public read routes (`GET /shops*`, Phase 4) need no login and return the same body to every visitor. A shop is public only when `status = 'approved'` **and** its owner `is_active`; anything else answers the same 404 as an unknown slug. They send `Cache-Control: public, max-age=60` and have **no** per-IP rate limit, because server components call Express from the one Next.js server IP
 
 **Errors:** `class AppError(status, code, message, details?)`. The central `errorHandler` maps `AppError`, `ZodError` (→ 400), and Postgres `23P01` exclusion violation (→ 409 `SLOT_TAKEN`) and `23505` unique violation (→ 409).
 
@@ -292,7 +293,8 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 ## 12. Frontend conventions
 
 - Server Components by default; `'use client'` only for interactive parts (forms, booking flow, map, chat widget)
-- Public SEO pages (`/`, `/shops`, `/shops/[slug]`) fetch on the server with `revalidate` and export `generateMetadata`
+- Public SEO pages (`/`, `/shops`, `/shops/[slug]`) render on the server and export `generateMetadata`. `cacheComponents` is on, so they use Cache Components instead of `revalidate` (Phase 4): fetchers in `lib/public-api.ts` are `'use cache'` functions with `cacheLife('minutes')` and `cacheTag`, return `null` on 404 and throw on other errors (never cached). Every component that calls them sits inside `<Suspense>` after reading runtime data (`params`, `searchParams` or `await connection()`), so `next build` never needs the API
+- With Cache Components the shell streams first, so a request-time `notFound()` renders the not-found UI with `noindex` but keeps HTTP 200. The API still answers 404. A proxy-level slug check can add a real 404 later (task 11.2) if needed
 - Client data: TanStack Query hooks in `lib/queries/*` (`useShop`, `useSlots`, `useMyBookings`…)
 - Forms: React Hook Form + Zod schemas imported from `packages/shared`
 - UI: shadcn/ui + Tailwind; mobile-first; every page has loading, empty and error states
