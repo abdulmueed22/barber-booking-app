@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 03 — Barber onboarding and shop management (BUILDPLAN Phase 3, P1) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | **M1**: register, log in, a barber creates a shop |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |

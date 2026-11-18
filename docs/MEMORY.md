@@ -12,16 +12,16 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 — Barber shop (built; awaiting review). Phase 2 Reviewed (PASS WITH NOTES)
-- **Next task:** Phase 4 after the Phase 3 review. Human: Cloudinary keys in `.env`, then live checks (spec 3 §8 *Not checked*). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/review-phase 3`
-- **Last milestone reached:** none
+- **Current phase:** Phase 3 Reviewed (PASS WITH NOTES). Next: Phase 4 — Public browsing
+- **Next task:** Phase 4 spec. Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/spec-phase 4`
+- **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
 
 ### Milestones
 
-- ⬜ **M1** App runs: register, log in, barber creates shop (end of Phase 3)
+- ✅ **M1** App runs: register, log in, barber creates shop (end of Phase 3) — verified live 2026-11-18; Nominatim search still open
 - ⬜ **M2** Core product: search + booking + barber booking management (end of Phase 6)
 - ⬜ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9)
 - ⬜ **M4** RAG chatbot live (end of Phase 10)
@@ -37,8 +37,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
-| 3 Barber shop (M1) | Approved | ✅ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
-| 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
+| 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
+| 4 Public browsing | Draft | ⬜ | ⬜ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
@@ -212,7 +212,16 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 - Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it — `.vscode` added to `.prettierignore` in Phase 3
 - Production `TRUST_PROXY_HOPS` must be set for Vercel → Render in task 12.3 (likely 2), or every user shares one login rate limit
 - Phase 2 pages not yet viewed in a real browser at 360/768/1024/1440 px (spec 2 §8)
-- Phase 3 live checks open: Cloudinary upload/delete (needs keys), Nominatim search + pin drag, wizard and editor pages at 360/768/1024/1440 px (spec 3 §8)
+- Phase 3 live run 2026-11-18: wizard, Cloudinary upload + delete, editor pages at 1440 px and 360 px all pass. Still open: Nominatim live search (403 to every Node request from this machine, curl with the same UA gets 200; manual pin works), 768/1024 px and touch-opening the sheet menu
+- Phase 3 live UI issues: services table scrolls sideways in the narrow wizard card (use cards below `lg` there); time inputs `w-32` cut off "10:00 AM"; Next 16 dev warning "instant navigation" on `/barber`
+- Phase 3 review (Medium): 401/403 tests cover one route per module; add a table-driven role test over every `/barber/*`, `/uploads/signature`, `/geocode` route
+- Phase 3 review (Medium): staff dialog, hours editor, booking rules and time-off dialog use local state instead of React Hook Form (unrecorded deviation); time-off range errors only in a top alert, not tied to fields
+- Phase 3 review (Medium): touch targets under 44 px: Retry buttons `size="sm"`, standalone Visible/Active switches in services and staff managers
+- Phase 3 review (Medium): Resubmit button in the rejected banner uses `bg-white text-foreground`, unreadable in dark mode; use tokens
+- Phase 3 review (Low): Cancel during the signature request does not abort the upload (`signal.aborted` not checked)
+- Phase 3 review (Low): a staff `photoPublicId` already used by another staff row is accepted, so deleting one can destroy the other's photo; `setBrand` read/write not in one transaction
+- Phase 3 review (Low): duplicate `serviceIds` / `staffIds` reach the DB and return 409 CONFLICT instead of 400
+- Phase 3 review (Low): geocode 5 s timeout starts after the queue wait, so a long queue is not bounded
 - Local `next build` fails with `/_global-error` prerender (`useContext` of null) because `next.config.mjs` loads root `.env` with `NODE_ENV=development`. `NODE_ENV=production npx next build` passes. Decide in 12.x whether to set NODE_ENV in the build script or drop it from `.env`
 - C: drive on this machine is full; `CLAUDE_CODE_TMPDIR=F:\claude-tmp` is set for the user. Two Claude sessions ran on this repo at once on 2026-11-18; run one session at a time (DB tests reset the shared Neon branch)
 
@@ -242,6 +251,18 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-18 — Session 11
+- Step: `/spec-phase 4` → wrote `docs/specs/phase-04-public-browsing.md` (Status Draft), while the Phase 3 review runs in a separate session (human decision)
+- Scope: 4.1–4.7 all in scope, none deferred. Adds read-only `GET /shops/:id/reviews`, `GET /shops/cities`, a `/book/[shopSlug]` placeholder, and error code `FAVOURITE_LIMIT`. No migration, no new env vars or deps
+- Open questions for the human: §6 Q1 (approve after the Phase 3 review), Q3 (hide shops of deactivated owners), Q4 (public pages up to a few minutes stale), Q6 (reviews list now), Q10 (who runs Lighthouse)
+- Next: Phase 3 review passes → human approves spec 4 → `/build-phase 4`
+
+### 2026-11-18 — Session 11
+- Live run with the human (local dev, real Cloudinary + Neon): registered a barber, finished the wizard, uploaded logo/cover/gallery/staff photo to Cloudinary, deleted a barber (photo removed from Cloudinary), saved hours and time off, checked pages at 1440 px and 360 px. Nominatim answers 403 to Node from this machine (manual pin fallback worked)
+- Step: `/review-phase 3` → `phase-reviewer` verdict PASS WITH NOTES (4 Medium, 4 Low, no Critical/High). Report `docs/reviews/phase-03-review.md` with a live-run section. No fixes needed; spec 3 → Reviewed. M1 ticked
+- Test barber account for local checks: email `test+live-132179@example.com` (password in the session scratchpad only, not committed)
+- Next: `/spec-phase 4`; decide on the geocoder
 
 ### 2026-11-18 — Session 10
 - Step: `/review-phase 2` → re-review of `ba24bcf..34cdfd3` by `phase-reviewer`: **PASS WITH NOTES**. Spec Status Reviewed
