@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 3 — Barber shop (spec Approved, ready to build). Phase 2 Reviewed (PASS WITH NOTES)
-- **Next task:** Phase 3, starting with 3.2 (spec §5 order). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/build-phase 3`
+- **Current phase:** Phase 3 — Barber shop (built; awaiting review). Phase 2 Reviewed (PASS WITH NOTES)
+- **Next task:** Phase 4 after the Phase 3 review. Human: Cloudinary keys in `.env`, then live checks (spec 3 §8 *Not checked*). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
+- **Next pipeline step:** `/review-phase 3`
 - **Last milestone reached:** none
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -37,7 +37,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 0 Setup | Approved | ✅ | ✅ | `docs/specs/phase-00-setup.md` |
 | 1 Database | Approved | ✅ | ✅ | `docs/specs/phase-01-database.md` |
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
-| 3 Barber shop (M1) | Approved | ⬜ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
+| 3 Barber shop (M1) | Approved | ✅ | ⬜ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | ⬜ | ⬜ | ⬜ | — |
 | 5 Slots and booking | ⬜ | ⬜ | ⬜ | — |
 | 6 Barber bookings (M2) | ⬜ | ⬜ | ⬜ | — |
@@ -79,12 +79,12 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 3.1 Cloudinary signed uploads + ImageUploader
 - ✅ 3.2 Shop create/update API + default staff
 - ✅ 3.3 Nominatim geocoding + manual pin (P2)
-- 🟡 3.4 Hours + time off API
-- 🟡 3.5 Services CRUD
-- 🟡 3.6 Staff CRUD + staff services (P2)
-- 🟡 3.7 Logo, cover, gallery photos
-- 🟡 3.8 /barber/onboarding wizard
-- 🟡 3.9 Barber layout + shop/services/staff/hours/settings pages
+- ✅ 3.4 Hours + time off API
+- ✅ 3.5 Services CRUD
+- ✅ 3.6 Staff CRUD + staff services (P2)
+- ✅ 3.7 Logo, cover, gallery photos
+- ✅ 3.8 /barber/onboarding wizard
+- ✅ 3.9 Barber layout + shop/services/staff/hours/settings pages
 
 ### Phase 4 — Public browsing
 - ⬜ 4.1 GET /shops search + filters
@@ -182,7 +182,9 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
-- 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? §7 yes (3.2); §9, §13 with 3.1
+- 2026-11-18: Refresh reuse detection only applies to rotated tokens (`replaced_by_id` set); a token revoked without a successor (logout, password change, reset) answers 401 without revoking other sessions (a stale device must not log out the session that just changed the password). ARCHITECTURE.md updated? yes (§6)
+- 2026-11-18: Upload signature is barber-only, folder `barber-booking/shops/<shopId>/<purpose>`; the API verifies every saved asset via the Admin API and stores Cloudinary's `secure_url`. ARCHITECTURE.md updated? yes (§9)
+- 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? yes (§7, §9, §13)
 - 2026-11-18: `apps/web` dev/start run through `scripts/next-with-env.mjs`, which loads the root `.env` before Next.js (next dev resets process.env, so proxy.ts lost JWT_ACCESS_SECRET). ARCHITECTURE.md updated? no (spec phase 2 §8)
 - 2026-11-18: Next.js 16 `proxy.ts` replaces `middleware.ts`; it also refreshes expired sessions itself. ARCHITECTURE.md updated? yes (§4, §6)
 - 2026-11-18: Refresh tokens are HMAC-SHA256 hashed with `JWT_REFRESH_SECRET`; a rotated token may be reused for 30 s, later reuse revokes all of the user's sessions. ARCHITECTURE.md updated? yes (§6)
@@ -205,11 +207,13 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- Phase 2 review (Low): a stale pre-rotation refresh token that arrives after logout or reset within 30 s now triggers reuse detection (`revokeAllForUser` + `refresh_token_reuse` log). Safe, but can sign out other devices and log a false theft warning
+- Phase 2 review (Low): a stale pre-rotation refresh token that arrives after logout or reset within 30 s now triggers reuse detection (`revokeAllForUser` + `refresh_token_reuse` log). Safe, but can sign out other devices and log a false theft warning — partly fixed in Phase 3: a token revoked without a successor (logout, password change, reset) is now a plain 401, never reuse (spec 3 §8)
 - Phase 2 review (Low): forgot-password response time differs for known vs unknown emails; move token creation and delivery off the request path in 8.1
-- Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it
+- Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it — `.vscode` added to `.prettierignore` in Phase 3
 - Production `TRUST_PROXY_HOPS` must be set for Vercel → Render in task 12.3 (likely 2), or every user shares one login rate limit
 - Phase 2 pages not yet viewed in a real browser at 360/768/1024/1440 px (spec 2 §8)
+- Phase 3 live checks open: Cloudinary upload/delete (needs keys), Nominatim search + pin drag, wizard and editor pages at 360/768/1024/1440 px (spec 3 §8)
+- Local `next build` fails with `/_global-error` prerender (`useContext` of null) because `next.config.mjs` loads root `.env` with `NODE_ENV=development`. `NODE_ENV=production npx next build` passes. Decide in 12.x whether to set NODE_ENV in the build script or drop it from `.env`
 - C: drive on this machine is full; `CLAUDE_CODE_TMPDIR=F:\claude-tmp` is set for the user. Two Claude sessions ran on this repo at once on 2026-11-18; run one session at a time (DB tests reset the shared Neon branch)
 
 - First CI run (3fc999f) failed: jsdom override conflict + `LayoutProps` on clean checkout. Fixed in `cd155cd`, but that run was cancelled by `cancel-in-progress` when `8df18d7` was pushed. Confirm the `8df18d7` run (or the first Phase 1 push) is green to tick 0.3 and 0.6 (review note, Medium)
@@ -244,6 +248,15 @@ Newest first. Keep each entry to 3–6 lines.
 - Checks: lint, typecheck, `npm test` green (api 151, web 78, shared 34)
 - Medium reuse-interval finding fixed with DB tests; `updated_at` dispute upheld; 3 Low notes moved to Known issues
 - Next: human approves the Phase 3 spec, then `/build-phase 3`
+
+### 2026-11-18 — Session 10
+- Step: `/build-phase 3` → built tasks 3.1–3.9, one commit each (base `70d8556`), spec 3 → Implemented
+- API: shops (create/get/patch/submit, slug, ownership helpers), `submitted_at` migration 0004, Cloudinary image store + signed uploads, Nominatim proxy (1 req/s queue, 24 h cache), hours + time off, services + categories, staff, photos (10-photo limit under lock), `POST /auth/change-password`
+- Web: `<ImageUploader>`, `<LocationPicker>` (Leaflet + coordinate inputs), six-step `/barber/onboarding` wizard, sidebar layout with status banner, `/barber/shop`, `/services`, `/staff`, `/hours`, `/settings`
+- Cross-phase fix: refresh reuse detection limited to rotated tokens (ARCHITECTURE §6); found by the change-password test
+- Final run green: lint, typecheck, tests api 292 (33 files, real DB), web 133, shared 40. New deps: cloudinary, leaflet, react-leaflet, @types/leaflet, date-fns, date-fns-tz (web)
+- Human: add Cloudinary keys to `.env`; run the live checks in spec 3 §8 *Not checked*
+- Next: `/review-phase 3`
 
 ### 2026-11-18 — Session 9
 - Step: `/spec-phase 3` → wrote `docs/specs/phase-03-barber-shop.md` (Status Draft). Tasks 3.1–3.9 in scope, none deferred

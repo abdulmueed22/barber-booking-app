@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 03 — Barber onboarding and shop management (BUILDPLAN Phase 3, P1) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | **M1**: register, log in, a barber creates a shop |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-18 |
@@ -822,4 +822,56 @@ One commit per task in BUILDPLAN order: `feat(<area>): 3.x <short title>`.
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+Deviations from this spec, with reasons. Commits: `a7e00f1` (3.2), `41491b5` (3.1), `8d2ddf0` (3.3), `b66bbf9` (3.4),
+`8bf2352` (3.5), `979bce7` (3.6), `4693701` (3.7), `0af9eae` (3.8), `a5f7d07` (3.9).
+
+**Cross-phase fix (auth, ARCHITECTURE §6 updated).** The change-password test showed that a refresh token ended
+*without a successor* (logout, password change, reset) counted as token theft: a stale device refreshing after a
+password change revoked every session, including the one that changed it. `refresh` now treats such a token as plain
+401; only a *rotated* token (`replaced_by_id` set) outside the 30 s interval counts as reuse. All Phase 2 auth tests
+still pass. This also settles part of the Phase 2 review note about false theft warnings after logout or reset.
+
+**Structure**
+- Photos live in their own `modules/photos` (spec allowed either). Categories got routes, controller and repository
+- `GET /categories` tests sit in `services.db.test.ts` (they share the test categories); change-password tests are in
+  their own `auth/change-password.db.test.ts` instead of `auth.db.test.ts`
+- Geocoding has a controller but no service file: it has no business rules beyond calling the injected geocoder
+- `AppDeps` also takes `geocoder`, so API tests never call Nominatim. One geocoder per process, so the 1 request/s
+  queue and the cache are shared
+- `createRateLimiter` gained `byUser` (key `user:<id>`) for the per-user limits of uploads, geocoding and
+  change-password
+- Barber routes share one guard router in `app.ts` (`authenticate` + `authorize('barber')` + `no-store`)
+- Shared `idParamsSchema` added to `availability.ts`; `ListResponse<T>` added to the barber types
+
+**Behaviour**
+- Submit checks status first (`INVALID_SHOP_STATUS`) and only then lists missing items, so an approved shop never
+  gets a "missing" list
+- Time off: a start more than 365 days ahead → 400 with message "Time off must start within a year"
+- `updateServiceSchema` and `updateStaffSchema` are written without defaults, so a partial update never resets
+  `isActive`. The create schemas keep `isActive` default `true`
+- Wizard step 3 "done" is remembered in `sessionStorage` (default hours already exist, so the server cannot tell).
+  If storage is blocked, the barber just sees the hours step again
+- "Copy Monday to all weekdays" copies to Tuesday–Friday (Saturday is a normal working day in Pakistan, so it is
+  left alone)
+- Wizard step 5 cannot know in advance that uploads are unavailable; the uploader says "Image uploads are not set up
+  yet" after the first attempt and Continue stays available
+- The staff photo is saved at once when editing an existing barber; for a new barber it is saved with the create call
+- `/barber` keeps a placeholder (now inside the sidebar layout) until 6.5
+
+**UI / tooling**
+- shadcn sidebar tokens set to the CLAUDE.md §5 palette: charcoal panel, active item in brass `#ca8a04`, which keeps
+  4.5:1 on charcoal (`#a16207` does not)
+- The sidebar becomes a sheet below 1024 px (spec): `useIsMobile` breakpoint 1024 and the sidebar's `md:` classes
+  changed to `lg:`. `useIsMobile` rewritten with `useSyncExternalStore`, and the menu skeleton width made fixed,
+  both for React Compiler lint rules
+- Tests mock `next/image` globally (it validates hosts against `next.config`, which tests do not load) and shim
+  `matchMedia`
+- `.vscode` added to `.prettierignore` (the untracked local settings file failed `npm run lint`)
+- `initials()` reused from `user-menu.tsx` instead of a second copy
+
+**Not checked (need a human or real services)**
+- Live Cloudinary upload and delete (3.1, 3.7): no keys yet. Fake image store tests cover the API
+- Live Nominatim search and dragging the pin (3.3); live end-to-end wizard and every editor page at 360/768/1024/
+  1440 px (3.8, 3.9, M1)
+- `next build` passes with `NODE_ENV=production`. It fails locally without it, because `next.config.mjs` loads the root
+  `.env`, which sets `NODE_ENV=development` (pre-existing, not Phase 3)
