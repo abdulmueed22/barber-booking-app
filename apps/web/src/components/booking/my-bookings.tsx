@@ -32,16 +32,11 @@ export function MyBookingsSkeleton() {
   );
 }
 
-type Props = {
-  /** Extra action on finished bookings (Book again, 5.7). */
-  pastAction?: (booking: import('@barber/shared').BookingSummary) => React.ReactNode;
-};
-
 /**
  * Upcoming and past tabs synced to `?tab=` and `?page=`. The tabs are links, so Back and deep links work
  * (spec 5.6).
  */
-export function MyBookings({ pastAction }: Props) {
+export function MyBookings() {
   const params = useSearchParams();
   const tab: BookingTab = params.get('tab') === 'past' ? 'past' : 'upcoming';
   const page = pageFrom(params.get('page'));
@@ -106,7 +101,7 @@ export function MyBookings({ pastAction }: Props) {
           <ul className="flex flex-col gap-4">
             {bookings.data.data.map((booking) => (
               <li key={booking.id}>
-                <BookingCard booking={booking} pastAction={pastAction?.(booking)} />
+                <BookingCard booking={booking} />
               </li>
             ))}
           </ul>

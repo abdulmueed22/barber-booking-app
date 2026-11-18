@@ -48,14 +48,16 @@ describe('BookingCard', () => {
     expect(within(badge).getByText('', { selector: 'svg' })).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('past bookings show the past action instead of changes', () => {
+  it('past bookings show Book again instead of changes', () => {
     renderWithClient(
       <BookingCard
         booking={makeBookingDetail({ status: 'completed', canCancel: false, canReschedule: false })}
-        pastAction={<a href="/again">Book again</a>}
       />,
     );
-    expect(screen.getByRole('link', { name: 'Book again' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Book again at Fade Studio' })).toHaveAttribute(
+      'href',
+      '/book/fade-studio?services=s1&staff=a&step=3',
+    );
     expect(screen.queryByText('Changes close 2 hours before the start.')).not.toBeInTheDocument();
   });
 });

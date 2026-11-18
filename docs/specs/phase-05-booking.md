@@ -774,3 +774,9 @@ Deviations from this spec, with reasons.
   says the booking can't be moved
 - Reschedule tries each free barber in a savepoint, like booking creation, when "any" is chosen
 - `useMyBookings` uses 10 per page (`MY_BOOKINGS_PAGE_SIZE`)
+
+**5.7**
+- `BookAgainLink` is rendered directly by `BookingCard` and `BookingDetail` for finished bookings. A `pastAction`
+  render-prop slot was tried first, but the pages are server components and cannot pass functions to client
+  components
+- `bookAgainHref` was built with the 5.4 flow helpers (its parsing tests shipped in the 5.4 commit)

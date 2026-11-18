@@ -10,6 +10,7 @@ import { formatDateTime } from '@/lib/booking-format';
 import { formatDuration, formatPrice } from '@/lib/format';
 import { useBooking } from '@/lib/queries/bookings';
 import { AddToCalendarButton, DirectionsLink } from './booking-actions';
+import { BookAgainLink } from './book-again-link';
 import { BookingChangeActions } from './booking-change-actions';
 import { BookingStatusBadge } from './booking-status-badge';
 import { BookingDetailSkeleton, BookingNotFound } from './booking-success';
@@ -21,14 +22,10 @@ const ACTOR_LABELS: Record<NonNullable<Booking['cancelledBy']>, string> = {
   system: 'the system',
 };
 
-type Props = {
-  id: string;
-  /** Extra action for finished bookings (Book again, 5.7). */
-  pastAction?: (booking: Booking) => React.ReactNode;
-};
+type Props = { id: string };
 
 /** `/account/bookings/[id]` (spec 5.6). */
-export function BookingDetail({ id, pastAction }: Props) {
+export function BookingDetail({ id }: Props) {
   const query = useBooking(id);
 
   if (query.isPending) return <BookingDetailSkeleton />;
@@ -153,7 +150,7 @@ export function BookingDetail({ id, pastAction }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {active && <AddToCalendarButton booking={b} />}
         <DirectionsLink shop={b.shop} />
-        {active ? <BookingChangeActions booking={b} /> : pastAction?.(b)}
+        {active ? <BookingChangeActions booking={b} /> : <BookAgainLink booking={b} />}
       </div>
     </div>
   );

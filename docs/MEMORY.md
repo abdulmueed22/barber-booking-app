@@ -102,7 +102,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 5.4 Booking flow page
 - ✅ 5.5 Booking success page + .ics (P2)
 - ✅ 5.6 My bookings, cancel, reschedule
-- ⬜ 5.7 Book again (P3)
+- ✅ 5.7 Book again (P3)
 
 ### Phase 6 — Barber booking management (→ M2)
 - ⬜ 6.1 Barber bookings API + status actions
