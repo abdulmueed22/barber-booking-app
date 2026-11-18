@@ -122,11 +122,15 @@ export function UserMenu() {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" className={onDarkGhost}>
+      <div className="flex items-center gap-1 sm:gap-2">
+        {/* Tighter padding below 640 px so the header fits at 360 px; targets stay 44 px tall. */}
+        <Button asChild variant="ghost" className={`${onDarkGhost} h-11 px-2.5 sm:px-4`}>
           <Link href="/login">Log in</Link>
         </Button>
-        <Button asChild className="bg-brand text-brand-foreground hover:bg-brand/90">
+        <Button
+          asChild
+          className="h-11 bg-brand px-3 text-brand-foreground hover:bg-brand/90 sm:px-4"
+        >
           <Link href="/register">Sign up</Link>
         </Button>
       </div>
