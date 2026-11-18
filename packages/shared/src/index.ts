@@ -6,3 +6,4 @@ export * from './schemas/auth';
 export * from './schemas/shop';
 export * from './types/barber';
 export * from './schemas/uploads';
+export * from './schemas/availability';
