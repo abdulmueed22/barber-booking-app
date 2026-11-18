@@ -21,6 +21,7 @@ describe('parseEnv', () => {
       JWT_REFRESH_SECRET,
       BCRYPT_COST: 12,
       TRUST_PROXY_HOPS: 1,
+      GEOCODE_COUNTRY_CODES: 'pk',
     });
     expect(Object.isFrozen(env)).toBe(true);
   });
@@ -57,6 +58,24 @@ describe('parseEnv', () => {
   it('cloudinary vars required in production', () => {
     expect(() => parseEnv({ ...base, NODE_ENV: 'production' })).toThrow(
       /CLOUDINARY_CLOUD_NAME: Required in production/,
+    );
+  });
+
+  it('nominatim user agent required in production', () => {
+    expect(() =>
+      parseEnv({
+        ...base,
+        NODE_ENV: 'production',
+        CLOUDINARY_CLOUD_NAME: 'demo',
+        CLOUDINARY_API_KEY: '1',
+        CLOUDINARY_API_SECRET: 's',
+      }),
+    ).toThrow(/NOMINATIM_USER_AGENT: Required in production/);
+  });
+
+  it('rejects bad geocode country codes', () => {
+    expect(() => parseEnv({ ...base, GEOCODE_COUNTRY_CODES: 'Pakistan' })).toThrow(
+      /GEOCODE_COUNTRY_CODES/,
     );
   });
 

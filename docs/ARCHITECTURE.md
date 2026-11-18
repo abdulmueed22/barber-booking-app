@@ -337,7 +337,9 @@ CHAT_MIN_SIMILARITY=0.75
 CRON_SECRET=change-me
 SEED_DEMO_PASSWORD=             # db:seed only; demo-account password, default Demo@12345
 SEED_ALLOW_RESET=               # db:seed only; must be 1 when NODE_ENV=production (seed deletes all data)
+# Nominatim policy: app name + contact address (required in production)
 NOMINATIM_USER_AGENT="barber-booking-demo (your-email@example.com)"
+GEOCODE_COUNTRY_CODES=pk          # Nominatim countrycodes filter for address search
 
 # apps/web
 API_URL=http://localhost:4000   # used by next.config rewrites and server components

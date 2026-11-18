@@ -34,7 +34,16 @@ const envObject = z.object({
   CLOUDINARY_CLOUD_NAME: optionalString,
   CLOUDINARY_API_KEY: optionalString,
   CLOUDINARY_API_SECRET: optionalString,
+  /** Nominatim usage policy: an app name with a contact address. Required in production. */
+  NOMINATIM_USER_AGENT: optionalString,
+  /** Nominatim `countrycodes` filter for address search. */
+  GEOCODE_COUNTRY_CODES: z
+    .string()
+    .regex(/^[a-z]{2}(,[a-z]{2})*$/, 'Use ISO country codes such as pk or pk,ae')
+    .default('pk'),
 });
+
+export const DEFAULT_NOMINATIM_USER_AGENT = 'barber-booking-dev';
 
 export const envSchema = envObject.superRefine((value, ctx) => {
   const set = CLOUDINARY_KEYS.filter((key) => value[key] !== undefined);
@@ -46,6 +55,13 @@ export const envSchema = envObject.superRefine((value, ctx) => {
         message: 'Set all three Cloudinary variables or none',
       });
     }
+  }
+  if (value.NODE_ENV === 'production' && value.NOMINATIM_USER_AGENT === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['NOMINATIM_USER_AGENT'],
+      message: 'Required in production',
+    });
   }
   if (value.NODE_ENV === 'production' && set.length === 0) {
     for (const key of CLOUDINARY_KEYS) {

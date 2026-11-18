@@ -66,3 +66,15 @@ export const SHOP_REQUIRED_ITEMS = [
   'services',
 ] as const;
 export type ShopRequiredItem = (typeof SHOP_REQUIRED_ITEMS)[number];
+
+/** `GET /geocode?q=`: the address text to look up. */
+export const geocodeQuerySchema = z
+  .object({
+    q: z
+      .string('Enter an address')
+      .trim()
+      .min(3, 'Enter at least 3 characters')
+      .max(300, 'Use at most 300 characters'),
+  })
+  .strict();
+export type GeocodeQuery = z.output<typeof geocodeQuerySchema>;

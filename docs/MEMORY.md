@@ -78,7 +78,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 ### Phase 3 — Barber onboarding and shop (→ M1)
 - ✅ 3.1 Cloudinary signed uploads + ImageUploader
 - ✅ 3.2 Shop create/update API + default staff
-- ⬜ 3.3 Nominatim geocoding + manual pin (P2)
+- ✅ 3.3 Nominatim geocoding + manual pin (P2)
 - ⬜ 3.4 Hours + time off API
 - ⬜ 3.5 Services CRUD
 - ⬜ 3.6 Staff CRUD + staff services (P2)

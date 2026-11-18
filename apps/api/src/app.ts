@@ -3,9 +3,10 @@ import cors from 'cors';
 import express, { Router, type Express } from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
-import { env } from './config/env';
+import { DEFAULT_NOMINATIM_USER_AGENT, env } from './config/env';
 import { pingDb } from './db/client';
 import { createCloudinaryStore, type ImageStore } from './lib/cloudinary';
+import { createNominatimGeocoder, type Geocoder } from './lib/geocode';
 import { logger } from './lib/logger';
 import { authenticate, authorize } from './middleware/auth';
 import { errorHandler } from './middleware/errorHandler';
@@ -14,6 +15,7 @@ import { notFound } from './middleware/notFound';
 import { requestId } from './middleware/requestId';
 import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
+import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { shopRoutes } from './modules/shops/routes';
 import { uploadRoutes } from './modules/uploads/routes';
@@ -24,7 +26,19 @@ export type AppDeps = {
   deliverResetLink?: DeliverResetLink;
   /** Cloudinary in production; tests pass a FakeImageStore. */
   imageStore?: ImageStore;
+  /** Nominatim in production; tests pass a stub so they never call it. */
+  geocoder?: Geocoder;
 };
+
+/** One geocoder per process, so the 1 request per second queue and the cache are shared. */
+let sharedGeocoder: Geocoder | undefined;
+function envGeocoder(): Geocoder {
+  sharedGeocoder ??= createNominatimGeocoder({
+    userAgent: env.NOMINATIM_USER_AGENT ?? DEFAULT_NOMINATIM_USER_AGENT,
+    countryCodes: env.GEOCODE_COUNTRY_CODES,
+  });
+  return sharedGeocoder;
+}
 
 function envImageStore(): ImageStore {
   const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = env;
@@ -68,6 +82,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/shop', shopRoutes());
   v1.use('/barber', barber);
   v1.use('/uploads', uploadRoutes({ imageStore }));
+  v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));
 
   app.use('/api/v1', v1);
 
