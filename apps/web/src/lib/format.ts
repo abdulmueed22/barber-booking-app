@@ -53,3 +53,12 @@ export function formatDistance(km: number): string {
 export function formatPlace(area: string | null, city: string | null): string {
   return [area, city].filter(Boolean).join(', ');
 }
+
+/** "Ali Hassan" → "AH" (avatar fallback). */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '')
+    .join('');
+}

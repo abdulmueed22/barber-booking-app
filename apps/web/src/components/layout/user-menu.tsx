@@ -1,5 +1,6 @@
 'use client';
 
+import { initials } from '@/lib/format';
 import { USER_ROLE_LABELS, type AuthUser, type UserRole } from '@barber/shared';
 import {
   CalendarDays,
@@ -37,13 +38,7 @@ const ROLE_LINKS: Record<UserRole, MenuLink[]> = {
   admin: [{ href: '/admin', label: 'Admin panel', icon: Shield }],
 };
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-}
+export { initials };
 
 /** Ghost button readable on the charcoal header. */
 const onDarkGhost =

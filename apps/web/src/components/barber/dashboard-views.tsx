@@ -1,7 +1,8 @@
 'use client';
 
 import { USER_ROLE_LABELS } from '@barber/shared';
-import { Loader2, Save } from 'lucide-react';
+import { ExternalLink, Loader2, Save } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -76,6 +77,15 @@ export function ShopProfileView() {
   return (
     <>
       <BarberPageHeader title="Shop profile" description="What customers see on your shop page." />
+      {shop.status === 'approved' && (
+        <Link
+          href={`/shops/${shop.slug}`}
+          className="inline-flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-sm font-medium text-brand underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
+        >
+          <ExternalLink aria-hidden="true" className="size-4" />
+          View public page
+        </Link>
+      )}
       <Section title="Details">
         <ShopDetailsForm
           key={shop.id}

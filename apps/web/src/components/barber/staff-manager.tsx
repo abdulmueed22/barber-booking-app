@@ -4,7 +4,7 @@ import type { StaffMember } from '@barber/shared';
 import { Loader2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { initials } from '@/components/layout/user-menu';
+import { initials } from '@/lib/format';
 import {
   AlertDialog,
   AlertDialogAction,

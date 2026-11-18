@@ -53,3 +53,37 @@ export function makeCard(overrides: Partial<import('@barber/shared').ShopCard> =
     ...overrides,
   } satisfies import('@barber/shared').ShopCard;
 }
+
+/** A public shop profile. */
+export function makePublicShop(
+  overrides: Partial<import('@barber/shared').PublicShop> = {},
+): import('@barber/shared').PublicShop {
+  return {
+    id: 'shop1',
+    slug: 'fade-studio',
+    name: 'Fade Studio',
+    description: null,
+    phone: '03001234567',
+    address: '12 Main Boulevard',
+    city: 'Lahore',
+    area: 'Gulberg',
+    lat: 31.52,
+    lng: 74.35,
+    logoUrl: null,
+    coverUrl: null,
+    avgRating: 4.5,
+    reviewCount: 2,
+    timezone: 'Asia/Karachi',
+    isOpenNow: true,
+    hours: [0, 1, 2, 3, 4, 5, 6].map((weekday) =>
+      weekday === 0
+        ? { weekday, isClosed: true, opensAt: null, closesAt: null }
+        : { weekday, isClosed: false, opensAt: '10:00', closesAt: '20:00' },
+    ),
+    closures: [],
+    photos: [],
+    services: [],
+    staff: [],
+    ...overrides,
+  };
+}
