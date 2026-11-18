@@ -4,6 +4,7 @@ import { initials } from '@/lib/format';
 import { USER_ROLE_LABELS, type AuthUser, type UserRole } from '@barber/shared';
 import {
   CalendarDays,
+  Heart,
   LayoutDashboard,
   LogOut,
   Shield,
@@ -32,6 +33,7 @@ type MenuLink = { href: string; label: string; icon: LucideIcon };
 const ROLE_LINKS: Record<UserRole, MenuLink[]> = {
   customer: [
     { href: '/account/bookings', label: 'My bookings', icon: CalendarDays },
+    { href: '/account/favourites', label: 'Favourites', icon: Heart },
     { href: '/account/profile', label: 'Profile', icon: UserRound },
   ],
   barber: [{ href: '/barber', label: 'Dashboard', icon: LayoutDashboard }],

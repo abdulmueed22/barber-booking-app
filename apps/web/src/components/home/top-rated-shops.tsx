@@ -2,6 +2,7 @@ import type { ShopCard as ShopCardData } from '@barber/shared';
 import { AlertCircle, Store } from 'lucide-react';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { FavouriteButton } from '@/components/shop/favourite-button';
 import { ShopCard } from '@/components/shop/shop-card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getTopRatedShops } from '@/lib/public-api';
@@ -35,7 +36,10 @@ export function TopRatedGrid({ shops }: { shops: ShopCardData[] | null }) {
       {shops.map((shop) => (
         <li key={shop.id} className="flex">
           <div className="w-full">
-            <ShopCard shop={shop} />
+            <ShopCard
+              shop={shop}
+              action={<FavouriteButton shopId={shop.id} shopName={shop.name} />}
+            />
           </div>
         </li>
       ))}

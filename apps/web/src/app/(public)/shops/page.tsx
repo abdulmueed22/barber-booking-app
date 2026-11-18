@@ -11,6 +11,7 @@ import { PendingRegion, SearchNavigationProvider } from '@/components/search/sea
 import { NearMeControl } from '@/components/search/near-me-control';
 import { SortSelect } from '@/components/search/sort-select';
 import { ViewToggle } from '@/components/search/view-toggle';
+import { FavouriteButton } from '@/components/shop/favourite-button';
 import { ShopCard } from '@/components/shop/shop-card';
 import { ShopsLoading } from './shops-loading';
 import { getCategories, getCities, searchShops } from '@/lib/public-api';
@@ -156,7 +157,11 @@ function ResultsBody({
     <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
       {result.map((shop) => (
         <li key={shop.id}>
-          <ShopCard shop={shop} headingLevel="h2" />
+          <ShopCard
+            shop={shop}
+            headingLevel="h2"
+            action={<FavouriteButton shopId={shop.id} shopName={shop.name} />}
+          />
         </li>
       ))}
     </ul>

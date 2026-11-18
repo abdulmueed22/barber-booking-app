@@ -17,6 +17,7 @@ import type { DeliverResetLink } from './modules/auth/reset-link';
 import { authRoutes } from './modules/auth/routes';
 import { availabilityRoutes } from './modules/availability/routes';
 import { categoryRoutes } from './modules/categories/routes';
+import { favouriteRoutes } from './modules/favourites/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { photoRoutes } from './modules/photos/routes';
@@ -80,6 +81,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   v1.use('/categories', categoryRoutes());
   // Phase 4: public browsing. The same answer for every visitor.
   v1.use('/shops', publicShopRoutes());
+  v1.use('/favourites', favouriteRoutes());
   v1.use(
     '/auth',
     authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),

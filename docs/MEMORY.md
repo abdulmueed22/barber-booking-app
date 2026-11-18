@@ -93,7 +93,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 4.4 /shops results page
 - ✅ 4.5 /shops/[slug] profile page
 - ✅ 4.6 Map view + near me (P2)
-- 🟡 4.7 Favourites (P2)
+- ✅ 4.7 Favourites (P2)
 
 ### Phase 5 — Slots and booking
 - ⬜ 5.1 Slot engine + unit tests

@@ -28,7 +28,13 @@ export function HeroSearchForm({
         <label htmlFor="hero-city" className="text-sm font-medium">
           City
         </label>
-        <NativeSelect id="hero-city" name="city" defaultValue="" className="h-11 w-full text-base">
+        <NativeSelect
+          id="hero-city"
+          name="city"
+          defaultValue=""
+          className="h-11 w-full text-base"
+          wrapperClassName="w-full"
+        >
           <NativeSelectOption value="">All cities</NativeSelectOption>
           {cities.map((c) => (
             <NativeSelectOption key={c.city} value={c.city}>
@@ -46,6 +52,7 @@ export function HeroSearchForm({
           name="category"
           defaultValue=""
           className="h-11 w-full text-base"
+          wrapperClassName="w-full"
         >
           <NativeSelectOption value="">Any service</NativeSelectOption>
           {categories.map((c) => (

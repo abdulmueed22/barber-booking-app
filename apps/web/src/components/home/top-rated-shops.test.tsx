@@ -1,9 +1,12 @@
 import type { ShopCard } from '@barber/shared';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { makeCard } from '@/test/fixtures';
+import { renderWithClient } from '@/test/render';
 
 vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
+// The heart button asks who is logged in; keep it pending (no network in tests).
+vi.mock('@/lib/queries/auth', () => ({ useMe: () => ({ isPending: true, data: undefined }) }));
 let fetchTopRated: () => Promise<ShopCard[]> = () => Promise.resolve([]);
 vi.mock('@/lib/public-api', () => ({ getTopRatedShops: () => fetchTopRated() }));
 
@@ -17,19 +20,19 @@ describe('TopRatedShops', () => {
           makeCard({ id: `s${i}`, slug: `s${i}`, name: `Shop ${i}` }),
         ),
       );
-    render(await TopRatedShops());
+    renderWithClient(await TopRatedShops());
     expect(screen.getAllByRole('article')).toHaveLength(6);
   });
 
   it('shows empty state', async () => {
     fetchTopRated = () => Promise.resolve([]);
-    render(await TopRatedShops());
+    renderWithClient(await TopRatedShops());
     expect(screen.getByText('No shops are listed yet. Check back soon.')).toBeInTheDocument();
   });
 
   it('shows inline error', async () => {
     fetchTopRated = () => Promise.reject(new Error('down'));
-    render(await TopRatedShops());
+    renderWithClient(await TopRatedShops());
     expect(screen.getByText(/couldn.t load shops right now/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', '/');
   });

@@ -175,6 +175,7 @@ export function FilterFields({
           value={value.city ?? ''}
           onChange={(e) => onChange({ city: e.target.value === '' ? undefined : e.target.value })}
           className="h-11 w-full text-base"
+          wrapperClassName="w-full"
         >
           <NativeSelectOption value="">All cities</NativeSelectOption>
           {options.cities.map((c) => (

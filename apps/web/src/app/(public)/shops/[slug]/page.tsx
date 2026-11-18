@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { BookNowBar, BookNowCard } from '@/components/shop/book-now';
+import { FavouriteButton } from '@/components/shop/favourite-button';
 import { HoursTable } from '@/components/shop/hours-table';
 import { PhotoGallery } from '@/components/shop/photo-gallery';
 import { ReviewsSection } from '@/components/shop/reviews-section';
@@ -74,7 +75,10 @@ async function ShopProfile({ params, searchParams }: PageProps) {
 
   return (
     <main className="flex flex-col pb-24 lg:pb-12">
-      <ShopHero shop={shop} />
+      <ShopHero
+        shop={shop}
+        action={<FavouriteButton shopId={shop.id} shopName={shop.name} variant="inline" />}
+      />
 
       <nav
         aria-label="Shop sections"
