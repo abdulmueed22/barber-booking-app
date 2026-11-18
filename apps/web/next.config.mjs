@@ -14,8 +14,11 @@ const nextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   transpilePackages: ['@barber/shared'],
-  // Shop photos are Cloudinary assets (ARCHITECTURE §9).
+  // Shop photos are Cloudinary assets (ARCHITECTURE §9). Cloudinary resizes them, so next/image
+  // builds Cloudinary URLs per width instead of using the Next.js optimizer (faster LCP).
   images: {
+    loader: 'custom',
+    loaderFile: './src/lib/cloudinary-loader.ts',
     remotePatterns: [{ protocol: 'https', hostname: 'res.cloudinary.com', pathname: '/**' }],
   },
   turbopack: {

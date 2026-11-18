@@ -16,10 +16,13 @@ export function ShopCard({
   shop,
   action,
   headingLevel = 'h3',
+  eager = false,
 }: {
   shop: ShopCardData;
   action?: ReactNode;
   headingLevel?: 'h2' | 'h3';
+  /** Above the fold (first results): load the cover at once, at high priority (LCP). */
+  eager?: boolean;
 }) {
   const Heading = headingLevel;
   const place = formatPlace(shop.area, shop.city);
@@ -32,6 +35,7 @@ export function ShopCard({
             alt={`${shop.name} cover photo`}
             fill
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            {...(eager ? { loading: 'eager' as const, fetchPriority: 'high' as const } : {})}
             className="object-cover"
           />
         ) : (

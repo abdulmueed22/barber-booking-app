@@ -155,11 +155,12 @@ function ResultsBody({
   }
   return (
     <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-      {result.map((shop) => (
+      {result.map((shop, index) => (
         <li key={shop.id}>
           <ShopCard
             shop={shop}
             headingLevel="h2"
+            eager={index < 2}
             action={<FavouriteButton shopId={shop.id} shopName={shop.name} />}
           />
         </li>
