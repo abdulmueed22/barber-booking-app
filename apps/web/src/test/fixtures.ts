@@ -31,3 +31,25 @@ export function makeShop(overrides: Partial<MyShop> = {}): MyShop {
     ...overrides,
   };
 }
+
+/** A public search card. */
+export function makeCard(overrides: Partial<import('@barber/shared').ShopCard> = {}) {
+  return {
+    id: 'card1',
+    slug: 'fade-studio',
+    name: 'Fade Studio',
+    city: 'Lahore',
+    area: 'Gulberg',
+    coverUrl: null,
+    logoUrl: null,
+    avgRating: 4.6,
+    reviewCount: 23,
+    minPrice: 800,
+    isOpenNow: true,
+    distanceKm: null,
+    lat: 31.52,
+    lng: 74.35,
+    categories: ['Haircut'],
+    ...overrides,
+  } satisfies import('@barber/shared').ShopCard;
+}

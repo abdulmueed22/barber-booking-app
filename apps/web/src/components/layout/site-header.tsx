@@ -12,7 +12,15 @@ export function SiteHeader() {
         >
           Barber Booking
         </Link>
-        <UserMenu />
+        <div className="flex items-center gap-2 sm:gap-4">
+          <Link
+            href="/shops"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-sm font-medium transition-opacity duration-200 hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/70 focus-visible:outline-none sm:text-base"
+          >
+            Find a barber
+          </Link>
+          <UserMenu />
+        </div>
       </div>
     </header>
   );

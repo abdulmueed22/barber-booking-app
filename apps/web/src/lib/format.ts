@@ -37,3 +37,19 @@ export function formatTimeOfDay(value: string): string {
   const hour = h % 12 === 0 ? 12 : h % 12;
   return `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
 }
+
+/** "4.6", or "New" when the shop has no reviews yet. */
+export function formatRating(avg: number, count: number): string {
+  return count === 0 ? 'New' : avg.toFixed(1);
+}
+
+/** "850 m" below 1 km, else "2.4 km". */
+export function formatDistance(km: number): string {
+  if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`;
+  return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`;
+}
+
+/** "Lahore", "Gulberg, Lahore" or "" when both are missing. */
+export function formatPlace(area: string | null, city: string | null): string {
+  return [area, city].filter(Boolean).join(', ');
+}
