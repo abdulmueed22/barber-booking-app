@@ -148,6 +148,7 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
         lng: shop.lng,
         coverUrl: shop.status === 'approved' ? COVER_IMAGES[i % COVER_IMAGES.length] : null,
         status: shop.status,
+        submittedAt: new Date(now.getTime() - (61 - i) * 24 * HOUR),
         approvedAt:
           shop.status === 'approved' ? new Date(now.getTime() - (60 - i) * 24 * HOUR) : null,
         autoConfirm: shop.autoConfirm,

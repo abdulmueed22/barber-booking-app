@@ -195,6 +195,7 @@ The frontend always calls relative URLs (`/api/v1/...`). Cookies are then first-
 
 **Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `review_reports`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs` (21).
 Base field lists are in the SRS §5. The schema adds columns later phases need (e.g. `shops.timezone`, `indexed_at`, Cloudinary `*_public_id`, `bookings.reminder_*_sent_at`, `walk_in_name`, `refresh_tokens.replaced_by_id`); the full, authoritative column list is `docs/specs/phase-01-database.md` §4 and the Drizzle files in `apps/api/src/db/schema/`. `review_reports` (one report per user per review) keeps `reviews.report_count` honest.
+`shops.submitted_at` (Phase 3, migration `0004`) separates a draft still in the onboarding wizard (`status = 'pending'`, `submitted_at IS NULL`) from a shop submitted for approval; the admin Pending list shows only submitted shops.
 
 **Constraints that must exist.** Checks, uniques, the trigram index and the HNSW index are declared in the Drizzle schema files, so drizzle-kit generates them and never drifts. Only `no_staff_overlap` (an `EXCLUDE` constraint Drizzle cannot express) is a custom SQL migration (`0003_no_staff_overlap.sql`). CI fails if the schema changes without a committed migration.
 

@@ -14,6 +14,22 @@ export const ERROR_CODES = [
   'SLOT_TAKEN',
   'RATE_LIMITED',
   'INTERNAL_ERROR',
+  // Phase 3: barber shop management
+  'NOT_OWNER',
+  'NO_SHOP',
+  'SHOP_EXISTS',
+  'SHOP_INCOMPLETE',
+  'INVALID_SHOP_STATUS',
+  'PHOTO_LIMIT',
+  'INVALID_IMAGE',
+  'TIME_OFF_OVERLAP',
+  'SERVICE_IN_USE',
+  'STAFF_IN_USE',
+  'LAST_STAFF',
+  'OWNER_STAFF',
+  'WRONG_PASSWORD',
+  'UPLOADS_UNAVAILABLE',
+  'GEOCODE_UNAVAILABLE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

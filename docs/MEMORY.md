@@ -77,7 +77,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 
 ### Phase 3 — Barber onboarding and shop (→ M1)
 - ⬜ 3.1 Cloudinary signed uploads + ImageUploader
-- ⬜ 3.2 Shop create/update API + default staff
+- ✅ 3.2 Shop create/update API + default staff
 - ⬜ 3.3 Nominatim geocoding + manual pin (P2)
 - ⬜ 3.4 Hours + time off API
 - ⬜ 3.5 Services CRUD
@@ -182,7 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
-- 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? not yet (§7, §9, §13 during /build-phase 3)
+- 2026-11-18: Phase 3 spec approved with all §6 answers as proposed: `shops.submitted_at` marks submitted vs draft shops; upload signature is barber-only in Phase 3; new shops default to Mon–Sat 10:00–20:00, Sunday closed; editing an approved shop does not trigger re-approval; add `POST /auth/change-password`; no per-staff weekly days in v1 (staff time off instead). ARCHITECTURE.md updated? §7 yes (3.2); §9, §13 with 3.1
 - 2026-11-18: `apps/web` dev/start run through `scripts/next-with-env.mjs`, which loads the root `.env` before Next.js (next dev resets process.env, so proxy.ts lost JWT_ACCESS_SECRET). ARCHITECTURE.md updated? no (spec phase 2 §8)
 - 2026-11-18: Next.js 16 `proxy.ts` replaces `middleware.ts`; it also refreshes expired sessions itself. ARCHITECTURE.md updated? yes (§4, §6)
 - 2026-11-18: Refresh tokens are HMAC-SHA256 hashed with `JWT_REFRESH_SECRET`; a rotated token may be reused for 30 s, later reuse revokes all of the user's sessions. ARCHITECTURE.md updated? yes (§6)

@@ -43,6 +43,8 @@ export const shops = pgTable(
     coverPublicId: text(),
     status: shopStatus().notNull().default('pending'),
     rejectReason: text(),
+    /** Set when the owner submits for approval. Pending + null = a draft still in the wizard. */
+    submittedAt: timestamptz(),
     approvedAt: timestamptz(),
     avgRating: numeric({ precision: 3, scale: 2, mode: 'number' }).notNull().default(0),
     reviewCount: integer().notNull().default(0),

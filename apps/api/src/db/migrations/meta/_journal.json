@@ -29,6 +29,13 @@
       "when": 1794930429266,
       "tag": "0003_no_staff_overlap",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794984913654,
+      "tag": "0004_shop_submitted_at",
+      "breakpoints": true
     }
   ]
 }

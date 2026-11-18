@@ -10,3 +10,5 @@ apps/web/AGENTS.md
 *.md
 # drizzle-kit writes these; reformatting them would break the CI drift check
 apps/api/src/db/migrations/meta
+# Local editor settings (untracked)
+.vscode

@@ -64,6 +64,13 @@ describe.skipIf(!runDbTests)('db:seed (real database)', () => {
     }
   });
 
+  it('every seeded shop has submitted_at', async () => {
+    const result = await db.execute<{ missing: number }>(
+      sql`select count(*)::int as missing from shops where submitted_at is null`,
+    );
+    expect(result.rows[0]?.missing).toBe(0);
+  });
+
   it('shops.avg_rating and review_count match their non-hidden reviews', async () => {
     const result = await db.execute<{ slug: string; mismatch: boolean }>(sql`
       select s.slug,
