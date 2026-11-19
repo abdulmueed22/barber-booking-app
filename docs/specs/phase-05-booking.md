@@ -780,3 +780,33 @@ Deviations from this spec, with reasons.
   render-prop slot was tried first, but the pages are server components and cannot pass functions to client
   components
 - `bookAgainHref` was built with the 5.4 flow helpers (its parsing tests shipped in the 5.4 commit)
+
+**Live check (2026-11-19, local dev, real Neon, Chrome, `customer@demo.com`)**
+- Full booking from the Fade Studio page (Haircut, any barber, Fri 20 Nov 11:00) → `/book/success/<id>`, status
+  Confirmed (auto-confirm shop), barber picked by the API. **Time to book:** automation took 115 s wall time
+  because of a screenshot and tool round trip per click. The app's own waiting was about 17 s (shop 5.2 s, two slot
+  lookups 2.0 s and 2.4 s, `POST /bookings` 7.0 s), all remote-Neon latency at roughly 300 ms per round trip. With
+  six or seven human clicks the 60 s target holds, but the booking request is slow on the remote dev database
+  (Known issues). A human timing on the deployed stack is still open
+- `.ics`: generation intercepted in the page (no file written to the machine): `text/calendar;charset=utf-8`, name
+  `booking-fade-studio-2026-11-20.ics`, `DTSTART:20261120T060000Z` (11:00 Karachi), `STATUS:CONFIRMED`, every line
+  ≤ 75 octets. Importing into Google Calendar is left to the human
+- `/account` → `/account/bookings`; Upcoming and Past tabs; reschedule 11:00 → 11:30 (toast, stays Confirmed);
+  cancel with a reason (moves to Past with Cancelled badge and Book again)
+- 409: a conflicting booking for another customer was inserted while the flow sat on step 4. Confirm → back to step 3,
+  slots refetched, 4:00 PM gone, focus on the slot heading, live region "That time was just taken"
+- Also seen live: `BOOKING_OVERLAP` inline alert with a My bookings link (the demo customer had a seeded booking at
+  that time), an empty day with "Next available: Mon 23 Nov", and a reload restoring services, barber and date
+- Widths (fixed-width same-origin iframe, because the Chrome window could not be resized): 360, 768 and 1024 px with no
+  horizontal scroll after the fixes below; 1280 px in the normal window. Dark mode checked at 1024 px
+- The only Next.js dev issue was a hydration attribute mismatch from the ColorZilla browser extension
+  (`cz-shortcut-listen` on `<body>`), not from the app
+- The dev server and the browser disagreed on the clock (browser 07:54Z, server several hours earlier), so a booking that
+  had started by browser time could still be offered by the server. The API's clock is the one that counts
+
+**Fixes from the live check** (one `fix(web)` commit)
+- The reschedule dialog and the booking flow at 360 px scrolled sideways: grid items kept the date strip's full width.
+  Added `min-w-0` to the step section, `SlotPicker`, `DateStrip` and the dialog body
+- Dark mode: green slot text on the dark card was about 3.4:1. Slots keep the green border and use `text-foreground`
+  in dark mode (now about 17:1)
+- Bottom bar: "View summary" wrapped under the price at 360 px; now "Summary" on one line

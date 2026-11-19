@@ -295,7 +295,7 @@ function Flow({ shop }: { shop: PublicShop }) {
       />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-labelledby="step-heading" className="flex max-w-2xl flex-col gap-5">
+        <section aria-labelledby="step-heading" className="flex max-w-2xl min-w-0 flex-col gap-5">
           <h1
             id="step-heading"
             ref={headingRef}
@@ -382,9 +382,8 @@ function Flow({ shop }: { shop: PublicShop }) {
                     className="flex min-h-11 cursor-pointer flex-col items-start rounded-lg px-1 text-left focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none lg:hidden"
                   >
                     <span className="font-semibold tabular-nums">{formatPrice(totalPrice)}</span>
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
-                      {durationMin > 0 ? formatDuration(durationMin) : 'No services yet'} · View
-                      summary
+                    <span className="flex items-center gap-1 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                      {durationMin > 0 ? formatDuration(durationMin) : 'No services yet'} · Summary
                       <ChevronUp aria-hidden="true" className="size-3" />
                     </span>
                   </button>

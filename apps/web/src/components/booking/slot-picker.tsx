@@ -48,7 +48,7 @@ export function SlotPicker({
   );
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex min-w-0 flex-col gap-5">
       <DateStrip days={days} selected={date} onSelect={onDate} />
       {showZone && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">

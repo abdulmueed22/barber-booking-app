@@ -125,7 +125,7 @@ export function SlotGrid(props: Props) {
                       'inline-flex min-h-11 cursor-pointer items-center justify-center gap-1 rounded-lg border text-sm font-medium tabular-nums transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none motion-reduce:transition-none',
                       isSelected
                         ? 'border-brand bg-brand text-brand-foreground'
-                        : 'border-success bg-card text-success hover:bg-success/10',
+                        : 'border-success bg-card text-success hover:bg-success/10 dark:text-foreground',
                     )}
                   >
                     {isSelected && <Check aria-hidden="true" className="size-4" />}

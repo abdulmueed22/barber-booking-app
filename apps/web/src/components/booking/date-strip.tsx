@@ -34,7 +34,7 @@ export function DateStrip({ days, selected, onSelect }: Props) {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <Button
         type="button"
         variant="outline"
@@ -49,7 +49,7 @@ export function DateStrip({ days, selected, onSelect }: Props) {
         ref={scroller}
         role="group"
         aria-label="Choose a date"
-        className="flex flex-1 snap-x gap-2 overflow-x-auto scroll-smooth pb-2 motion-reduce:scroll-auto"
+        className="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto scroll-smooth pb-2 motion-reduce:scroll-auto"
       >
         {days.map((day, index) => {
           const chip = formatDayChip(day.date);

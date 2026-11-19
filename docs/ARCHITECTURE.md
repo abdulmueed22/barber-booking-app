@@ -231,9 +231,29 @@ ALTER TABLE bookings ADD CONSTRAINT valid_range CHECK (ends_at > starts_at);
 6. Remove starts earlier than `now + shop.min_notice_min` and dates beyond `shop.max_days_ahead`
 7. Return `[{ start, end, staffIds: [...] }]` (when "any staff", a slot is free if at least one staff is free)
 
+The slots route is public, sends `Cache-Control: no-store` and has a per-IP limit of 120/min (it is called from the
+browser, not from server components). The grid is anchored at the day's `opens_at`. An empty day returns a `reason`
+(`past_date`, `too_far`, `closed`, `time_off`, `fully_booked`) and `nextAvailableDate` (first day with a slot within
+14 days). A lookup is two database round trips: public shop with hours, services and candidate staff in parallel,
+then time off and bookings in parallel (Phase 5).
+
 **Creating a booking** (`POST /api/v1/bookings`) runs in **one transaction**:
 re-validate the slot with the same rules → pick staff (given, or first free) → insert `bookings` + `booking_services` (copy price/duration) → status `confirmed` if `shop.auto_confirm` else `pending` → queue notifications.
 If the insert hits `23P01`, return **409 `SLOT_TAKEN`**. The frontend shows "Just taken, pick another slot" and refetches slots.
+
+Phase 5 details: the customer row is locked (`FOR UPDATE`) first; a customer holds at most 10 active future bookings
+(409 `BOOKING_LIMIT`) and never two overlapping active bookings at any shop (409 `BOOKING_OVERLAP`). With "any staff"
+each free staff is tried in a savepoint, so a `23P01` race falls through to the next free barber. A start that breaks
+a rule (off grid, outside hours, min notice, max days) is 409 `SLOT_UNAVAILABLE`; one blocked only by bookings is
+409 `SLOT_TAKEN`. Unknown/inactive services or a staff who cannot do them are 400 `SERVICE_UNAVAILABLE` /
+`STAFF_UNAVAILABLE`. Side effects go through an injected `BookingEvents` hook (`created`, `cancelled`, `rescheduled`)
+called after commit; a failure is logged and never fails the request (no-op until 8.2).
+
+**Customer changes** (`POST /bookings/:id/cancel`, `PATCH /bookings/:id`, `GET /bookings/:id/slots`): only the owner
+(403 otherwise), only `pending`/`confirmed` (409 `INVALID_BOOKING_STATUS`), and only while the start is at least 2 h
+away (409 `CHANGE_WINDOW_CLOSED`). Reschedule keeps the services and their booked durations and prices, re-checks the
+new start like a new booking with its own row left out, and returns the booking to `pending` at manual-confirm shops
+(auto-confirm shops stay `confirmed`).
 
 **Status transitions (enforce in service):**
 `pending → confirmed | cancelled` · `confirmed → completed | cancelled | no_show`. Customer cancel/reschedule allowed until 2 h before start. Only `completed` bookings can be reviewed.

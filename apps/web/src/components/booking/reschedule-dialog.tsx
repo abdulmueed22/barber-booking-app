@@ -175,7 +175,8 @@ function RescheduleBody({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    // min-w-0: the dialog is a grid, and grid items would otherwise grow to the date strip's width.
+    <div className="flex min-w-0 flex-col gap-5">
       {error && (
         <Alert variant="destructive">
           <AlertCircle aria-hidden="true" />
