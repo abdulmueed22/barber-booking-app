@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/booking-format';
+import { isUpcoming } from '@/lib/booking-status';
 import { cloudinaryImageUrl } from '@/lib/cloudinary';
 import { formatPrice } from '@/lib/format';
 import { BookAgainLink } from './book-again-link';
@@ -14,7 +15,7 @@ type Props = { booking: BookingSummary };
 
 /** One booking in My bookings (spec 5.6). Cards stack at 360 px; actions wrap. */
 export function BookingCard({ booking }: Props) {
-  const active = booking.status === 'pending' || booking.status === 'confirmed';
+  const upcoming = isUpcoming(booking);
   return (
     <article className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex items-start gap-3">
@@ -71,7 +72,11 @@ export function BookingCard({ booking }: Props) {
             View
           </Link>
         </Button>
-        {active ? <BookingChangeActions booking={booking} /> : <BookAgainLink booking={booking} />}
+        {upcoming ? (
+          <BookingChangeActions booking={booking} />
+        ) : (
+          <BookAgainLink booking={booking} />
+        )}
       </div>
     </article>
   );

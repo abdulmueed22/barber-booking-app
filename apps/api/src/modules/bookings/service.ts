@@ -270,6 +270,13 @@ export function createBookingService({
     const at = now();
     const row = await loadOwn(customerId, id);
     assertCustomerCanChange(row, at);
+    // Same time with the same (or any) barber is no change: keep the status, fire no event.
+    if (
+      new Date(body.startsAt).getTime() === row.startsAt.getTime() &&
+      (body.staffId === null || body.staffId === row.staff.id)
+    ) {
+      return toDetail(row, at);
+    }
     const shop = await loadBookableShop(db, row.shop.id);
     const serviceIds = row.services.map((s) => s.serviceId);
     const inputs = await resolveBookingInputs(db, shop.id, serviceIds, body.staffId);
@@ -280,6 +287,9 @@ export function createBookingService({
     const endsAt = new Date(startsAt.getTime() + durationMin * MINUTE_MS);
 
     await db.transaction(async (tx) => {
+      // Customer first, then the booking: the same lock order as create, so a parallel create and
+      // reschedule by one customer run in turn and the overlap check cannot be raced.
+      await repo.lockCustomer(tx, customerId);
       await repo.lockBooking(tx, id);
       if (await repo.hasCustomerOverlap(tx, customerId, { start: startsAt, end: endsAt }, id)) {
         throw bookingOverlap();

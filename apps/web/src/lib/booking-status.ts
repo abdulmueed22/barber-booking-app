@@ -17,3 +17,17 @@ const STATUS_TONES: Record<BookingStatus, string> = {
 export function bookingStatusTone(status: BookingStatus): string {
   return STATUS_TONES[status];
 }
+
+/**
+ * Upcoming = still active and not started yet. A booking that started but is still pending/confirmed
+ * (the barber has not completed it, Phase 6) is past: it gets Book again, not change actions.
+ */
+export function isUpcoming(
+  booking: { status: BookingStatus; startsAt: string },
+  now: number = Date.now(),
+): boolean {
+  return (
+    (booking.status === 'pending' || booking.status === 'confirmed') &&
+    Date.parse(booking.startsAt) >= now
+  );
+}

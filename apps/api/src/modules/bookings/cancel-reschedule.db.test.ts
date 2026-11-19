@@ -227,4 +227,46 @@ describe.skipIf(!runDbTests)('cancel and reschedule (real database)', () => {
     expect(cancelled).toHaveBeenCalledTimes(1);
     expect(cancelled.mock.calls[0]![0].status).toBe('cancelled');
   });
+
+  it('rescheduling to the same time and barber changes nothing', async () => {
+    const customer = await newCustomer();
+    const rescheduled = vi.fn((_b: BookingDetail) => Promise.resolve());
+    const events: BookingEvents = {
+      created: () => Promise.resolve(),
+      cancelled: () => Promise.resolve(),
+      rescheduled,
+    };
+    const booking = await bookAt(customer, manual, '15:00', '2030-01-11');
+    await db.update(bookings).set({ status: 'confirmed' }).where(eq(bookings.id, booking.id));
+    const res = await move(
+      customer,
+      booking.id,
+      { startsAt: iso('2030-01-11', '15:00'), staffId: manual.ownerStaffId },
+      { events },
+    );
+    expect(res.status).toBe(200);
+    expect((res.body as BookingDetail).status).toBe('confirmed');
+    expect(rescheduled).not.toHaveBeenCalled();
+  });
+
+  it('a parallel create and reschedule by one customer cannot overlap', async () => {
+    const customer = await newCustomer();
+    const existing = await bookAt(customer, manual, '10:00', '2030-01-12');
+    const [moved, created] = await Promise.all([
+      move(customer, existing.id, { startsAt: iso('2030-01-12', '16:00') }),
+      request(app())
+        .post('/api/v1/bookings')
+        .set('Cookie', customer.cookie)
+        .send({
+          shopId: auto.shop.id,
+          serviceIds: [auto.serviceIds[0]!],
+          startsAt: iso('2030-01-12', '16:00'),
+        }),
+    ]);
+    const ok = [moved.status === 200, created.status === 201].filter(Boolean);
+    expect(ok).toHaveLength(1);
+    const loser = moved.status === 200 ? created : moved;
+    expect(loser.status).toBe(409);
+    expect(codeOf(loser)).toBe('BOOKING_OVERLAP');
+  });
 });

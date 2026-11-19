@@ -774,6 +774,7 @@ Deviations from this spec, with reasons.
   says the booking can't be moved
 - Reschedule tries each free barber in a savepoint, like booking creation, when "any" is chosen
 - `useMyBookings` uses 10 per page (`MY_BOOKINGS_PAGE_SIZE`)
+- No separate `ownership.ts`: the owner check is `loadOwn()` in `bookings/service.ts` (404 unknown, 403 another customer), used by every `:id` route
 
 **5.7**
 - `BookAgainLink` is rendered directly by `BookingCard` and `BookingDetail` for finished bookings. A `pastAction`
@@ -810,3 +811,11 @@ Deviations from this spec, with reasons.
 - Dark mode: green slot text on the dark card was about 3.4:1. Slots keep the green border and use `text-foreground`
   in dark mode (now about 17:1)
 - Bottom bar: "View summary" wrapped under the price at 360 px; now "Summary" on one line
+
+**Review fixes** (`fix(bookings): phase 5 review fixes`, review report `docs/reviews/phase-05-review.md`)
+- Reschedule locks the customer row before the booking row (same order as create), so a parallel create and
+  reschedule cannot both pass the overlap check (new parallel test)
+- Booking cards and the detail page treat a booking as upcoming only when it is active **and** has not started
+  (`isUpcoming`): started bookings still `pending`/`confirmed` show Book again, and the detail page hides Add to calendar
+- Rescheduling to the same time with the same (or any) barber is a no-op: status kept, no event
+- Date strip paging respects `prefers-reduced-motion`; its chevron buttons are 44 px

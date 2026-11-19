@@ -48,6 +48,21 @@ describe('BookingCard', () => {
     expect(within(badge).getByText('', { selector: 'svg' })).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('a started booking that is still confirmed counts as past: Book again, no changes', () => {
+    renderWithClient(
+      <BookingCard
+        booking={makeBookingDetail({
+          status: 'confirmed',
+          startsAt: '2020-01-07T05:00:00.000Z',
+          canCancel: false,
+          canReschedule: false,
+        })}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'Book again at Fade Studio' })).toBeInTheDocument();
+    expect(screen.queryByText('Changes close 2 hours before the start.')).not.toBeInTheDocument();
+  });
+
   it('past bookings show Book again instead of changes', () => {
     renderWithClient(
       <BookingCard

@@ -7,6 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/booking-format';
+import { isUpcoming } from '@/lib/booking-status';
 import { formatDuration, formatPrice } from '@/lib/format';
 import { useBooking } from '@/lib/queries/bookings';
 import { AddToCalendarButton, DirectionsLink } from './booking-actions';
@@ -51,7 +52,7 @@ export function BookingDetail({ id }: Props) {
   }
 
   const b = query.data;
-  const active = b.status === 'pending' || b.status === 'confirmed';
+  const upcoming = isUpcoming(b);
   const duration = b.services.reduce((sum, s) => sum + s.durationMin, 0);
 
   return (
@@ -148,9 +149,9 @@ export function BookingDetail({ id }: Props) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        {active && <AddToCalendarButton booking={b} />}
+        {upcoming && <AddToCalendarButton booking={b} />}
         <DirectionsLink shop={b.shop} />
-        {active ? <BookingChangeActions booking={b} /> : <BookAgainLink booking={b} />}
+        {upcoming ? <BookingChangeActions booking={b} /> : <BookAgainLink booking={b} />}
       </div>
     </div>
   );

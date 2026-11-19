@@ -30,7 +30,8 @@ export function DateStrip({ days, selected, onSelect }: Props) {
   const page = (direction: 1 | -1) => {
     const el = scroller.current;
     if (!el) return;
-    el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: 'smooth' });
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    el.scrollBy({ left: direction * el.clientWidth * 0.9, behavior: reduce ? 'auto' : 'smooth' });
   };
 
   return (
@@ -39,7 +40,7 @@ export function DateStrip({ days, selected, onSelect }: Props) {
         type="button"
         variant="outline"
         size="icon"
-        className="hidden shrink-0 sm:inline-flex"
+        className="hidden size-11 shrink-0 sm:inline-flex"
         aria-label="Earlier dates"
         onClick={() => page(-1)}
       >
@@ -87,7 +88,7 @@ export function DateStrip({ days, selected, onSelect }: Props) {
         type="button"
         variant="outline"
         size="icon"
-        className="hidden shrink-0 sm:inline-flex"
+        className="hidden size-11 shrink-0 sm:inline-flex"
         aria-label="Later dates"
         onClick={() => page(1)}
       >

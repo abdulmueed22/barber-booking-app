@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingStatusLabel, bookingStatusTone } from './booking-status';
+import { bookingStatusLabel, bookingStatusTone, isUpcoming } from './booking-status';
 
 describe('bookingStatusLabel', () => {
   it('bookingStatusLabel returns No-show for no_show', () => {
@@ -21,5 +21,21 @@ describe('bookingStatusTone', () => {
     expect(bookingStatusTone('completed')).toContain('bg-success');
     expect(bookingStatusTone('cancelled')).toContain('bg-cancelled');
     expect(bookingStatusTone('no_show')).toContain('bg-destructive');
+  });
+});
+
+describe('isUpcoming', () => {
+  const now = Date.parse('2030-01-07T05:00:00.000Z');
+  it('is true only for active bookings that have not started', () => {
+    expect(isUpcoming({ status: 'confirmed', startsAt: '2030-01-07T05:00:00.000Z' }, now)).toBe(
+      true,
+    );
+    expect(isUpcoming({ status: 'pending', startsAt: '2030-01-08T05:00:00.000Z' }, now)).toBe(true);
+    expect(isUpcoming({ status: 'confirmed', startsAt: '2030-01-07T04:59:00.000Z' }, now)).toBe(
+      false,
+    );
+    expect(isUpcoming({ status: 'cancelled', startsAt: '2030-01-08T05:00:00.000Z' }, now)).toBe(
+      false,
+    );
   });
 });
