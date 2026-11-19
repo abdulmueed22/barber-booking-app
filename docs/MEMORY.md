@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 4 — Public browsing Reviewed (PASS WITH NOTES, `docs/reviews/phase-04-review.md`). Next: Phase 5 — Slots and booking
-- **Next task:** human reviews and approves the Phase 5 spec (Draft; re-check its §6 Q9 against the Phase 4 review). Human: try favourites and "near me" in a real browser (spec 4 §8 *Not checked*). Human decides the geocoder (Nominatim answers 403 to Node from this machine; option: Photon). Human pushes `main` so CI runs migrations + drift check (also settles 0.3, 0.6)
-- **Next pipeline step:** `/build-phase 5` (spec Approved 2026-11-19)
+- **Current phase:** Phase 5 — Slots and booking **Implemented** (2026-11-19). Phase 6 spec Draft (written in a parallel session)
+- **Next task:** `/review-phase 5`. Human: time a real booking (< 60 s) and import a downloaded `.ics` into a calendar (spec 5 §8 *Live check*); approve the Phase 6 spec after the Phase 5 review. Still open from earlier: geocoder decision (Nominatim 403 from this machine), push `main` so CI runs (0.3, 0.6)
+- **Next pipeline step:** `/review-phase 5`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -39,7 +39,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
-| 5 Slots and booking | Approved | ⬜ | ⬜ | `docs/specs/phase-05-booking.md` |
+| 5 Slots and booking | Approved | ✅ | ⬜ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Draft | ⬜ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,8 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-19: Phase 5 booking rules recorded in ARCHITECTURE §8: slots route public + `no-store` + 120/min per IP; customer row lock, 10 upcoming max (`BOOKING_LIMIT`), no overlapping active bookings (`BOOKING_OVERLAP`), any-staff savepoint fallback on `23P01`, `SLOT_UNAVAILABLE` vs `SLOT_TAKEN`, `BookingEvents` hook after commit, reschedule back to `pending` at manual-confirm shops. ARCHITECTURE.md updated? yes (§8)
+- 2026-11-19: Slot lookup perf (NFR-06) is measured as server time on the remote dev DB (two round trips subtracted, median asserted, `PERF=1`); the wall-clock check moves to the deployed stack (12.x). ARCHITECTURE.md updated? no (spec 5 §8)
 - 2026-11-19: Phase 5 spec approved with §6 answers as proposed: custom date strip (no react-day-picker); reschedule at a manual-confirm shop returns the booking to `pending`; max 10 upcoming bookings per customer and 20 booking changes/min per user; no overlapping active bookings per customer across shops (`BOOKING_OVERLAP`); Claude runs the live checks in Chrome. ARCHITECTURE.md updated? no (done in /build-phase 5, §8)
 - 2026-11-18: Public pages use Cache Components (`'use cache'` fetchers with `cacheLife('minutes')`, data inside `<Suspense>` after `params`/`searchParams`/`connection()`), so `next build` never calls the API; request-time `notFound()` keeps HTTP 200 + `noindex`. ARCHITECTURE.md updated? yes (§12)
 - 2026-11-18: Public read routes `GET /shops*`: visibility = approved shop + active owner, same body for every visitor, `Cache-Control: public, max-age=60`, no per-IP rate limit (server components share one IP). ARCHITECTURE.md updated? yes (§5)
@@ -212,6 +214,12 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 5 live (remote Neon, ~300 ms per round trip): `POST /bookings` took 7.0 s and the shop fetch 5.2 s in the browser; about 17 s of waiting in a full booking. Fine for the 60 s target, but check on the deployed stack (12.x) and trim round trips if still slow
+- Phase 5 human checks open: time a real booking under 60 s; import a downloaded `.ics` into Google Calendar
+- Phase 5 live check left extra bookings in the dev DB (a cancelled one for `customer@demo.com` and two "conflict" bookings for another seeded customer at Fade Studio, Rizwan Ali, 21 and 23 Nov 16:00). `npm run db:seed` restores demo data
+- This machine: the browser clock and the dev server clock disagree by several hours; the API's clock decides past/upcoming and the 2 h rule, the date strip's "today" uses the browser's
+- Booking card shop-name links are 24 px tall (the 44 px View button covers the same target); revisit in 11.3
+- Web tests: in vitest 4, `mockClear`/`mockReset` before a rejecting mock makes a handled rejection fail the test (see `booking-success.test.tsx`); set implementations per test instead
 - Phase 4 review (Medium): `/shops` and `/shops/[slug]` `error.tsx` call `reset()`, which in Next 16.4 re-renders without refetching; use `retry()` so "Try again" reloads server data
 - Phase 4 review (Medium): soft 404 (HTTP 200 + `noindex`) for unknown or pending shop slugs; pick up in 11.2 (proxy slug check or status-aware route)
 - Phase 4 review (Medium): mobile Lighthouse 73 on the shop page and 71 on results (NFR-08); pick up in 11.3 (e.g. cover image or preload in the prerendered shell)
@@ -267,6 +275,14 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-19 — Session 16
+- Step: `/build-phase 5` → built 5.1–5.7, one commit each (base `428f3cb`): `8d2281c`, `13fc579`, `e861aa3`, `4b92407`, `936f9ba`, `d76f69e`, `a556c91`, plus `6e95b22` (live-check fixes). Spec 5 → Implemented
+- API: pure slot engine (46 unit tests), public `GET /shops/:id/slots` (2 round trips), `POST /bookings` (customer lock, limits, savepoint per free staff, 23P01 → 409), my bookings, cancel, reschedule, reschedule slots; table-driven 401/403 tests on every `/bookings*` route. Concurrency test passes in normal `npm test` (3/3 local runs)
+- Web: `/book/[shopSlug]` four-step flow with URL state, `/book/success/[id]` with hand-built `.ics` and directions, `/account/bookings` (+ `[id]`), cancel and reschedule dialogs, Book again
+- Checks: lint + typecheck green at HEAD; last full suite green before 5.6 (api 447, web 254, shared 69), 5.6–5.7 tests green in targeted runs (api +29, web +14). The final full run is the phase-reviewer's. No new env vars, deps or migrations
+- Live check in Chrome: booking, `.ics` content, reschedule, cancel, 409 refresh, overlap alert, next available, 360/768/1024/1280 px, dark mode; fixed overflow and dark-mode slot contrast. Deviations in spec 5 §8
+- Next: `/review-phase 5`
 
 ### 2026-11-19 — Phase 6 spec (parallel to the Phase 5 build)
 - Step: `/spec-phase 6` → `docs/specs/phase-06-barber-bookings.md`, Status **Draft**. Gate waived for the spec only (human: "build will not start until phase 5 is done with review")
