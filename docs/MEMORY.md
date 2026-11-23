@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 5 — Slots and booking **Implemented** (2026-11-19). Phase 6 spec Draft (written in a parallel session)
-- **Next task:** `/review-phase 5`. Human: time a real booking (< 60 s) and import a downloaded `.ics` into a calendar (spec 5 §8 *Live check*); approve the Phase 6 spec after the Phase 5 review. Still open from earlier: geocoder decision (Nominatim 403 from this machine), push `main` so CI runs (0.3, 0.6)
-- **Next pipeline step:** `/review-phase 5`
+- **Current phase:** Phase 5 — Slots and booking **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-05-review.md`). Next: Phase 6 — Barber bookings (spec Draft)
+- **Next task:** human reviews and approves the Phase 6 spec (Draft; re-check its §6 Q10 against the Phase 5 review). Human: time a real booking (< 60 s) and import a downloaded `.ics` (spec 5 §8). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6)
+- **Next pipeline step:** human approves the Phase 6 spec, then `/build-phase 6`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -39,7 +39,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 2 Auth and RBAC | Approved | ✅ | ✅ | `docs/specs/phase-02-auth.md` |
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
-| 5 Slots and booking | Approved | ✅ | ⬜ | `docs/specs/phase-05-booking.md` |
+| 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Draft | ⬜ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
@@ -96,7 +96,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 4.7 Favourites (P2)
 
 ### Phase 5 — Slots and booking
-- 🟡 5.1 Slot engine + unit tests
+- ✅ 5.1 Slot engine + unit tests
 - ✅ 5.2 GET slots endpoint
 - ✅ 5.3 POST /bookings + concurrency test
 - ✅ 5.4 Booking flow page
@@ -275,6 +275,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Session 17
+- Step: `/review-phase 5` → `phase-reviewer` on `428f3cb..bd12e95`: **PASS WITH NOTES** (2 Medium, 4 Low, no Critical/High). Report `docs/reviews/phase-05-review.md`
+- Checks (reviewer, full suite): lint, typecheck, tests green (api 476 + 2 opt-in perf skipped, web 265, shared 69)
+- Fixed anyway in `31020b5`: reschedule customer lock (parallel test), started active bookings count as past in the UI (`isUpcoming`), same-time reschedule no-op, date strip reduced motion + 44 px chevrons, ownership note in spec §8
+- Re-review on `bd12e95..31020b5`: PASS WITH NOTES, all fixed except the 5.1 tracker tick (fixed here). Spec 5 → Reviewed. No findings left open
+- Next: human approves the Phase 6 spec, then `/build-phase 6`
 
 ### 2026-11-19 — Session 16
 - Step: `/build-phase 5` → built 5.1–5.7, one commit each (base `428f3cb`): `8d2281c`, `13fc579`, `e861aa3`, `4b92407`, `936f9ba`, `d76f69e`, `a556c91`, plus `6e95b22` (live-check fixes). Spec 5 → Implemented

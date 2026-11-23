@@ -67,3 +67,32 @@
 - The race handling has layers: a customer row lock, an engine re-check on the same `tx`, and a per-staff savepoint that catches only `23P01` on `no_staff_overlap`. The global `23P01` → `SLOT_TAKEN` mapping stays as a safety net. A real parallel test covers both the single-staff and the any-staff race.
 - `roles.db.test.ts` is table-driven over every `/bookings*` route (401, 403 for barber and admin, 403 for another customer). Following the Phase 3 lesson this way means a new route cannot quietly skip the role and ownership cases.
 - `toSummary`/`toDetail` strip `customerId` and `autoConfirm` explicitly, and a test asserts that the customer id never appears in the body.
+
+## Fixes applied
+
+Commit `31020b5` (`fix(bookings): phase 5 review fixes`). No Critical or High findings; both Medium and four Low
+findings were fixed anyway.
+
+## Re-review
+
+`phase-reviewer` on `bd12e95..31020b5`, 2026-11-23.
+
+**Verdict: PASS WITH NOTES**
+
+| Check | Result |
+|---|---|
+| npm run lint | pass |
+| npm run typecheck | pass (api, web, shared) |
+| `vitest run src/modules/bookings` (apps/api) | 50 passed, 0 skipped (DB tests on, incl. the two new tests) |
+| `vitest run src/components/booking src/lib` (apps/web) | 120 passed |
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | [Medium] Reschedule does not lock the customer | Fixed: `lockCustomer` then `lockBooking` (same order as create); parallel create + reschedule test passes |
+| 2 | [Medium] Past active bookings show "Changes close…" | Fixed: `isUpcoming()` used by card and detail; Add to calendar only when upcoming; tests added |
+| 3 | [Low] ownership.ts deviation not recorded | Fixed: noted in spec §8 |
+| 4 | [Low] Same-time reschedule resets to pending | Fixed: early no-op after ownership and window checks; DB test |
+| 5 | [Low] Date strip motion and 44 px chevrons | Fixed |
+| 6 | [Low] MEMORY tracker shows 5.1 in progress | Not fixed at `f3245c8`; fixed in the docs commit that closes the phase |
+
+No new problems were introduced by the fix diff.
