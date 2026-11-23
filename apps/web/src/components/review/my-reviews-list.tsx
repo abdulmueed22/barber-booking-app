@@ -40,9 +40,12 @@ export function MyReviewsList() {
   const page = pageFrom(params.get('page'));
   const reviews = useMyReviews(page);
   const [editing, setEditing] = useState<MyReview | null>(null);
+  // The `?edit=` id the customer already closed: the URL keeps it until router.replace lands, and the
+  // dialog must not open again in between.
+  const [dismissed, setDismissed] = useState<string | null>(null);
   const editParam = params.get('edit');
   const fromLink =
-    editParam && editing === null
+    editParam && editParam !== dismissed && editing === null
       ? reviews.data?.data.find((r) => r.id === editParam && r.canEdit)
       : undefined;
   const current = editing ?? fromLink ?? null;
@@ -51,6 +54,7 @@ export function MyReviewsList() {
     if (open) return;
     setEditing(null);
     if (editParam) {
+      setDismissed(editParam);
       const next = new URLSearchParams(params);
       next.delete('edit');
       const query = next.toString();

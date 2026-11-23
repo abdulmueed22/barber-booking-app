@@ -80,6 +80,7 @@ export function reviewRouters({ events, now }: Options = {}): {
   reviews.post(
     '/:id/report',
     authenticate,
+    authorize('customer', 'barber', 'admin'),
     noStore,
     reportLimiter,
     validate({ params: reviewIdParamsSchema, body: reportReviewSchema }),

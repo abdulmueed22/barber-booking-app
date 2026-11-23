@@ -65,7 +65,14 @@ Files reviewed (main): `apps/api/src/modules/reviews/` (service.ts, barber-servi
 
 ## Fixes
 
-None needed: no Critical or High findings. The three Low findings are listed under *Known issues* in `docs/MEMORY.md`.
+No Critical or High findings. At the human's request the three Low findings were fixed afterwards, in
+`fix(reviews): phase 7 review notes`:
+
+| # | Finding | Resolution |
+|---|---|---|
+| 1 | [Low] Report route without explicit `authorize` | `authorize('customer', 'barber', 'admin')` added; existing tests show all three roles can report and a guest gets 401 |
+| 2 | [Low] Reply form open beside the optimistic reply | The form closes as soon as the reply is sent; the error path still rolls the card back with a toast. New test: `the form closes as soon as the reply is sent` |
+| 3 | [Low] `?edit=` dialog reopens on close | The closed `edit` id is remembered and skipped until the URL updates. New `my-reviews-list.test.tsx`; its reopen test fails on the old code and passes now |
 
 ## Disputed findings
 

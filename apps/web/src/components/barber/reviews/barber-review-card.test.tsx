@@ -43,6 +43,16 @@ describe('BarberReviewCard', () => {
     });
   });
 
+  it('the form closes as soon as the reply is sent', async () => {
+    post.mockReturnValue(new Promise(() => {}));
+    renderWithClient(<BarberReviewCard review={makeBarberReview()} timezone={TZ} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reply to Sana Malik' }));
+    await userEvent.type(screen.getByLabelText('Your public reply'), 'Thanks Sana!');
+    await userEvent.click(screen.getByRole('button', { name: 'Post reply' }));
+    expect(post).toHaveBeenCalled();
+    expect(screen.queryByLabelText('Your public reply')).not.toBeInTheDocument();
+  });
+
   it('a reply under 2 characters is refused before sending', async () => {
     renderWithClient(<BarberReviewCard review={makeBarberReview()} timezone={TZ} />);
     await userEvent.click(screen.getByRole('button', { name: 'Reply to Sana Malik' }));

@@ -39,15 +39,17 @@ export function BarberReviewCard({ review, timezone }: Props) {
 
   const submit = (text: string) => {
     if (!mode) return;
+    const sent = mode;
+    // The reply shows on the card at once (optimistic update), so the form closes now; an error puts the
+    // card back and says why.
+    setMode(null);
     reply.mutate(
-      { review, reply: text, mode },
+      { review, reply: text, mode: sent },
       {
         onSuccess: () => {
-          toast.success(mode === 'create' ? 'Reply posted' : 'Reply updated');
-          setMode(null);
+          toast.success(sent === 'create' ? 'Reply posted' : 'Reply updated');
         },
         onError: (error) => {
-          setMode(null);
           if (error instanceof ApiError && error.code === 'REPLY_EXISTS') {
             toast.info('This review already has a reply. Showing it now.');
             return;

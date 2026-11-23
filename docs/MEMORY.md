@@ -219,9 +219,6 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- Phase 7 review (Low): `POST /reviews/:id/report` runs only `authenticate`; add `authorize('customer', 'barber', 'admin')` so the allowed roles are explicit (`modules/reviews/routes.ts`)
-- Phase 7 review (Low): the barber reply form stays open beside the optimistic reply while the request is pending; close it right after `mutate` (`barber-review-card.tsx`)
-- Phase 7 review (Low): closing the edit dialog opened via `/account/reviews?edit=` can reopen it for a moment until the URL updates; remember the dismissed id (`my-reviews-list.tsx`)
 - Phase 7: the live Chrome check (spec 7 §7) was not run during the build: it needs `npm run db:seed` on the shared dev DB, and the C: drive was full. Do it in the review or by hand: customer@demo.com reviews the unreviewed completed booking and edits it; barber@demo.com replies on /barber/reviews; the reply and new rating show on the public shop page (after the ~1 min cache); a third user reports a review; dark mode and 360 px
 - Machine: the C: drive ran out of space on 2026-11-23 (14 MB free). npm and Vitest write temp files there; the build ran with `TEMP`, `TMP` and `npm_config_cache` pointed at a folder on F:
 - Phase 7: 9.4 must call `recalcShopRating` after hide and un-hide, and can reuse `listReportedReviews` from `modules/reviews/report-repository.ts`
@@ -290,6 +287,11 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Phase 7 review notes fixed
+- At the human's request, fixed the three Low findings: explicit `authorize` on the report route; reply form closes on send; `?edit=` dialog no longer reopens on close. New tests in `barber-review-card.test.tsx` and `my-reviews-list.test.tsx` (the reopen test fails on the old code)
+- Ran with `TEMP`/`TMP`/`npm_config_cache` on F: because C: is full
+- Next: `/build-phase 8`
 
 ### 2026-11-23 — Phase 7 review
 - Step: `/review-phase 7` → `phase-reviewer` on `94e6f96..5648fa6`: **PASS WITH NOTES**, no Critical/High/Medium. Report `docs/reviews/phase-07-review.md`
