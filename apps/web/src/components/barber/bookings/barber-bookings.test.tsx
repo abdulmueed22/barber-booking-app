@@ -101,12 +101,12 @@ describe('BarberBookings', () => {
     const box = screen.getByRole('searchbox', { name: 'Search customer' });
     fireEvent.change(box, { target: { value: 'a' } });
     expect(screen.getByText('Type at least 2 characters to search.')).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(400));
+    await act(() => vi.advanceTimersByTimeAsync(400));
     expect(router.replace).not.toHaveBeenCalled();
     fireEvent.change(box, { target: { value: 'al' } });
-    act(() => vi.advanceTimersByTime(200));
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(router.replace).not.toHaveBeenCalled();
-    act(() => vi.advanceTimersByTime(150));
+    await act(() => vi.advanceTimersByTimeAsync(150));
     expect(router.replace).toHaveBeenCalledWith('/barber/bookings?q=al', { scroll: false });
   });
 

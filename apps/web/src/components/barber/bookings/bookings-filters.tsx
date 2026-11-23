@@ -34,9 +34,13 @@ export function BookingsFilters({
   onClear: () => void;
 }) {
   const [search, setSearch] = useState(filters.q);
+  const [urlQ, setUrlQ] = useState(filters.q);
 
-  // Keep the box in step with the URL (Back, Clear filters).
-  useEffect(() => setSearch(filters.q), [filters.q]);
+  // Keep the box in step with the URL (Back, Clear filters): adjust state while rendering, not in an effect.
+  if (filters.q !== urlQ) {
+    setUrlQ(filters.q);
+    setSearch(filters.q);
+  }
 
   useEffect(() => {
     const value = search.trim();
