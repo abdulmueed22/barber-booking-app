@@ -11,6 +11,7 @@ import { isUpcoming } from '@/lib/booking-status';
 import { formatDuration, formatPrice } from '@/lib/format';
 import { useBooking } from '@/lib/queries/bookings';
 import { AddToCalendarButton, DirectionsLink } from './booking-actions';
+import { BookingReviewAction } from '@/components/review/booking-review-action';
 import { BookAgainLink } from './book-again-link';
 import { BookingChangeActions } from './booking-change-actions';
 import { BookingStatusBadge } from './booking-status-badge';
@@ -151,7 +152,14 @@ export function BookingDetail({ id }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {upcoming && <AddToCalendarButton booking={b} />}
         <DirectionsLink shop={b.shop} />
-        {upcoming ? <BookingChangeActions booking={b} /> : <BookAgainLink booking={b} />}
+        {upcoming ? (
+          <BookingChangeActions booking={b} />
+        ) : (
+          <>
+            <BookingReviewAction booking={b} />
+            <BookAgainLink booking={b} />
+          </>
+        )}
       </div>
     </div>
   );

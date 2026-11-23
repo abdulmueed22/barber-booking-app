@@ -97,9 +97,10 @@ function planFor(shopIndex: number): PlanItem[] {
     { dayOffset: 9, status: 'pending', customer: 'any' },
   ];
   // The main demo customer (index 0): 2 upcoming bookings and 3 past completed ones, one unreviewed.
+  // The review at shop 0 is 2 days old (still editable), the one at shop 1 is 20 days old (locked, spec 7.2).
   if (shopIndex <= 2) {
     plan[0] = {
-      dayOffset: -2,
+      dayOffset: shopIndex === 1 ? -20 : -2,
       status: 'completed',
       customer: 0,
       review: shopIndex === 2 ? 'no' : 'yes',
@@ -146,6 +147,11 @@ type Busy = { start: number; end: number };
  * Builds deterministic demo bookings: inside opening hours (shop time zone), on 15-minute
  * boundaries, never on closed days or during time off, and never overlapping for the same staff.
  */
+/** A seed review is written 5 hours after the visit ends, never in the future. */
+export function seedReviewCreatedAt(b: Pick<SeedBooking, 'endsAt'>, now: Date): Date {
+  return new Date(Math.min(b.endsAt.getTime() + 5 * 60 * 60_000, now.getTime()));
+}
+
 export function buildSeedBookings(input: BuildSeedBookingsInput): SeedBooking[] {
   const rng = mulberry32(input.seed);
   const result: SeedBooking[] = [];

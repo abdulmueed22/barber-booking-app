@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Shield,
+  Star,
   UserRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -33,6 +34,7 @@ type MenuLink = { href: string; label: string; icon: LucideIcon };
 const ROLE_LINKS: Record<UserRole, MenuLink[]> = {
   customer: [
     { href: '/account/bookings', label: 'My bookings', icon: CalendarDays },
+    { href: '/account/reviews', label: 'My reviews', icon: Star },
     { href: '/account/favourites', label: 'Favourites', icon: Heart },
     { href: '/account/profile', label: 'Profile', icon: UserRound },
   ],

@@ -7,6 +7,7 @@ import { formatDateTime } from '@/lib/booking-format';
 import { isUpcoming } from '@/lib/booking-status';
 import { cloudinaryImageUrl } from '@/lib/cloudinary';
 import { formatPrice } from '@/lib/format';
+import { BookingReviewAction } from '@/components/review/booking-review-action';
 import { BookAgainLink } from './book-again-link';
 import { BookingChangeActions } from './booking-change-actions';
 import { BookingStatusBadge } from './booking-status-badge';
@@ -75,7 +76,10 @@ export function BookingCard({ booking }: Props) {
         {upcoming ? (
           <BookingChangeActions booking={booking} />
         ) : (
-          <BookAgainLink booking={booking} />
+          <>
+            <BookingReviewAction booking={booking} />
+            <BookAgainLink booking={booking} />
+          </>
         )}
       </div>
     </article>

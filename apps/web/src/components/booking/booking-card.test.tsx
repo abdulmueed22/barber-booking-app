@@ -75,4 +75,39 @@ describe('BookingCard', () => {
     );
     expect(screen.queryByText('Changes close 2 hours before the start.')).not.toBeInTheDocument();
   });
+
+  const past = { status: 'completed' as const, canCancel: false, canReschedule: false };
+
+  it('write a review only when canReview', () => {
+    const { rerender } = renderWithClient(
+      <BookingCard booking={makeBookingDetail({ ...past, canReview: true })} />,
+    );
+    expect(screen.getByRole('button', { name: 'Write a review' })).toBeInTheDocument();
+    rerender(<BookingCard booking={makeBookingDetail({ ...past, canReview: false })} />);
+    expect(screen.queryByRole('button', { name: 'Write a review' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Your review')).not.toBeInTheDocument();
+  });
+
+  it('your review with edit when editable', () => {
+    const { rerender } = renderWithClient(
+      <BookingCard
+        booking={makeBookingDetail({ ...past, review: { id: 'r1', rating: 5, canEdit: true } })}
+      />,
+    );
+    expect(screen.getByText('Your review')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Rated 5 out of 5' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Edit your review of Fade Studio' })).toHaveAttribute(
+      'href',
+      '/account/reviews?edit=r1',
+    );
+    rerender(
+      <BookingCard
+        booking={makeBookingDetail({ ...past, review: { id: 'r1', rating: 5, canEdit: false } })}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'See your review' })).toHaveAttribute(
+      'href',
+      '/account/reviews',
+    );
+  });
 });

@@ -71,6 +71,10 @@ describe('UserMenu', () => {
       'href',
       '/account/bookings',
     );
+    expect(screen.getByRole('menuitem', { name: 'My reviews' })).toHaveAttribute(
+      'href',
+      '/account/reviews',
+    );
     expect(screen.getByText('Customer')).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Admin panel' })).not.toBeInTheDocument();
   });

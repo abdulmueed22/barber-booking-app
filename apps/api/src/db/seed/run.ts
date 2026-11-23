@@ -26,7 +26,7 @@ import {
   timeOff,
   users,
 } from '../schema';
-import { buildSeedBookings, shiftDate } from './bookings';
+import { buildSeedBookings, seedReviewCreatedAt, shiftDate } from './bookings';
 import { ADMIN, BARBERS, CATEGORIES, CUSTOMERS, SHOPS, TIME_OFF, type SeedUser } from './data';
 import { COVER_IMAGES, GALLERY_IMAGES, STAFF_IMAGES } from './images';
 import {
@@ -304,7 +304,7 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
         shopId: row.shopId,
         rating: b.review.rating,
         comment: b.review.comment,
-        createdAt: new Date(Math.min(b.endsAt.getTime() + 5 * HOUR, now.getTime())),
+        createdAt: seedReviewCreatedAt(b, now),
         barberReply: null as string | null,
         barberRepliedAt: null as Date | null,
         isHidden: false,

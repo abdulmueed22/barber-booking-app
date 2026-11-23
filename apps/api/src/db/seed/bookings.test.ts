@@ -1,6 +1,12 @@
 import { formatInTimeZone } from 'date-fns-tz';
 import { describe, expect, it } from 'vitest';
-import { buildSeedBookings, mulberry32, shiftDate, type SeedBooking } from './bookings';
+import {
+  buildSeedBookings,
+  mulberry32,
+  seedReviewCreatedAt,
+  shiftDate,
+  type SeedBooking,
+} from './bookings';
 import { CUSTOMERS } from './data';
 import { DEFAULT_SEED, SEED_TIMEZONE, bookingShopInputs } from './inputs';
 
@@ -99,6 +105,20 @@ describe('buildSeedBookings', () => {
     const completed = mine.filter((b) => b.status === 'completed');
     expect(completed.length).toBeGreaterThanOrEqual(3);
     expect(completed.some((b) => b.review === null)).toBe(true);
+  });
+
+  it('main demo customer has one editable and one locked review', () => {
+    const ageDays = bookings
+      .filter((b) => b.customerIndex === 0 && b.review)
+      .map((b) => (NOW.getTime() - seedReviewCreatedAt(b, NOW).getTime()) / 86_400_000);
+    expect(ageDays.some((d) => d < 7)).toBe(true);
+    expect(ageDays.some((d) => d > 7)).toBe(true);
+  });
+
+  it('Fade Studio has at least four reviews, so two stay without a reply', () => {
+    expect(
+      bookings.filter((b) => b.shopKey === 'fade-studio' && b.review).length,
+    ).toBeGreaterThanOrEqual(4);
   });
 
   it('only reviews completed bookings of real customers, and walk-ins have no customer', () => {

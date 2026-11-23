@@ -169,3 +169,31 @@ export function makeBarberCalendar(
     ...overrides,
   };
 }
+
+/** A review as `GET /reviews/me` returns it (Phase 7). */
+export function makeMyReview(
+  overrides: Partial<import('@barber/shared').MyReview> = {},
+): import('@barber/shared').MyReview {
+  return {
+    id: 'review-1',
+    bookingId: 'booking-1',
+    rating: 4,
+    comment: 'Clean fade, friendly staff',
+    createdAt: '2030-01-07T10:00:00.000Z',
+    updatedAt: '2030-01-07T10:00:00.000Z',
+    editableUntil: '2030-01-14T10:00:00.000Z',
+    canEdit: true,
+    isHidden: false,
+    barberReply: null,
+    barberRepliedAt: null,
+    shop: {
+      id: 'shop1',
+      slug: 'fade-studio',
+      name: 'Fade Studio',
+      logoUrl: null,
+      timezone: 'Asia/Karachi',
+    },
+    visit: { startsAt: '2030-01-07T05:00:00.000Z', staffName: 'Ali', services: ['Haircut'] },
+    ...overrides,
+  };
+}
