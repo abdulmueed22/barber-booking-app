@@ -53,6 +53,11 @@ const barberRoutes = (): Route[] => [
         .send({ serviceIds: [randomUUID()], startsAt: '2030-01-07T08:00:00Z' }),
   },
   {
+    name: 'GET /barber/dashboard',
+    takesId: false,
+    send: () => request(app()).get('/api/v1/barber/dashboard'),
+  },
+  {
     name: 'GET /barber/bookings/:id',
     takesId: true,
     send: (id) => request(app()).get(`/api/v1/barber/bookings/${id}`),

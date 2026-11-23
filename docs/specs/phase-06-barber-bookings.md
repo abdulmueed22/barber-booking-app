@@ -727,3 +727,14 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 - A reversed custom range (`from` after `to`) is swapped in the browser instead of sending a request the API would
   refuse with 400
 - The **Bookings** sidebar link shipped with this task instead of 6.2, so no commit links to a missing page
+
+**6.5**
+- The dashboard queries live in `barber-bookings/repository.ts` (not a separate `dashboard-repository.ts`), because they
+  reuse its private row select; the service, controller and routes are the planned `dashboard-*.ts` files
+- 4 parallel queries after the shop lookup (today, next customer, counts, rating) instead of "at most 3": the rating
+  is read from `shops` separately because `getOwnShop` does not select it
+- No `app/barber/(dashboard)/loading.tsx`: a loading file at that segment would also show the dashboard skeleton while
+  navigating to every other barber page. The dashboard shows its own skeleton while its query loads
+- The dashboard page is a new `dashboard/dashboard-home.tsx` (with `stat-card.tsx`); the next customer card and the
+  schedule live in the same file, and the schedule reuses `AgendaItem` from the calendar
+- New `relativeStart` helper ("Now", "In 25 min", "Today, 3:00 PM", "Tomorrow, 10:30 AM") with tests

@@ -18,6 +18,7 @@ import { authRoutes } from './modules/auth/routes';
 import type { BookingEvents } from './modules/bookings/events';
 import { bookingRoutes } from './modules/bookings/routes';
 import { availabilityRoutes } from './modules/availability/routes';
+import { barberDashboardRoutes } from './modules/barber-bookings/dashboard-routes';
 import { barberBookingRoutes } from './modules/barber-bookings/routes';
 import { slotRoutes } from './modules/availability/slots-routes';
 import { createSlotsService } from './modules/availability/slots-service';
@@ -115,6 +116,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/services', servicesRoutes());
   barber.use('/staff', staffRoutes({ imageStore }));
   barber.use('/bookings', barberBookingRoutes({ events: deps.bookingEvents, now: deps.now }));
+  barber.use('/dashboard', barberDashboardRoutes({ now: deps.now }));
   v1.use('/barber', barber);
   v1.use('/uploads', uploadRoutes({ imageStore }));
   v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));

@@ -46,3 +46,24 @@ export function blockLabel(b: BarberBooking, tz: string, statusLabel: string): s
   const range = `${formatInTimeZone(b.startsAt, tz, 'h:mm a')} to ${formatInTimeZone(b.endsAt, tz, 'h:mm a')}`;
   return `${range}, ${customerLabel(b)}, ${serviceNames(b)}, ${statusLabel}`;
 }
+
+/** "Now", "In 25 min", "Today, 3:00 PM", "Tomorrow, 10:30 AM" or "Thu 21 Nov, 10:30 AM" (next customer card). */
+export function relativeStart(
+  b: Pick<BarberBooking, 'startsAt' | 'endsAt'>,
+  now: Date,
+  tz: string,
+): string {
+  const start = Date.parse(b.startsAt);
+  const end = Date.parse(b.endsAt);
+  const t = now.getTime();
+  if (start <= t && t < end) return 'Now';
+  const minutes = Math.round((start - t) / 60_000);
+  if (minutes >= 0 && minutes < 60) return `In ${Math.max(minutes, 1)} min`;
+  const day = formatInTimeZone(b.startsAt, tz, 'yyyy-MM-dd');
+  const today = formatInTimeZone(now, tz, 'yyyy-MM-dd');
+  const tomorrow = formatInTimeZone(new Date(t + 24 * 60 * 60_000), tz, 'yyyy-MM-dd');
+  const time = formatInTimeZone(b.startsAt, tz, 'h:mm a');
+  if (day === today) return `Today, ${time}`;
+  if (day === tomorrow) return `Tomorrow, ${time}`;
+  return dayAndTime(b.startsAt, tz);
+}

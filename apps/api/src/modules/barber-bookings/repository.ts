@@ -4,9 +4,24 @@ import type {
   BookingServiceLine,
   BookingStatus,
 } from '@barber/shared';
-import { and, asc, count, desc, eq, gt, gte, ilike, inArray, lt, or, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
-import { bookings, staff, timeOff, users } from '../../db/schema';
+import { bookings, shops, staff, timeOff, users } from '../../db/schema';
 import type { Range } from '../availability/time-off';
 import { serviceLines, toServiceLines } from '../bookings/repository';
 
@@ -233,4 +248,73 @@ export async function setStatus(db: DbOrTx, c: StatusChange): Promise<boolean> {
     .where(and(eq(bookings.id, c.id), eq(bookings.shopId, c.shopId), eq(bookings.status, c.from)))
     .returning({ id: bookings.id });
   return rows.length > 0;
+}
+
+/** Dashboard (spec 6.5). */
+
+/** Bookings starting in `range`, every status except cancelled, ascending. */
+export async function dayBookings(db: DbOrTx, shopId: string, range: Range): Promise<BarberRow[]> {
+  const rows = await selectRows(db)
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        gte(bookings.startsAt, range.start),
+        lt(bookings.startsAt, range.end),
+        ne(bookings.status, 'cancelled'),
+      ),
+    )
+    .orderBy(asc(bookings.startsAt), asc(staff.name), asc(bookings.id));
+  return rows.map(toRow);
+}
+
+/** The first active booking that has not ended yet: in progress, later today or on a later day. */
+export async function nextActiveBooking(
+  db: DbOrTx,
+  shopId: string,
+  now: Date,
+): Promise<BarberRow | undefined> {
+  const [row] = await selectRows(db)
+    .where(
+      and(
+        eq(bookings.shopId, shopId),
+        inArray(bookings.status, ['pending', 'confirmed']),
+        gt(bookings.endsAt, now),
+      ),
+    )
+    .orderBy(asc(bookings.startsAt), asc(bookings.id))
+    .limit(1);
+  return row ? toRow(row) : undefined;
+}
+
+/** Pending requests still ahead, and this week's bookings (every status but cancelled), in one query. */
+export async function dashboardCounts(
+  db: DbOrTx,
+  shopId: string,
+  now: Date,
+  week: Range,
+): Promise<{ pendingRequests: number; thisWeek: number }> {
+  const [row] = await db
+    .select({
+      pendingRequests:
+        sql<number>`count(*) filter (where ${bookings.status} = 'pending' and ${bookings.startsAt} >= ${now})`.mapWith(
+          Number,
+        ),
+      thisWeek:
+        sql<number>`count(*) filter (where ${bookings.status} <> 'cancelled' and ${bookings.startsAt} >= ${week.start} and ${bookings.startsAt} < ${week.end})`.mapWith(
+          Number,
+        ),
+    })
+    .from(bookings)
+    .where(eq(bookings.shopId, shopId));
+  return { pendingRequests: row?.pendingRequests ?? 0, thisWeek: row?.thisWeek ?? 0 };
+}
+
+/** Rating columns of the shop (written by reviews in Phase 7). */
+export async function shopRating(db: DbOrTx, shopId: string) {
+  const [row] = await db
+    .select({ average: shops.avgRating, count: shops.reviewCount })
+    .from(shops)
+    .where(eq(shops.id, shopId))
+    .limit(1);
+  return { average: Number(row?.average ?? 0), count: row?.count ?? 0 };
 }

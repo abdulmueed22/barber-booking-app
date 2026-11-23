@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { DashboardHomeView } from '@/components/barber/dashboard-views';
+import { DashboardHome } from '@/components/barber/dashboard/dashboard-home';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
 export default function Page() {
-  return <DashboardHomeView />;
+  return <DashboardHome />;
 }

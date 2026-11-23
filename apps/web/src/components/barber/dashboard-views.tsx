@@ -56,21 +56,7 @@ function SaveButton({ busy, label = 'Save' }: { busy: boolean; label?: string })
   );
 }
 
-/** /barber: placeholder until the dashboard stats of task 6.5. */
-export function DashboardHomeView() {
-  const shop = useShop();
-  return (
-    <>
-      <BarberPageHeader title={`Welcome, ${shop.name}`} description="Your shop at a glance." />
-      <Section title="Coming soon">
-        <p className="text-muted-foreground">
-          Today&apos;s bookings and earnings appear here once bookings open (task 6.5). Meanwhile,
-          keep your profile, services and hours up to date from the menu.
-        </p>
-      </Section>
-    </>
-  );
-}
+/** `/barber` itself is `DashboardHome` in `dashboard/dashboard-home.tsx` (task 6.5). */
 
 export function ShopProfileView() {
   const shop = useShop();

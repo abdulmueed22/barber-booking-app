@@ -109,7 +109,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 6.2 /barber/calendar
 - ✅ 6.3 /barber/bookings
 - ✅ 6.4 Walk-in booking (P2)
-- ⬜ 6.5 /barber dashboard
+- ✅ 6.5 /barber dashboard
 
 ### Phase 7 — Reviews
 - ⬜ 7.1 Create review + rating aggregate
