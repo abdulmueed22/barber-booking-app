@@ -42,7 +42,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ⬜ | `docs/specs/phase-07-reviews.md` |
-| 8 Notifications | ⬜ | ⬜ | ⬜ | — |
+| 8 Notifications | Approved | ⬜ | ⬜ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
@@ -73,7 +73,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 2.3 Login/register pages, auth hook, navbar
 - ✅ 2.4 Next.js route protection, /403, auto refresh
 - ✅ 2.5 Forgot/reset password (P2)
-- ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1)
+- ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1); specced in `phase-08-notifications.md`
 
 ### Phase 3 — Barber onboarding and shop (→ M1)
 - ✅ 3.1 Cloudinary signed uploads + ImageUploader
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-23: Phase 8 spec approved with §6 answers as proposed: no email to a barber for their own confirm/cancel (customer still gets receipts of own actions), console email in production only warns at startup, notification settings left out (later with `/account/profile`), migration marks existing users verified, reminders for confirmed bookings only, reminders claim-then-send (at-most-once). ARCHITECTURE.md updated? no (in the build, §6/§10/§13)
 - 2026-11-23: Phase 7 review rules recorded in ARCHITECTURE §8: own completed booking once, 7-day edit window that keeps the reply, `recalcShopRating` under `lockShop` in the same transaction (Phase 9 hide must call it), one guarded barber reply at `/barber/reviews/:id/reply` (SRS path moved under the barber router), one report per user with `report_count + 1`, no auto-hide, moderation queue `report_count > 0 AND NOT is_hidden`. ARCHITECTURE.md updated? yes (§8)
 - 2026-11-23: Phase 7 spec approved with §6 answers as proposed: comment optional, no time limit after the visit, an edit keeps the barber reply, reply editable but not deletable, 7.4 ticked now with its queue page checked in 9.4. ARCHITECTURE.md updated? yes (§8, in the build)
 - 2026-11-19: Phase 5 booking rules recorded in ARCHITECTURE §8: slots route public + `no-store` + 120/min per IP; customer row lock, 10 upcoming max (`BOOKING_LIMIT`), no overlapping active bookings (`BOOKING_OVERLAP`), any-staff savepoint fallback on `23P01`, `SLOT_UNAVAILABLE` vs `SLOT_TAKEN`, `BookingEvents` hook after commit, reschedule back to `pending` at manual-confirm shops. ARCHITECTURE.md updated? yes (§8)
@@ -286,6 +287,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Phase 8 spec (written early)
+- Step: `/spec-phase 8` at the human's request while Phase 7 is Implemented but not Reviewed. Spec `docs/specs/phase-08-notifications.md`, Status Draft. Build still waits for the Phase 7 review
+- Scope: 8.1 email service (console/resend via fetch/smtp via nodemailer) · 8.2 booking + shop emails through a background notifier (shop emails wired by 9.2) · 8.3 notifications API + bell · 8.4 `POST /jobs/reminders` (claim-then-send, `node-cron` locally, `cron.yml`) · 2.6 email verification picked up from Phase 2
+- Open questions for the human: spec 8 §6 Q1, Q3, Q4, Q5, Q7
+- Approved the same day: "spec approved", §6 answers as proposed (Decisions log)
+- Next: `/review-phase 7`, then `/build-phase 8`
 
 ### 2026-11-23 — Phase 7 build
 - Step: `/build-phase 7` from base `94e6f96`. Spec approved after the §6 Q12 re-check (Phase 6 review fixes changed no reused contract)
