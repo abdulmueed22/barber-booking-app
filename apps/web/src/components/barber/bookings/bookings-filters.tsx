@@ -65,7 +65,7 @@ export function BookingsFilters({
           <Input
             id="bookings-search"
             type="search"
-            className="h-11 px-9"
+            className="h-11 px-9 [&::-webkit-search-cancel-button]:appearance-none"
             placeholder="Name, phone or email"
             value={search}
             onChange={(event) => setSearch(event.target.value)}

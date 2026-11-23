@@ -63,6 +63,11 @@ export function BookingBlock({
           {timeRange(booking, timezone)}
         </span>
         {compact && <span className="truncate font-normal">· {customerLabel(booking)}</span>}
+        {compact && showStaff && (
+          <span className="ml-auto shrink-0 rounded bg-background/90 px-1 text-[0.65rem] font-semibold text-foreground">
+            {initials(booking.staff.name)}
+          </span>
+        )}
       </span>
       {!compact && (
         <>
@@ -73,7 +78,7 @@ export function BookingBlock({
           <span className="truncate opacity-90">{serviceNames(booking)}</span>
         </>
       )}
-      {showStaff && (
+      {showStaff && !compact && (
         <span className="absolute right-1 bottom-1 rounded bg-background/90 px-1 text-[0.65rem] font-semibold text-foreground">
           {initials(booking.staff.name)}
         </span>
