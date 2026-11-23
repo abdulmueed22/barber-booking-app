@@ -718,3 +718,12 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 - Pending actions are tracked in a tiny query-cache entry (`pendingActionKey`), so a block, card or sheet anywhere shows
   the spinner for a booking in flight
 - `BOOKING_STATUS_ICONS` is now exported from the Phase 5 `booking-status-badge.tsx`, so blocks and badges share icons
+
+**6.3**
+- The "empty shop" state cannot tell a shop with no bookings at all from one with none upcoming without a second
+  query. The default view (Upcoming, no filters) says "No upcoming bookings", suggests past bookings and links to the
+  public shop page when approved. Any other empty view says "No bookings match these filters" with **Clear filters**
+- Table (≥ 768 px) and cards (< 768 px) are chosen with `useIsMobile(768)`, so only one of them is in the DOM
+- A reversed custom range (`from` after `to`) is swapped in the browser instead of sending a request the API would
+  refuse with 400
+- The **Bookings** sidebar link shipped with this task instead of 6.2, so no commit links to a missing page

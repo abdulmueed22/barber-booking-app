@@ -28,7 +28,7 @@ describe('BarberSidebar', () => {
     window.innerWidth = desktopWidth;
   });
 
-  it('lists Calendar right after Dashboard', () => {
+  it('lists Calendar and Bookings right after Dashboard', () => {
     nav.pathname = '/barber/calendar';
     renderWithClient(
       <SidebarProvider>
@@ -36,7 +36,7 @@ describe('BarberSidebar', () => {
       </SidebarProvider>,
     );
     const links = screen.getAllByRole('link').map((l) => l.textContent);
-    expect(links.slice(1, 3)).toEqual(['Dashboard', 'Calendar']);
+    expect(links.slice(1, 4)).toEqual(['Dashboard', 'Calendar', 'Bookings']);
     expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
   });
 

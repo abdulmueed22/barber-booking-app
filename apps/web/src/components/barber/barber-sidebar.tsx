@@ -3,6 +3,7 @@
 import { SHOP_STATUS_LABELS, type MyShop } from '@barber/shared';
 import {
   CalendarDays,
+  ClipboardList,
   Clock,
   LayoutDashboard,
   Loader2,
@@ -38,6 +39,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 export const BARBER_NAV: readonly NavItem[] = [
   { href: '/barber', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/barber/calendar', label: 'Calendar', icon: CalendarDays },
+  { href: '/barber/bookings', label: 'Bookings', icon: ClipboardList },
   { href: '/barber/shop', label: 'Shop profile', icon: Store },
   { href: '/barber/services', label: 'Services', icon: Scissors },
   { href: '/barber/staff', label: 'Staff', icon: Users },
