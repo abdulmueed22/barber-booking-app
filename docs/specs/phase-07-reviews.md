@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 07 — Reviews (BUILDPLAN Phase 7, P1) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M3 is reached at the end of Phase 9) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-23 |
@@ -662,5 +662,20 @@ paragraph to ARCHITECTURE §8 (edit window, one reply, report rules, `recalcShop
   or a notification payload by accident
 - **7.1, test cleanup.** `deleteTestUsers` now deletes reviews first, because reviews restrict deletes of
   bookings, shops and users
+- **7.2, "Edit review" on a booking links to My reviews.** `BookingReviewState` has no comment, so the dialog
+  cannot be prefilled from the booking card. The card's "Edit review" goes to `/account/reviews?edit=<id>`, which
+  opens the edit dialog for that review. Creating a review still happens in place on the card
+- **7.2, rating words** (`RATING_WORDS`) live in `packages/shared/src/reviews/constants.ts` next to the other review
+  constants
+- **7.3, report menu on hidden reviews.** The barber's "More actions" menu is not shown on a hidden review, because
+  the report route answers 404 for hidden reviews
+- **7.3, reply tests also cover the client length check** (a 1-character reply is refused before sending) and the
+  page's empty and error states
+- **7.4, extra tests:** a malformed id answers 400; a forbidden own-review report leaves `report_count` at 0
+- **Commits.** Each task is one commit as planned. Where a file holds work of two tasks (fixtures, the review query
+  hooks, the barber card, the role table), the earlier task's commit contains only its own part
+- **Not done in this build: the live Chrome check in §7.** It needs `npm run db:seed` (resets every table of the
+  shared dev database) and running both dev servers, and the C: drive of this machine ran out of space during the
+  build. It is left for the human or the review step; the component tests cover the UI states and keyboard use
 - **Tooling.** `graphify-out/` (output of the human's graphify tool, untracked) was added to `.prettierignore`, so
   `npm run lint` checks only project files

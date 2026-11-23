@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 6 — Barber booking management **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-06-review.md`). M2 reached. Next: Phase 7 — Reviews
-- **Next task:** human re-checks the Phase 7 spec's §6 Q12 against the Phase 6 review, then approves it. Human: optionally run `npm run db:seed` to get the new calendar demo data (two barbers and a walk-in today at Fade Studio); this resets every table. Phase 7 spec is Draft (`docs/specs/phase-07-reviews.md`): open questions answered 2026-11-23 (all as proposed); after the Phase 6 review, re-check §6 Q12 contracts, then human approves; `/build-phase 7` waits for Phase 6 Reviewed. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** approve the Phase 7 spec (Draft), then `/build-phase 7`
+- **Current phase:** Phase 7 — Reviews **Implemented** (build done 2026-11-23, commits `ac94bda`..`c9aead5`). Phase 6 Reviewed, M2 reached
+- **Next task:** `/review-phase 7` (separate reviewer agent). Human: free space on the C: drive (it hit 0 GB during the build); optionally run `npm run db:seed` for the Phase 7 demo reviews (resets every table) and do the live Chrome check in spec 7 §7. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/review-phase 7`
 - **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -41,7 +41,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
-| 7 Reviews | Approved | 🟡 | ⬜ | `docs/specs/phase-07-reviews.md` |
+| 7 Reviews | Approved | ✅ | ⬜ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,8 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-23: Phase 7 review rules recorded in ARCHITECTURE §8: own completed booking once, 7-day edit window that keeps the reply, `recalcShopRating` under `lockShop` in the same transaction (Phase 9 hide must call it), one guarded barber reply at `/barber/reviews/:id/reply` (SRS path moved under the barber router), one report per user with `report_count + 1`, no auto-hide, moderation queue `report_count > 0 AND NOT is_hidden`. ARCHITECTURE.md updated? yes (§8)
+- 2026-11-23: Phase 7 spec approved with §6 answers as proposed: comment optional, no time limit after the visit, an edit keeps the barber reply, reply editable but not deletable, 7.4 ticked now with its queue page checked in 9.4. ARCHITECTURE.md updated? yes (§8, in the build)
 - 2026-11-19: Phase 5 booking rules recorded in ARCHITECTURE §8: slots route public + `no-store` + 120/min per IP; customer row lock, 10 upcoming max (`BOOKING_LIMIT`), no overlapping active bookings (`BOOKING_OVERLAP`), any-staff savepoint fallback on `23P01`, `SLOT_UNAVAILABLE` vs `SLOT_TAKEN`, `BookingEvents` hook after commit, reschedule back to `pending` at manual-confirm shops. ARCHITECTURE.md updated? yes (§8)
 - 2026-11-19: Slot lookup perf (NFR-06) is measured as server time on the remote dev DB (two round trips subtracted, median asserted, `PERF=1`); the wall-clock check moves to the deployed stack (12.x). ARCHITECTURE.md updated? no (spec 5 §8)
 - 2026-11-23: Barber action rules (status then time; no 2 h cutoff; required cancel reason; guarded update; `BOOKING_NOT_STARTED`), walk-in rules (approved shops, 5-min starts, 30 min back, inside hours, no min notice) and `BookingEvents.confirmed`. ARCHITECTURE.md updated? yes (§8)
@@ -216,6 +218,9 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 7: the live Chrome check (spec 7 §7) was not run during the build: it needs `npm run db:seed` on the shared dev DB, and the C: drive was full. Do it in the review or by hand: customer@demo.com reviews the unreviewed completed booking and edits it; barber@demo.com replies on /barber/reviews; the reply and new rating show on the public shop page (after the ~1 min cache); a third user reports a review; dark mode and 360 px
+- Machine: the C: drive ran out of space on 2026-11-23 (14 MB free). npm and Vitest write temp files there; the build ran with `TEMP`, `TMP` and `npm_config_cache` pointed at a folder on F:
+- Phase 7: 9.4 must call `recalcShopRating` after hide and un-hide, and can reuse `listReportedReviews` from `modules/reviews/report-repository.ts`
 - Phase 6 review (Low): `calendar` and `createWalkIn` load the shop twice (`getOwnShop` + `loadOwnShopForSlots`), one query over spec 6 rule 4; have `loadOwnShopForSlots` look up by owner and return status and id
 - Phase 6 live check left a cancelled walk-in ("Live Check", Fade Studio, 23 Nov 5:00 PM) in the dev DB; the dev DB was not re-seeded, so the new seed demo (two barbers + walk-in today) appears only after `npm run db:seed`
 - Phase 6: customer search uses `ILIKE` on joined user columns (fine on seed data); add a trigram index in 11.x if `GET /barber/bookings?q=` misses the 300 ms target at NFR-05 scale
@@ -281,6 +286,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Phase 7 build
+- Step: `/build-phase 7` from base `94e6f96`. Spec approved after the §6 Q12 re-check (Phase 6 review fixes changed no reused contract)
+- Tasks: 7.1 ✅ `ac94bda` (create + rating aggregate, also the 7.2 API) · 7.2 ✅ `726f5c1` (review dialog, My reviews, seed) · 7.3 ✅ `5d9f178` (barber list, reply, page) · 7.4 ✅ `c9aead5` (report route and dialogs)
+- Tests: lint and typecheck clean; API 57 files / 676 tests pass on the real DB (one photos test timed out on Neon, passed on re-run 16/16); web 69 files / 367; shared 10 / 87. New: 7 API test files (create, rating, my reviews, roles over all 8 routes, barber, report, rules), shared schema tests, 10 web test files
+- Deviations in spec 7 §8: malformed ids 400 (as other logged-in routes); "Edit review" on a booking links to My reviews; live Chrome check not run (C: drive full)
+- Next: `/review-phase 7`
 
 ### 2026-11-23 — Phase 6 review
 - Step: `/review-phase 6` → `phase-reviewer` on `3927bc2..5c83189`: CHANGES REQUIRED (1 High: missing route-level 400 tests; 2 Low). Report `docs/reviews/phase-06-review.md`

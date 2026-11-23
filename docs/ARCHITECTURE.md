@@ -273,6 +273,21 @@ opening hours and outside time off (409 `SLOT_UNAVAILABLE`); min notice does not
 like customer bookings (all busy → 409 `SLOT_TAKEN`). No customer limits and no events. The row blocks the slot for
 online customers through the same exclusion constraint and busy ranges.
 
+**Review rules** (Phase 7, `modules/reviews/`). A customer reviews an own `completed` booking once (403
+`REVIEW_NOT_ALLOWED` for any other status, 409 `REVIEW_EXISTS` from a pre-check or `one_review_per_booking`): 1–5 stars
+and an optional comment of up to 1000 characters. `shop_id` and `customer_id` come from the booking. The author may edit
+until `created_at + 7 days` (409 `REVIEW_EDIT_CLOSED`; a hidden review is never editable, 409 `REVIEW_HIDDEN`), and an
+edit keeps the barber's reply. Every write that can change the rating takes `lockShop` and calls
+`recalcShopRating(tx, shopId)` in the same transaction, which sets `shops.avg_rating` (2 decimals) and `review_count`
+from non-hidden reviews; Phase 9's hide and un-hide must call it too. The shop's barber posts one public reply per
+review at `/barber/reviews/:id/reply` (the SRS path moved under the barber router): a guarded
+`UPDATE … WHERE barber_reply IS NULL AND NOT is_hidden` (409 `REPLY_EXISTS`), editable later with `PATCH` (409
+`NO_REPLY`), never deleted. Any logged-in user reports a visible review once (`review_reports` primary key → 409
+`ALREADY_REPORTED`, `report_count + 1` in the same transaction); one's own review is 403, a hidden review or a non-public
+shop's review is 404 (except for that shop's barber). Reports never hide a review automatically; the moderation queue
+lists `report_count > 0 AND NOT is_hidden`, most reported first. `ReviewEvents.created` and `replied` fire after commit
+with `{ id, shopId, rating }` only.
+
 Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/slot-engine.ts` and unit-test them heavily (DST-free zone, but still test day edges, closed days, time off, multi-service durations).
 
 ---
