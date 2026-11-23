@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 07 — Reviews (BUILDPLAN Phase 7, P1) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M3 is reached at the end of Phase 9) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-23 |

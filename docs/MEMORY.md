@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 7 — Reviews **Implemented** (build done 2026-11-23, commits `ac94bda`..`c9aead5`). Phase 6 Reviewed, M2 reached
-- **Next task:** `/review-phase 7` (separate reviewer agent). Human: free space on the C: drive (it hit 0 GB during the build); optionally run `npm run db:seed` for the Phase 7 demo reviews (resets every table) and do the live Chrome check in spec 7 §7. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/review-phase 7`
+- **Current phase:** Phase 7 — Reviews **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-07-review.md`). Next: Phase 8 — Notifications (spec already Approved)
+- **Next task:** `/build-phase 8`. Human: free space on the C: drive (it hit 0 GB on 2026-11-23); do the Phase 7 live Chrome check after `npm run db:seed` (resets every table). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/build-phase 8`
 - **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -41,7 +41,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
-| 7 Reviews | Approved | ✅ | ⬜ | `docs/specs/phase-07-reviews.md` |
+| 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ⬜ | ⬜ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
@@ -219,6 +219,9 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 7 review (Low): `POST /reviews/:id/report` runs only `authenticate`; add `authorize('customer', 'barber', 'admin')` so the allowed roles are explicit (`modules/reviews/routes.ts`)
+- Phase 7 review (Low): the barber reply form stays open beside the optimistic reply while the request is pending; close it right after `mutate` (`barber-review-card.tsx`)
+- Phase 7 review (Low): closing the edit dialog opened via `/account/reviews?edit=` can reopen it for a moment until the URL updates; remember the dismissed id (`my-reviews-list.tsx`)
 - Phase 7: the live Chrome check (spec 7 §7) was not run during the build: it needs `npm run db:seed` on the shared dev DB, and the C: drive was full. Do it in the review or by hand: customer@demo.com reviews the unreviewed completed booking and edits it; barber@demo.com replies on /barber/reviews; the reply and new rating show on the public shop page (after the ~1 min cache); a third user reports a review; dark mode and 360 px
 - Machine: the C: drive ran out of space on 2026-11-23 (14 MB free). npm and Vitest write temp files there; the build ran with `TEMP`, `TMP` and `npm_config_cache` pointed at a folder on F:
 - Phase 7: 9.4 must call `recalcShopRating` after hide and un-hide, and can reuse `listReportedReviews` from `modules/reviews/report-repository.ts`
@@ -287,6 +290,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Phase 7 review
+- Step: `/review-phase 7` → `phase-reviewer` on `94e6f96..5648fa6`: **PASS WITH NOTES**, no Critical/High/Medium. Report `docs/reviews/phase-07-review.md`
+- Notes (Low, under Known issues): explicit `authorize` on the report route; reply form open beside the optimistic reply; `?edit=` dialog flicker on close
+- Open: live Chrome check (spec 7 §7), human will do it later
+- Spec 7 → Reviewed. Next: `/build-phase 8` (spec already Approved)
 
 ### 2026-11-23 — Phase 8 spec (written early)
 - Step: `/spec-phase 8` at the human's request while Phase 7 is Implemented but not Reviewed. Spec `docs/specs/phase-08-notifications.md`, Status Draft. Build still waits for the Phase 7 review
