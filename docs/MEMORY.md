@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 5 — Slots and booking **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-05-review.md`). Next: Phase 6 — Barber bookings (spec Draft)
-- **Next task:** human reviews and approves the Phase 6 spec (Draft; re-check its §6 Q10 against the Phase 5 review). Human: time a real booking (< 60 s) and import a downloaded `.ics` (spec 5 §8). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6)
-- **Next pipeline step:** human approves the Phase 6 spec, then `/build-phase 6`
+- **Current phase:** Phase 6 — Barber booking management **Implemented** (built 2026-11-23, spec `docs/specs/phase-06-barber-bookings.md`). Next: `/review-phase 6`
+- **Next task:** `/review-phase 6` (separate reviewer agent). Human: optionally run `npm run db:seed` to get the new calendar demo data (two barbers and a walk-in today at Fade Studio); this resets every table. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/review-phase 6`
 - **Last milestone reached:** M1 (2026-11-18, live run)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -22,7 +22,7 @@
 ### Milestones
 
 - ✅ **M1** App runs: register, log in, barber creates shop (end of Phase 3) — verified live 2026-11-18; Nominatim search still open
-- ⬜ **M2** Core product: search + booking + barber booking management (end of Phase 6)
+- ⬜ **M2** Core product: search + booking + barber booking management (end of Phase 6) — built and checked live 2026-11-23; marked ✅ when the Phase 6 review passes
 - ⬜ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9)
 - ⬜ **M4** RAG chatbot live (end of Phase 10)
 - ⬜ **M5** Deployed on free hosting, README done (end of Phase 12)
@@ -40,7 +40,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
-| 6 Barber bookings (M2) | Approved | ⬜ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
+| 6 Barber bookings (M2) | Approved | ✅ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | ⬜ | ⬜ | ⬜ | — |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
@@ -216,6 +216,9 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 6 live check left a cancelled walk-in ("Live Check", Fade Studio, 23 Nov 5:00 PM) in the dev DB; the dev DB was not re-seeded, so the new seed demo (two barbers + walk-in today) appears only after `npm run db:seed`
+- Phase 6: customer search uses `ILIKE` on joined user columns (fine on seed data); add a trigram index in 11.x if `GET /barber/bookings?q=` misses the 300 ms target at NFR-05 scale
+- Phase 6: the 360 px layouts of the calendar, bookings list and dashboard were checked by component tests and at 640 px live, not at 360 px in a real browser
 - Phase 5 live (remote Neon, ~300 ms per round trip): `POST /bookings` took 7.0 s and the shop fetch 5.2 s in the browser; about 17 s of waiting in a full booking. Fine for the 60 s target, but check on the deployed stack (12.x) and trim round trips if still slow
 - Phase 5 human checks open: time a real booking under 60 s; import a downloaded `.ics` into Google Calendar
 - Phase 5 live check left extra bookings in the dev DB (a cancelled one for `customer@demo.com` and two "conflict" bookings for another seeded customer at Fade Studio, Rizwan Ali, 21 and 23 Nov 16:00). `npm run db:seed` restores demo data
@@ -278,7 +281,14 @@ Newest first. Keep each entry to 3–6 lines.
 - Next: finish 3.5 services CRUD UI
 -->
 
-### 2026-11-23 — Session 17
+### 2026-11-23 — Phase 6 build
+- Step: `/build-phase 6` → 6.1–6.5 built (base `3927bc2`): `4124507` 6.1, `a66644e` 6.4, `377e0de` 6.2, `3e828b3` + `5c12033` 6.3, `7ab3fa3` 6.5, `829421d` seed + ARCHITECTURE §8, `7565536` live-check fixes; spec 6 → Implemented
+- API: `modules/barber-bookings` (list with filters + customer search, day/week calendar, confirm/complete/no-show/cancel with guarded updates, walk-ins, dashboard), `BOOKING_NOT_STARTED`, `BookingEvents.confirmed`. Web: `/barber/calendar`, `/barber/bookings`, real `/barber` dashboard, walk-in dialog, optimistic actions
+- Final run green: lint, typecheck, tests api 574 (+2 opt-in skipped), web 334, shared 75. Fixed a latent hours-subquery bug (unqualified shop id) and a Monday-only Phase 4 test
+- Live check in Chrome as `barber@demo.com` (walk-in from a calendar cell blocks the public slot, optimistic cancel, search, dashboard numbers, dark mode); dev DB not re-seeded
+- Next: `/review-phase 6`
+
+###  — Session 17
 - Step: `/review-phase 5` → `phase-reviewer` on `428f3cb..bd12e95`: **PASS WITH NOTES** (2 Medium, 4 Low, no Critical/High). Report `docs/reviews/phase-05-review.md`
 - Checks (reviewer, full suite): lint, typecheck, tests green (api 476 + 2 opt-in perf skipped, web 265, shared 69)
 - Fixed anyway in `31020b5`: reschedule customer lock (parallel test), started active bookings count as past in the UI (`isUpcoming`), same-time reschedule no-op, date strip reduced motion + 44 px chevrons, ownership note in spec §8

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 06 — Barber booking management (BUILDPLAN Phase 6, P1) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | **M2** core product: search + booking + barber booking management |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-19 |
@@ -738,3 +738,35 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 - The dashboard page is a new `dashboard/dashboard-home.tsx` (with `stat-card.tsx`); the next customer card and the
   schedule live in the same file, and the schedule reuses `AgendaItem` from the calendar
 - New `relativeStart` helper ("Now", "In 25 min", "Today, 3:00 PM", "Tomorrow, 10:30 AM") with tests
+
+**Seed**
+- Fade Studio already had a no-show and a walk-in. Today's bookings are now pinned to two staff, one of them a walk-in
+  (new optional `staffIndex` on seed plan items), replacing the day-9 pending item so the shop stays within the seed
+  test's 10–14 bookings. New seed test: two barbers booked today, one walk-in
+
+**Live check (2026-11-23, local dev, remote Neon, Chrome, `barber@demo.com`)**
+- The dev database was **not** re-seeded: `db:seed` resets every table and could wipe data the human entered. The
+  check used the existing demo data (three staff and five bookings this week) plus one walk-in created through the UI
+- Week view at 1440 px: day columns, brass "now" line, staff initials on blocks, the grid scrolls inside its card. Day
+  view: one column per barber with initials avatars
+- Clicking an empty 5 PM cell in Usman's column opened the walk-in dialog with that barber, today and 05:00 PM filled
+  in, and the summary "30 min · PKR 900 · ends 5:30 PM". Saving put the block in his column. The public slots API then
+  skipped 5:00 PM for him and resumed at 5:30 PM
+- Opening the walk-in showed the sheet with "Cancel booking" only (the API's `actions`). Cancelling with a reason:
+  the badge turned Cancelled with "Saving…" before the response (optimistic), the block left the grid (cancelled
+  hidden), and the server reply added "Cancelled by you on 23 Nov 2026, 4:05 PM" with the reason
+- `/barber/bookings?preset=all`: table with contact details and status chips; searching "Live" found the cancelled
+  walk-in and wrote `q=Live` to the URL
+- `/barber`: 1 booking today, 0 pending (Fade Studio auto-confirms), 5 this week (the same 5 active bookings the
+  calendar shows), rating 4.5 from 4 reviews; next customer "In 9 min" with a phone link and Cancel
+- 640 px (the browser's starting width): agenda cards instead of the grid. Dark mode checked on the week view
+- Not checked live: 360 px (the window cannot get that narrow here; component tests cover the < 768 px layouts),
+  confirm/complete/no-show on real customer bookings (left untouched; covered by API and component tests), the
+  customer-side view of a barber cancel reason (Phase 5 detail page already renders `cancelReason`)
+- The live check left one cancelled walk-in ("Live Check", Fade Studio, Usman Tariq, 23 Nov 5:00 PM) in the dev DB
+- Fixes from the check (`fix(web): phase 6 live check fixes`): on 15-minute blocks the staff initials chip covered the
+  name, so it now sits inline; Chrome's native clear button doubled the search box's own clear button
+
+**Final run (whole repo, at `829421d` plus the live-check fix)**: `npm run lint` and `npm run typecheck` pass;
+`npm test` api 574 passed (+2 opt-in perf tests skipped), web 334, shared 75. After the live-check fix the barber web
+tests (69) and lint/typecheck were run again and pass
