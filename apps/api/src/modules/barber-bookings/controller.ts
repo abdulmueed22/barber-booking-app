@@ -3,6 +3,7 @@ import type {
   BarberBookingsQuery,
   BarberCalendarQuery,
   BarberCancelBody,
+  CreateWalkInBody,
 } from '@barber/shared';
 import type { Request, RequestHandler } from 'express';
 import type { BarberBookingService } from './service';
@@ -25,5 +26,8 @@ export function createBarberBookingController(service: BarberBookingService) {
       const body = name === 'cancel' ? (req.body as BarberCancelBody) : undefined;
       res.json(await service.changeStatus(req.user!.id, idOf(req), name, body));
     };
-  return { list, calendar, get, action };
+  const createWalkIn: RequestHandler = async (req, res) => {
+    res.status(201).json(await service.createWalkIn(req.user!.id, req.body as CreateWalkInBody));
+  };
+  return { list, calendar, get, action, createWalkIn };
 }

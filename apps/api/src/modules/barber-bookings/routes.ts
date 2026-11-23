@@ -4,6 +4,7 @@ import {
   barberCalendarQuerySchema,
   barberCancelSchema,
   bookingIdParamsSchema,
+  createWalkInSchema,
 } from '@barber/shared';
 import { Router } from 'express';
 import { db } from '../../db/client';
@@ -34,6 +35,12 @@ export function barberBookingRoutes({ events, now }: Options = {}): Router {
 
   router.get('/', validate({ query: barberBookingsQuerySchema }), controller.list);
   router.get('/calendar', validate({ query: barberCalendarQuerySchema }), controller.calendar);
+  router.post(
+    '/walk-in',
+    actionLimiter,
+    validate({ body: createWalkInSchema }),
+    controller.createWalkIn,
+  );
   router.get('/:id', params, controller.get);
   router.post('/:id/confirm', actionLimiter, params, controller.action('confirm'));
   router.post('/:id/complete', actionLimiter, params, controller.action('complete'));

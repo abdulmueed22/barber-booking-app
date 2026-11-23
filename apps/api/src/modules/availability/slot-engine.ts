@@ -148,3 +148,48 @@ const TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
 export function canTransition(from: BookingStatus, to: BookingStatus): boolean {
   return TRANSITIONS[from].includes(to);
 }
+
+export type WalkInInput = {
+  start: Date;
+  end: Date;
+  /** Shop-local date of `start`. */
+  date: string;
+  timezone: string;
+  hours: readonly ShopHoursDay[];
+  /** Candidate staff in pick order (active, offering every service). */
+  staffIds: readonly string[];
+  timeOff: readonly (Range & { staffId: string | null })[];
+  busy: readonly (Range & { staffId: string })[];
+};
+
+export type WalkInCheck =
+  { ok: true; staffIds: string[] } | { ok: false; reason: 'outside_hours' | 'time_off' | 'busy' };
+
+/**
+ * Walk-in rules (spec 6.4 rule 4). Unlike slots, any start works (the 5-minute rule is checked by the caller):
+ * the range must fit inside opening hours and miss shop-wide time off. Returns the staff with no time off
+ * and no active booking overlapping, in input order.
+ */
+export function checkWalkIn(input: WalkInInput): WalkInCheck {
+  const range = { start: input.start, end: input.end };
+  const window = openingWindow(input.date, input.timezone, input.hours);
+  if (
+    !window ||
+    range.start.getTime() < window.start.getTime() ||
+    range.end.getTime() > window.end.getTime()
+  ) {
+    return { ok: false, reason: 'outside_hours' };
+  }
+  if (input.timeOff.some((t) => t.staffId === null && rangesOverlap(t, range))) {
+    return { ok: false, reason: 'time_off' };
+  }
+  const available = input.staffIds.filter(
+    (id) => !input.timeOff.some((t) => t.staffId === id && rangesOverlap(t, range)),
+  );
+  if (available.length === 0) return { ok: false, reason: 'time_off' };
+  const free = available.filter(
+    (id) => !input.busy.some((b) => b.staffId === id && rangesOverlap(b, range)),
+  );
+  if (free.length === 0) return { ok: false, reason: 'busy' };
+  return { ok: true, staffIds: free };
+}

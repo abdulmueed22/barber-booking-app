@@ -71,7 +71,8 @@ export async function hasCustomerOverlap(
 }
 
 export type NewBooking = {
-  customerId: string;
+  /** Null for a walk-in (spec 6.4). */
+  customerId: string | null;
   shopId: string;
   staffId: string;
   startsAt: Date;
@@ -79,6 +80,8 @@ export type NewBooking = {
   status: BookingStatus;
   totalPrice: number;
   note: string | null;
+  isWalkIn?: boolean;
+  walkInName?: string | null;
   services: { serviceId: string; name: string; price: number; durationMin: number }[];
 };
 
@@ -95,6 +98,8 @@ export async function insertBooking(tx: DbOrTx, b: NewBooking): Promise<string> 
       status: b.status,
       totalPrice: b.totalPrice,
       note: b.note,
+      isWalkIn: b.isWalkIn ?? false,
+      walkInName: b.walkInName ?? null,
     })
     .returning({ id: bookings.id });
   await tx.insert(bookingServices).values(

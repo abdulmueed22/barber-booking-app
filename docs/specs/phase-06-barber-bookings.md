@@ -698,3 +698,13 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
   which needs the booked staff ids for inactive members)
 - Unrelated fix: the Phase 4 test `hours-table.test.tsx` "lists monday first" failed on Mondays (the row gains a
   "Today" label). It now pins a Wednesday with fake timers
+
+**6.4**
+- The 5-minute rule is checked on UTC minutes and seconds. Every IANA zone offset is a multiple of 5 minutes (including
+  +05:45), so this is the same as checking shop-local minutes
+- `resolveBookingInputs` runs before the time rules, so an unknown service answers 400 even when the time is also bad
+- `lib/queries/barber-bookings.ts` (every barber booking hook, including the optimistic action hook used by 6.2) shipped
+  with 6.4, because the dialog needs `useCreateWalkIn`. `useBarberBooking(id)` was not built: the sheet reads the booking
+  from the calendar, list or dashboard cache it was opened from, so optimistic patches show without a second query
+- New `walk-in-button.tsx` holds the "Add walk-in" button with its disabled-with-tooltip state for shops that are not
+  approved; `lib/walk-in.ts` holds the pure time helpers (next 5-minute mark, end time)

@@ -1,6 +1,8 @@
 import {
   addDaysIso,
   CALENDAR_MAX_BOOKINGS,
+  WALK_IN_BACKDATE_MIN,
+  WALK_IN_STEP_MIN,
   weekdayOf,
   type BarberBooking,
   type BarberBookingAction,
@@ -8,21 +10,26 @@ import {
   type BarberCalendar,
   type BarberCalendarQuery,
   type BarberCancelBody,
+  type CreateWalkInBody,
   type Paginated,
 } from '@barber/shared';
 import type { Db } from '../../db/client';
-import { notFound } from '../../lib/errors';
+import { AppError, notFound } from '../../lib/errors';
 import { logger } from '../../lib/logger';
-import { dayRange } from '../availability/slot-engine';
-import { loadOwnShopForSlots } from '../availability/slots-repository';
+import { isExclusionViolation } from '../../lib/pgErrors';
+import { checkWalkIn, dateWindowReason, dayRange, localDateOf } from '../availability/slot-engine';
+import { loadBusy, loadOwnShopForSlots, loadTimeOff } from '../availability/slots-repository';
+import { resolveBookingInputs } from '../availability/slots-service';
 import { emitSafely, noopBookingEvents, type BookingEvents } from '../bookings/events';
-import { findBooking } from '../bookings/repository';
-import { toDetail } from '../bookings/service';
+import { findBooking, insertBooking } from '../bookings/repository';
+import { slotTaken, toDetail } from '../bookings/service';
 import { getOwnShop, noShop, notOwner } from '../shops/ownership';
 import * as repo from './repository';
 import { ACTION_TARGET, assertBarberAction, barberActions, invalidBookingStatus } from './rules';
 
 const bookingNotFound = () => notFound('Booking not found');
+const MINUTE_MS = 60_000;
+const walkInUnavailable = (message: string) => new AppError(409, 'SLOT_UNAVAILABLE', message);
 
 /** API shape of a barber row; `actions` depend on the clock, so they are computed per request. */
 export function toBarberBooking(row: repo.BarberRow, now: Date): BarberBooking {
@@ -189,7 +196,95 @@ export function createBarberBookingService({
     return toBarberBooking(fresh, at);
   }
 
-  return { list, calendar, get, changeStatus };
+  /** `POST /barber/bookings/walk-in` (spec 6.4). Confirmed at once, no customer, no events. */
+  async function createWalkIn(userId: string, body: CreateWalkInBody): Promise<BarberBooking> {
+    const at = now();
+    const own = await getOwnShop(db, userId);
+    if (own.status !== 'approved') {
+      throw new AppError(409, 'INVALID_SHOP_STATUS', 'Walk-ins open once your shop is approved');
+    }
+    const shop = await loadOwnShopForSlots(db, own.id);
+    if (!shop) throw noShop();
+    const inputs = await resolveBookingInputs(db, shop.id, body.serviceIds, body.staffId);
+
+    const start = new Date(body.startsAt);
+    const end = new Date(start.getTime() + inputs.durationMin * MINUTE_MS);
+    const date = localDateOf(start, shop.timezone);
+    if (
+      start.getUTCSeconds() !== 0 ||
+      start.getUTCMilliseconds() !== 0 ||
+      start.getUTCMinutes() % WALK_IN_STEP_MIN !== 0
+    ) {
+      throw walkInUnavailable(`Pick a start time on a ${WALK_IN_STEP_MIN}-minute mark`);
+    }
+    if (start.getTime() < at.getTime() - WALK_IN_BACKDATE_MIN * MINUTE_MS) {
+      throw walkInUnavailable(`A walk-in can start at most ${WALK_IN_BACKDATE_MIN} minutes ago`);
+    }
+    if (dateWindowReason(date, shop.timezone, at, shop.maxDaysAhead) === 'too_far') {
+      throw walkInUnavailable(`Pick a date within ${shop.maxDaysAhead} days`);
+    }
+
+    const id = await db.transaction(async (tx) => {
+      const day = dayRange(date, shop.timezone);
+      const [timeOff, busy] = await Promise.all([
+        loadTimeOff(tx, shop.id, day),
+        loadBusy(tx, inputs.staffIds, day),
+      ]);
+      const check = checkWalkIn({
+        start,
+        end,
+        date,
+        timezone: shop.timezone,
+        hours: shop.hours,
+        staffIds: inputs.staffIds,
+        timeOff,
+        busy,
+      });
+      if (!check.ok) {
+        if (check.reason === 'busy') throw slotTaken();
+        throw walkInUnavailable(
+          check.reason === 'outside_hours'
+            ? 'The walk-in must fit inside opening hours'
+            : 'The shop or barber is off at that time',
+        );
+      }
+      // First free barber: try each in turn; a parallel booking that won the race shows up as 23P01.
+      for (const staffId of check.staffIds) {
+        try {
+          return await tx.transaction((sp) =>
+            insertBooking(sp, {
+              customerId: null,
+              shopId: shop.id,
+              staffId,
+              startsAt: start,
+              endsAt: end,
+              status: 'confirmed',
+              totalPrice: inputs.totalPrice,
+              note: body.note ? body.note : null,
+              isWalkIn: true,
+              walkInName: body.walkInName ? body.walkInName : null,
+              services: inputs.services.map((s) => ({
+                serviceId: s.id,
+                name: s.name,
+                price: s.price,
+                durationMin: s.durationMin,
+              })),
+            }),
+          );
+        } catch (error) {
+          if (!isExclusionViolation(error, 'no_staff_overlap')) throw error;
+        }
+      }
+      throw slotTaken();
+    });
+
+    logger.info({ bookingId: id, shopId: shop.id }, 'walk_in_created');
+    const row = await repo.findBarberBooking(db, id);
+    if (!row) throw bookingNotFound();
+    return toBarberBooking(row, at);
+  }
+
+  return { list, calendar, get, changeStatus, createWalkIn };
 }
 
 export type BarberBookingService = ReturnType<typeof createBarberBookingService>;

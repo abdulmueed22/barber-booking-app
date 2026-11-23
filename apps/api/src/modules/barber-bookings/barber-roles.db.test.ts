@@ -45,6 +45,14 @@ const barberRoutes = (): Route[] => [
     send: () => request(app()).get('/api/v1/barber/bookings/calendar?date=2030-01-07'),
   },
   {
+    name: 'POST /barber/bookings/walk-in',
+    takesId: false,
+    send: () =>
+      request(app())
+        .post('/api/v1/barber/bookings/walk-in')
+        .send({ serviceIds: [randomUUID()], startsAt: '2030-01-07T08:00:00Z' }),
+  },
+  {
     name: 'GET /barber/bookings/:id',
     takesId: true,
     send: (id) => request(app()).get(`/api/v1/barber/bookings/${id}`),

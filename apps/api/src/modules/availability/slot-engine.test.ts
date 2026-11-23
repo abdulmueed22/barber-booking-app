@@ -2,6 +2,7 @@ import { BOOKING_STATUSES, type BookingStatus, type ShopHoursDay } from '@barber
 import { fromZonedTime } from 'date-fns-tz';
 import { describe, expect, it } from 'vitest';
 import {
+  checkWalkIn,
   addDaysIso,
   canTransition,
   generateSlots,
@@ -242,4 +243,82 @@ describe('canTransition', () => {
       });
     }
   }
+});
+
+describe('checkWalkIn', () => {
+  const base = {
+    date: DATE,
+    timezone: TZ,
+    hours: openAllWeek(),
+    staffIds: ['a', 'b'],
+    timeOff: [],
+    busy: [],
+  };
+  const at = (from: string, to: string) => ({ start: pk(DATE, from), end: pk(DATE, to) });
+
+  it('accepts an off-grid 5-minute start inside hours', () => {
+    expect(checkWalkIn({ ...base, ...at('14:05', '14:35') })).toEqual({
+      ok: true,
+      staffIds: ['a', 'b'],
+    });
+  });
+
+  it('refuses a range past closing or before opening', () => {
+    expect(checkWalkIn({ ...base, ...at('19:45', '20:15') })).toEqual({
+      ok: false,
+      reason: 'outside_hours',
+    });
+    expect(checkWalkIn({ ...base, ...at('09:50', '10:20') })).toEqual({
+      ok: false,
+      reason: 'outside_hours',
+    });
+  });
+
+  it('refuses a closed weekday', () => {
+    const hours = openAllWeek().map((h) => ({
+      ...h,
+      isClosed: true,
+      opensAt: null,
+      closesAt: null,
+    }));
+    expect(checkWalkIn({ ...base, hours, ...at('12:00', '12:30') })).toMatchObject({
+      reason: 'outside_hours',
+    });
+  });
+
+  it('refuses shop-wide time off', () => {
+    const timeOff = [{ staffId: null, start: pk(DATE, '12:15'), end: pk(DATE, '13:00') }];
+    expect(checkWalkIn({ ...base, timeOff, ...at('12:00', '12:30') })).toEqual({
+      ok: false,
+      reason: 'time_off',
+    });
+  });
+
+  it('staff time off removes only that staff', () => {
+    const timeOff = [{ staffId: 'a', start: pk(DATE, '12:00'), end: pk(DATE, '18:00') }];
+    expect(checkWalkIn({ ...base, timeOff, ...at('12:00', '12:30') })).toEqual({
+      ok: true,
+      staffIds: ['b'],
+    });
+  });
+
+  it('busy staff is not free, and all busy gives busy', () => {
+    const busy = [{ staffId: 'a', start: pk(DATE, '12:00'), end: pk(DATE, '12:30') }];
+    expect(checkWalkIn({ ...base, busy, ...at('12:10', '12:40') })).toEqual({
+      ok: true,
+      staffIds: ['b'],
+    });
+    expect(checkWalkIn({ ...base, staffIds: ['a'], busy, ...at('12:10', '12:40') })).toEqual({
+      ok: false,
+      reason: 'busy',
+    });
+  });
+
+  it('a booking ending at the start does not block', () => {
+    const busy = [{ staffId: 'a', start: pk(DATE, '11:30'), end: pk(DATE, '12:00') }];
+    expect(checkWalkIn({ ...base, staffIds: ['a'], busy, ...at('12:00', '12:30') })).toEqual({
+      ok: true,
+      staffIds: ['a'],
+    });
+  });
 });
