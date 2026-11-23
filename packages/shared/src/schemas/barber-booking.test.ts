@@ -68,3 +68,28 @@ describe('createWalkInSchema', () => {
     expect(parsed).toMatchObject({ staffId: null, walkInName: 'Ahmed' });
   });
 });
+
+describe('createWalkInSchema rejections', () => {
+  const ok = { serviceIds: [ID], startsAt: '2030-01-07T10:05:00+05:00' };
+  it('rejects empty or duplicate services, unknown keys, bad times and long names', () => {
+    for (const body of [
+      { ...ok, serviceIds: [] },
+      { ...ok, serviceIds: [ID, ID] },
+      { ...ok, extra: 1 },
+      { ...ok, startsAt: 'tomorrow' },
+      { ...ok, staffId: 'nope' },
+      { ...ok, walkInName: 'x'.repeat(101) },
+      { ...ok, note: 'x'.repeat(501) },
+    ]) {
+      expect(createWalkInSchema.safeParse(body).success).toBe(false);
+    }
+  });
+});
+
+describe('barberCalendarQuerySchema rejections', () => {
+  it('rejects a bad date and an unknown view', () => {
+    for (const query of [{ date: '2030-13-01' }, { date: '2030-01-07', view: 'month' }, {}]) {
+      expect(barberCalendarQuerySchema.safeParse(query).success).toBe(false);
+    }
+  });
+});

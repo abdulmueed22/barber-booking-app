@@ -118,6 +118,12 @@ describe.skipIf(!runDbTests)('barber booking routes: roles and ownership (real d
           expect(codeOf(res)).toBe('NOT_OWNER');
         });
 
+        it('400 VALIDATION_ERROR for a malformed id', async () => {
+          const res = await route.send('not-a-uuid').set('Cookie', own.user.cookie);
+          expect(res.status).toBe(400);
+          expect(codeOf(res)).toBe('VALIDATION_ERROR');
+        });
+
         it('404 for an unknown id', async () => {
           const res = await route.send(randomUUID()).set('Cookie', own.user.cookie);
           expect(res.status).toBe(404);

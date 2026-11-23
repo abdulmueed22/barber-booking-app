@@ -214,6 +214,20 @@ describe.skipIf(!runDbTests)('GET /barber/bookings and calendar (real database)'
     }
   });
 
+  it('400 for a bad calendar date or view', async () => {
+    for (const query of [
+      'date=2030-13-01',
+      'date=nope',
+      `date=${MON}&view=month`,
+      '',
+      `date=${MON}&x=1`,
+    ]) {
+      const res = await get(shopA.user, `/bookings/calendar?${query}`);
+      expect({ query, status: res.status }).toEqual({ query, status: 400 });
+      expect(codeOf(res)).toBe('VALIDATION_ERROR');
+    }
+  });
+
   it('calendar day returns hours, staff, time off and bookings of that day', async () => {
     const res = await get(shopA.user, `/bookings/calendar?date=${MON}`);
     expect(res.status).toBe(200);

@@ -138,19 +138,16 @@ export function useBarberBookingAction() {
       ),
     onMutate: async ({ booking, action }) => {
       await Promise.all(BOOKING_CACHES.map((queryKey) => queryClient.cancelQueries({ queryKey })));
-      const snapshots = BOOKING_CACHES.flatMap((queryKey) =>
-        queryClient.getQueriesData({ queryKey }),
-      );
       patchBookingEverywhere(queryClient, booking.id, (b) => ({
         ...b,
         status: ACTION_STATUS[action],
         actions: [],
       }));
       queryClient.setQueryData<string[]>(pendingActionKey, (ids = []) => [...ids, booking.id]);
-      return { snapshots };
     },
-    onError: (_error, _vars, context) => {
-      for (const [key, data] of context?.snapshots ?? []) queryClient.setQueryData(key, data);
+    // Put back only this booking, so a parallel action on another booking keeps its optimistic state.
+    onError: (_error, { booking }) => {
+      patchBookingEverywhere(queryClient, booking.id, () => booking);
     },
     onSuccess: (fresh) => {
       patchBookingEverywhere(queryClient, fresh.id, () => fresh);

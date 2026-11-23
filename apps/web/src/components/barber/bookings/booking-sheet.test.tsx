@@ -1,9 +1,10 @@
 import type { BarberCalendar } from '@barber/shared';
-import { screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/lib/api';
-import { barberBookingKeys } from '@/lib/queries/barber-bookings';
+import { barberBookingKeys, useBarberBookingAction } from '@/lib/queries/barber-bookings';
 import { makeBarberBooking, makeBarberCalendar } from '@/test/fixtures';
 import { renderWithClient } from '@/test/render';
 import { BookingSheet } from './booking-sheet';
@@ -97,6 +98,41 @@ describe('BookingSheet', () => {
       ),
     );
     expect(queryClient.getQueryData<BarberCalendar>(CAL_KEY)!.bookings[0]!.status).toBe('pending');
+  });
+
+  it('a failed action rolls back only its own booking', async () => {
+    const { queryClient } = renderWithClient(<div />);
+    queryClient.setQueryData(
+      CAL_KEY,
+      makeBarberCalendar({
+        bookings: [makeBarberBooking({ id: 'a' }), makeBarberBooking({ id: 'b' })],
+      }),
+    );
+    let fail!: (e: unknown) => void;
+    post.mockImplementation((path: string) =>
+      path.includes('/a/') ? new Promise(() => {}) : new Promise((_r, reject) => (fail = reject)),
+    );
+    const { result } = renderHook(() => useBarberBookingAction(), {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    });
+    const [a, b] = queryClient.getQueryData<BarberCalendar>(CAL_KEY)!.bookings;
+    // B starts first (its snapshot predates A's change), then A; B then fails.
+    act(() => result.current.mutate({ booking: b!, action: 'confirm' }));
+    await waitFor(() => expect(fail).toBeTypeOf('function'));
+    act(() => result.current.mutate({ booking: a!, action: 'confirm' }));
+    await waitFor(() => expect(fail).toBeTypeOf('function'));
+    await act(async () => {
+      fail(new ApiError(409, 'INVALID_BOOKING_STATUS', 'changed'));
+      await Promise.resolve();
+    });
+    await waitFor(() => {
+      const statuses = queryClient
+        .getQueryData<BarberCalendar>(CAL_KEY)!
+        .bookings.map((x) => x.status);
+      expect(statuses).toEqual(['confirmed', 'pending']);
+    });
   });
 
   it('cancel needs a reason and sends it', async () => {

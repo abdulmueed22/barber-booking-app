@@ -694,8 +694,10 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
   a confirmed booking, so when the confirm lands first both requests succeed (confirm, then cancel). Two tests replace
   it: two parallel **barber** actions on one pending booking give exactly one 200 and one 409; a parallel customer
   cancel and barber confirm always end `cancelled`, and a losing confirm gets 409 with `details.status = 'cancelled'`
-- The calendar runs 4 queries in 2 round trips (shop with hours, then bookings and time off in parallel, then staff,
-  which needs the booked staff ids for inactive members)
+- The calendar runs 5 queries in 4 sequential round trips, one more than rule 4's "at most 4": `getOwnShop` (status
+  and id), `loadOwnShopForSlots` (hours), then bookings and time off in parallel, then staff (it needs the booked staff
+  ids for inactive members). `createWalkIn` also loads the shop twice. Merging the two shop lookups is left as a review
+  note (phase 6 review, Low)
 - Unrelated fix: the Phase 4 test `hours-table.test.tsx` "lists monday first" failed on Mondays (the row gains a
   "Today" label). It now pins a Wednesday with fake timers
 
@@ -766,6 +768,13 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 - The live check left one cancelled walk-in ("Live Check", Fade Studio, Usman Tariq, 23 Nov 5:00 PM) in the dev DB
 - Fixes from the check (`fix(web): phase 6 live check fixes`): on 15-minute blocks the staff initials chip covered the
   name, so it now sits inline; Chrome's native clear button doubled the search box's own clear button
+
+**Review fixes** (`fix(barber-bookings): phase 6 review fixes`, report `docs/reviews/phase-06-review.md`)
+- High: 400 `VALIDATION_ERROR` tests for a malformed id on every id route (role table), a bad walk-in body (empty
+  services, unknown key, non-ISO start, long name), a bad calendar date or view, plus shared-schema rejection tests
+- Low: a failed optimistic action now restores only its own booking, so a parallel action on another booking keeps its
+  state (test fails on the old whole-cache rollback)
+- Low: the calendar query count note above is corrected
 
 **Final run (whole repo, at `829421d` plus the live-check fix)**: `npm run lint` and `npm run typecheck` pass;
 `npm test` api 574 passed (+2 opt-in perf tests skipped), web 334, shared 75. After the live-check fix the barber web

@@ -202,6 +202,24 @@ describe.skipIf(!runDbTests)('POST /barber/bookings/walk-in (real database)', ()
     expect(codeOf(member)).toBe('STAFF_UNAVAILABLE');
   });
 
+  it('400 VALIDATION_ERROR for a bad body', async () => {
+    const start = pkt(MON, '13:00').toISOString();
+    const bodies: [string, Record<string, unknown>][] = [
+      ['empty serviceIds', { serviceIds: [], startsAt: start }],
+      ['an unknown key', { serviceIds: [solo.serviceIds[0]], startsAt: start, customerId: 'x' }],
+      ['a non-ISO startsAt', { serviceIds: [solo.serviceIds[0]], startsAt: 'tomorrow 5pm' }],
+      ['a name over 100 characters', soloBody(pkt(MON, '13:00'), { walkInName: 'x'.repeat(101) })],
+    ];
+    for (const [name, body] of bodies) {
+      const res = await walkIn(solo.user, body);
+      expect({ name, status: res.status, code: codeOf(res) }).toEqual({
+        name,
+        status: 400,
+        code: 'VALIDATION_ERROR',
+      });
+    }
+  });
+
   it('409 INVALID_SHOP_STATUS for a pending shop', async () => {
     const res = await walkIn(pendingShop.user, {
       serviceIds: [pendingShop.serviceIds[0]],
