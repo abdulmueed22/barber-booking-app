@@ -3,11 +3,11 @@
 | Field | Value |
 |---|---|
 | Phase | 06 — Barber booking management (BUILDPLAN Phase 6, P1) |
-| Status | Draft  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | **M2** core product: search + booking + barber booking management |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-19 |
-| Approved | — |
+| Approved | 2026-11-23 (human: "draft approved", all §6 answers as proposed) |
 | Base commit | — <!-- filled by /build-phase before the first change --> |
 
 > Drafted while Phase 5 is still being built (human decision, 2026-11-19: "phase 5 is on build. Meanwhile you can
@@ -55,8 +55,7 @@ No task is deferred. Every *Needs* points to Phase 5 or this phase.
 ## 3. Prerequisites
 
 - MEMORY.md: **Phase 5 Review must be ✅ before `/build-phase 6`** (see the note under the header). Phase 6 reuses
-  the Phase 5 booking module, slot engine, `BookingDetail` type, `BookingEvents`, the status badge and the `tabs`
-  shadcn component
+  the Phase 5 booking module, slot engine, `BookingDetail` type, `BookingEvents` and the status badge
 - Seed (1.4) already has past and future `pending`, `confirmed`, `completed` and `cancelled` bookings. Add to the
   seed: at least one `no_show`, one walk-in and two staff with bookings on the same day at `barber@demo.com`'s shop,
   so every colour and lane shows in the live check
@@ -654,7 +653,7 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 | 7 | A mistaken "completed" or "no-show" | Complete is one click because it is the common action. No-show and cancel ask first. Final statuses cannot be undone in v1, as `canTransition` says. An undo window can come later | Yes |
 | 8 | "Bookings this week" definition | Monday to Sunday in the shop zone, every status except `cancelled`, walk-ins included | Yes |
 | 9 | Barber cancel reason | Required, 3–500 characters, shown to the customer (FR-BOOK-06 "with a reason"). Also required for walk-ins | No |
-| 10 | Phase 5 is still being built, so its contracts may change | This spec reuses `BookingDetail`, `BookingEvents`, `canTransition`, `resolveBookingInputs`, `insertBooking`, `booking-status-badge.tsx` and `bookingStatusTone`. Re-check §4 after the Phase 5 review and before approval | Yes |
+| 10 | Phase 5 is still being built, so its contracts may change | This spec reuses `BookingDetail`, `BookingEvents`, `canTransition`, `resolveBookingInputs`, `insertBooking`, `booking-status-badge.tsx` and `bookingStatusTone`. Re-check §4 after the Phase 5 review and before approval. **Resolved 2026-11-23:** Phase 5 Reviewed (`de321aa`). Every reused contract exists as specified; `insertBooking` still takes a required `customerId`, which 6.4 already plans to widen. Phase 5 did not add shadcn `tabs` (prerequisite removed) | No |
 | 11 | Notifications | Add `confirmed` to `BookingEvents`. Call `confirmed` and `cancelled` after commit. Complete, no-show and walk-ins emit nothing. Phase 8 fills them | No |
 | 12 | Inactive staff in the calendar | Shown only when they have a booking in the range, labelled "(inactive)", so old bookings stay visible | No |
 | 13 | Customer search speed at NFR-05 scale | `ILIKE` on joined user columns, always filtered by `shop_id` first (`bookings_shop_starts_idx`). Fine for seed data. Revisit with a trigram index in Phase 11 if the 300 ms target fails | No |
