@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   Loader2,
   LogOut,
+  MessageSquareText,
   Scissors,
   Settings,
   Store,
@@ -35,11 +36,12 @@ import { cn } from '@/lib/utils';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-/** Only pages that exist. Reviews join in Phase 7. */
+/** Only pages that exist. */
 export const BARBER_NAV: readonly NavItem[] = [
   { href: '/barber', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/barber/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/barber/bookings', label: 'Bookings', icon: ClipboardList },
+  { href: '/barber/reviews', label: 'Reviews', icon: MessageSquareText },
   { href: '/barber/shop', label: 'Shop profile', icon: Store },
   { href: '/barber/services', label: 'Services', icon: Scissors },
   { href: '/barber/staff', label: 'Staff', icon: Users },

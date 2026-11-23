@@ -28,6 +28,7 @@ import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
+import { barberReviewRoutes } from './modules/reviews/barber-routes';
 import type { ReviewEvents } from './modules/reviews/events';
 import { reviewRouters } from './modules/reviews/routes';
 import { publicShopRoutes } from './modules/shops/public-routes';
@@ -125,6 +126,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/staff', staffRoutes({ imageStore }));
   barber.use('/bookings', barberBookingRoutes({ events: deps.bookingEvents, now: deps.now }));
   barber.use('/dashboard', barberDashboardRoutes({ now: deps.now }));
+  barber.use('/reviews', barberReviewRoutes({ events: deps.reviewEvents, now: deps.now }));
   v1.use('/barber', barber);
   v1.use('/uploads', uploadRoutes({ imageStore }));
   v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));

@@ -105,6 +105,7 @@ export function DashboardHome() {
               }
               icon={Star}
               iconClassName="fill-brand text-brand"
+              href="/barber/reviews"
             />
           </section>
 

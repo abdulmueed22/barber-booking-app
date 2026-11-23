@@ -24,7 +24,7 @@ const codeOf = (res: request.Response) => (res.body as ApiErrorBody).error.code;
 let shop: PublicShopFixture;
 const users = {} as Record<'customer' | 'otherCustomer' | 'barber' | 'admin', TestUser>;
 /** Ids of resources owned by someone other than the user making the NOT_OWNER request. */
-const foreign = { bookingId: '', reviewId: '' };
+const foreign = { bookingId: '', reviewId: '', otherShopReviewId: '' };
 
 type Route = {
   name: string;
@@ -52,6 +52,18 @@ const routes = (): Route[] => [
     denied: ['barber', 'admin'],
     notOwner: { id: () => foreign.reviewId, as: () => users.customer },
   },
+  {
+    name: 'GET /barber/reviews',
+    send: () => request(app()).get('/api/v1/barber/reviews'),
+    denied: ['customer', 'admin'],
+  },
+  ...(['post', 'patch'] as const).map((method) => ({
+    name: `${method.toUpperCase()} /barber/reviews/:id/reply`,
+    send: (id: string) =>
+      request(app())[method](`/api/v1/barber/reviews/${id}/reply`).send({ reply: 'Thanks!' }),
+    denied: ['customer', 'admin'] as UserRole[],
+    notOwner: { id: () => foreign.otherShopReviewId, as: () => users.barber },
+  })),
 ];
 
 const userOfRole = (role: UserRole) =>
@@ -69,6 +81,10 @@ describe.skipIf(!runDbTests)('review routes: roles and ownership (real database)
       rating: 4,
       createdAt: NOW,
     });
+    const otherShop = await createPublicShop(PREFIX, { name: 'Other Role Cuts', city: CITY });
+    foreign.otherShopReviewId = await insertTestReview(otherShop, users.otherCustomer.id, {
+      rating: 3,
+    });
   });
 
   afterAll(async () => {
@@ -83,7 +99,7 @@ describe.skipIf(!runDbTests)('review routes: roles and ownership (real database)
         expect(res.status).toBe(401);
       });
 
-      it(`403 for ${route.denied.join(' and ')}`, async () => {
+      it.skipIf(route.denied.length === 0)(`403 for ${route.denied.join(' and ')}`, async () => {
         for (const role of route.denied) {
           const res = await route.send(randomUUID()).set('Cookie', userOfRole(role).cookie);
           expect({ role, status: res.status }).toEqual({ role, status: 403 });

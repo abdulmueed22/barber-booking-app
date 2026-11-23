@@ -197,3 +197,29 @@ export function makeMyReview(
     ...overrides,
   };
 }
+
+/** A review as `GET /barber/reviews` returns it (Phase 7). */
+export function makeBarberReview(
+  overrides: Partial<import('@barber/shared').BarberReview> = {},
+): import('@barber/shared').BarberReview {
+  return {
+    id: 'br-1',
+    rating: 4,
+    comment: 'Good cut, short wait',
+    customerName: 'Sana Malik',
+    createdAt: '2030-01-07T10:00:00.000Z',
+    updatedAt: '2030-01-07T10:00:00.000Z',
+    isHidden: false,
+    barberReply: null,
+    barberRepliedAt: null,
+    canReply: true,
+    canEditReply: false,
+    visit: {
+      bookingId: 'booking-1',
+      startsAt: '2030-01-07T05:00:00.000Z',
+      staffName: 'Ali',
+      services: ['Fade'],
+    },
+    ...overrides,
+  };
+}

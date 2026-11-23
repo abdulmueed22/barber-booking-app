@@ -114,7 +114,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 ### Phase 7 — Reviews
 - ✅ 7.1 Create review + rating aggregate
 - ✅ 7.2 Review form + /account/reviews
-- ⬜ 7.3 Barber reply + /barber/reviews (P2)
+- ✅ 7.3 Barber reply + /barber/reviews (P2)
 - ⬜ 7.4 Report review
 
 ### Phase 8 — Notifications

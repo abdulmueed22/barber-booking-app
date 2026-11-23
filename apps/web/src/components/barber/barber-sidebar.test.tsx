@@ -40,6 +40,18 @@ describe('BarberSidebar', () => {
     expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
   });
 
+  it('Reviews item comes after Bookings and is active on /barber/reviews', () => {
+    nav.pathname = '/barber/reviews';
+    renderWithClient(
+      <SidebarProvider>
+        <BarberSidebar shop={makeShop()} />
+      </SidebarProvider>,
+    );
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.slice(3, 5)).toEqual(['Bookings', 'Reviews']);
+    expect(screen.getByRole('link', { name: 'Reviews' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('marks active link with aria-current', () => {
     nav.pathname = '/barber/services';
     renderWithClient(
