@@ -12,17 +12,17 @@
 
 ## Current status
 
-- **Current phase:** Phase 6 — Barber booking management **Implemented** (built 2026-11-23, spec `docs/specs/phase-06-barber-bookings.md`). Next: `/review-phase 6`
-- **Next task:** `/review-phase 6` (separate reviewer agent). Human: optionally run `npm run db:seed` to get the new calendar demo data (two barbers and a walk-in today at Fade Studio); this resets every table. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/review-phase 6`
-- **Last milestone reached:** M1 (2026-11-18, live run)
+- **Current phase:** Phase 6 — Barber booking management **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-06-review.md`). M2 reached. Next: Phase 7 — Reviews
+- **Next task:** human re-checks the Phase 7 spec's §6 Q12 against the Phase 6 review, then approves it. Human: optionally run `npm run db:seed` to get the new calendar demo data (two barbers and a walk-in today at Fade Studio); this resets every table. Phase 7 spec is Draft (`docs/specs/phase-07-reviews.md`): open questions answered 2026-11-23 (all as proposed); after the Phase 6 review, re-check §6 Q12 contracts, then human approves; `/build-phase 7` waits for Phase 6 Reviewed. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** approve the Phase 7 spec (Draft), then `/build-phase 7`
+- **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
 
 ### Milestones
 
 - ✅ **M1** App runs: register, log in, barber creates shop (end of Phase 3) — verified live 2026-11-18; Nominatim search still open
-- ⬜ **M2** Core product: search + booking + barber booking management (end of Phase 6) — built and checked live 2026-11-23; marked ✅ when the Phase 6 review passes
+- ✅ **M2** Core product: search + booking + barber booking management (end of Phase 6) — checked live and reviewed 2026-11-23
 - ⬜ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9)
 - ⬜ **M4** RAG chatbot live (end of Phase 10)
 - ⬜ **M5** Deployed on free hosting, README done (end of Phase 12)
@@ -40,8 +40,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 3 Barber shop (M1) | Approved | ✅ | ✅ | `docs/specs/phase-03-barber-shop.md` |
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
-| 6 Barber bookings (M2) | Approved | ✅ | ⬜ | `docs/specs/phase-06-barber-bookings.md` |
-| 7 Reviews | ⬜ | ⬜ | ⬜ | — |
+| 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
+| 7 Reviews | Draft | ⬜ | ⬜ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
@@ -216,6 +216,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 6 review (Low): `calendar` and `createWalkIn` load the shop twice (`getOwnShop` + `loadOwnShopForSlots`), one query over spec 6 rule 4; have `loadOwnShopForSlots` look up by owner and return status and id
 - Phase 6 live check left a cancelled walk-in ("Live Check", Fade Studio, 23 Nov 5:00 PM) in the dev DB; the dev DB was not re-seeded, so the new seed demo (two barbers + walk-in today) appears only after `npm run db:seed`
 - Phase 6: customer search uses `ILIKE` on joined user columns (fine on seed data); add a trigram index in 11.x if `GET /barber/bookings?q=` misses the 300 ms target at NFR-05 scale
 - Phase 6: the 360 px layouts of the calendar, bookings list and dashboard were checked by component tests and at 640 px live, not at 360 px in a real browser
@@ -280,6 +281,21 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-23 — Phase 6 review
+- Step: `/review-phase 6` → `phase-reviewer` on `3927bc2..5c83189`: CHANGES REQUIRED (1 High: missing route-level 400 tests; 2 Low). Report `docs/reviews/phase-06-review.md`
+- Fixes `4799db9`: 400 tests for malformed ids, walk-in bodies and calendar queries; rollback restores only the failed booking; query-count note corrected
+- Re-review on `5c83189..4799db9`: **PASS WITH NOTES** (one Low left: double shop lookup). Spec 6 → Reviewed; M2 ✅
+- A concurrent session drafted the Phase 7 spec meanwhile; its files were kept out of the fix commit, and its MEMORY edits are kept
+- Next: human approves the Phase 7 spec, then `/build-phase 7`
+
+### 2026-11-23 — Phase 7 spec (parallel to the Phase 6 review)
+- Step: `/spec-phase 7` → `docs/specs/phase-07-reviews.md`, Status Draft. Gate waived for the spec only (human: write it while Phase 6 waits for review); `/build-phase 7` waits for Phase 6 Reviewed
+- Scope: 7.1–7.4 all in scope, none deferred. No migration (reviews, review_reports, rating columns exist since Phase 1). New `modules/reviews`, `recalcShopRating` under a shop row lock, 7 new error codes, `ReviewEvents` no-op hook for Phase 8, `review`/`canReview` on `BookingSummary`
+- 7.4 *Done when* (admin queue) is checked in 9.4; Phase 7 tests the moderation query
+- Human answered §6: comment optional, no time limit after the visit, editing keeps the barber reply, reply editable but not deletable, 7.4 ticked now with its queue check in 9.4. Q12 (Phase 6 contract re-check) waits for the Phase 6 review
+- Open questions for the human: §6 Q1 comment optional, Q3 no review time limit, Q5 edit keeps the reply, Q6 reply editable not deletable, Q9 7.4 tick, Q12 re-check after Phase 6 review
+- Next: human approves spec 7; `/review-phase 6`
 
 ### 2026-11-23 — Phase 6 build
 - Step: `/build-phase 6` → 6.1–6.5 built (base `3927bc2`): `4124507` 6.1, `a66644e` 6.4, `377e0de` 6.2, `3e828b3` + `5c12033` 6.3, `7ab3fa3` 6.5, `829421d` seed + ARCHITECTURE §8, `7565536` live-check fixes; spec 6 → Implemented

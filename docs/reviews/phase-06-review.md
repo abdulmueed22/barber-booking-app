@@ -57,3 +57,39 @@ About the test numbers: they come from the full run in `F:\claude-tmp\claude\ad9
 - Ownership is checked in the service (`loadOwned`: unknown id gives 404, another shop gives 403 NOT_OWNER). The role test is one table over every `/barber/bookings*` and `/barber/dashboard` route, covering 401, customer 403, admin 403, NOT_OWNER and 404.
 - Status changes use one guarded `UPDATE ... WHERE status = :from`, and a lost race answers 409 with the new status in `details`. `barberActions` and `assertBarberAction` share one `actionError`, so the UI's allowed actions always match the server.
 - Each walk-in insert runs in its own savepoint, and a `no_staff_overlap` violation moves on to the next free barber. The exclusion constraint stays the final guard against double booking.
+
+## Fixes applied
+
+Commit `4799db9` `fix(barber-bookings): phase 6 review fixes`:
+- [High] 400 `VALIDATION_ERROR` tests: malformed id on every id route (role table), bad walk-in bodies, bad calendar
+  date or view, and shared-schema rejection tests
+- [Low] A failed optimistic action restores only its own booking; the new test fails on the old whole-cache rollback
+- [Low] The calendar query-count note in the spec is corrected (5 queries in 4 round trips); the double shop lookup
+  stays as a note
+
+## Disputed findings
+
+None.
+
+## Re-review
+
+Reviewer run on `git diff 5c83189..4799db9`, 2026-11-23.
+
+### Verdict: PASS WITH NOTES
+
+Re-review of Phase 6 after the fix commit `4799db9` (`git diff 5c83189..HEAD`). The only remaining note is a Low item that is now recorded in the spec. Nothing blocks the phase.
+
+| Check | Result |
+|---|---|
+| npm run lint | pass (ESLint clean, "All matched files use Prettier code style!", exit 0) |
+| npm run typecheck | pass (api, web and shared `tsc --noEmit`, exit 0) |
+| npm test | pass, partly re-run. shared: 9 files, 77 passed (was 75). web: 61 files, 335 passed (was 334). api: I re-ran only the 3 changed DB test files (`barber-roles`, `walk-in`, `barber-bookings` `.db.test.ts`) against the real DB: 3 files, 62 passed, 0 skipped. The full api suite takes about 24 minutes, so I did not re-run it. The fix commit changes no api source code, only those three test files, so the earlier full run (574 passed) still holds for everything else. |
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | [High] Missing route-level 400 tests | Resolved: malformed-id case in the role table for every id route; walk-in body, calendar query and shared-schema rejection tests; all pass against the real DB |
+| 2 | [Low] Calendar query count note was wrong | Resolved by correcting the note; the double shop lookup remains as a recorded Low |
+| 3 | [Low] Optimistic rollback could undo a parallel action | Resolved: `onError` restores only the failed booking; the test would fail on the old code |
+
+Remaining note:
+- **[Low] The calendar and walk-in still load the shop twice (recorded).** `service.ts` `calendar` and `createWalkIn` call `getOwnShop`, then `loadOwnShopForSlots`, so the calendar goes one query over spec rule 4. Fix later by having `loadOwnShopForSlots` look the shop up by owner and return its status and id.

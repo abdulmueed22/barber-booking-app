@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 06 — Barber booking management (BUILDPLAN Phase 6, P1) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | **M2** core product: search + booking + barber booking management |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-19 |
