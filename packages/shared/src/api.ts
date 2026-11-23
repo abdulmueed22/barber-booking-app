@@ -40,6 +40,8 @@ export const ERROR_CODES = [
   'BOOKING_LIMIT',
   'CHANGE_WINDOW_CLOSED',
   'INVALID_BOOKING_STATUS',
+  // Phase 6: barber booking management
+  'BOOKING_NOT_STARTED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

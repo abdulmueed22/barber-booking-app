@@ -216,7 +216,12 @@ describe.skipIf(!runDbTests)('cancel and reschedule (real database)', () => {
     const customer = await newCustomer();
     const cancelled = vi.fn((_b: BookingDetail) => Promise.resolve());
     const rescheduled = vi.fn((_b: BookingDetail) => Promise.resolve());
-    const events: BookingEvents = { created: () => Promise.resolve(), cancelled, rescheduled };
+    const events: BookingEvents = {
+      created: () => Promise.resolve(),
+      confirmed: () => Promise.resolve(),
+      cancelled,
+      rescheduled,
+    };
     const booking = await bookAt(customer, manual, '10:00', '2030-01-12');
     expect(
       (await move(customer, booking.id, { startsAt: iso('2030-01-12', '11:00') }, { events }))
@@ -233,6 +238,7 @@ describe.skipIf(!runDbTests)('cancel and reschedule (real database)', () => {
     const rescheduled = vi.fn((_b: BookingDetail) => Promise.resolve());
     const events: BookingEvents = {
       created: () => Promise.resolve(),
+      confirmed: () => Promise.resolve(),
       cancelled: () => Promise.resolve(),
       rescheduled,
     };

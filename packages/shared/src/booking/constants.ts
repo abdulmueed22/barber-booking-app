@@ -23,3 +23,26 @@ export const SLOTS_DAY_REASONS = [
   'fully_booked',
 ] as const;
 export type SlotsDayReason = (typeof SLOTS_DAY_REASONS)[number];
+
+/** Barber booking management (Phase 6). */
+
+/** Status changes and walk-ins one barber may send per minute. */
+export const BARBER_ACTIONS_RATE_LIMIT = 60;
+
+/** Default page size of `GET /barber/bookings`. */
+export const BARBER_BOOKINGS_PAGE_LIMIT = 20;
+
+/** Safety cap for one calendar range (at most 7 days). */
+export const CALENDAR_MAX_BOOKINGS = 500;
+
+/** Walk-in start minutes must be a multiple of 5. */
+export const WALK_IN_STEP_MIN = 5;
+
+/** A walk-in may start up to 30 minutes in the past (the customer is already in the chair). */
+export const WALK_IN_BACKDATE_MIN = 30;
+
+export const BARBER_CANCEL_REASON_MIN = 3;
+
+/** What a barber can do to a booking. `barberActions()` in the API decides which apply. */
+export const BARBER_BOOKING_ACTIONS = ['confirm', 'complete', 'no_show', 'cancel'] as const;
+export type BarberBookingAction = (typeof BARBER_BOOKING_ACTIONS)[number];

@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-19 |
 | Approved | 2026-11-23 (human: "draft approved", all §6 answers as proposed) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `3927bc2` |
 
 > Drafted while Phase 5 is still being built (human decision, 2026-11-19: "phase 5 is on build. Meanwhile you can
 > make spec document of phase 6 but the build will not start until phase 5 is done with review").
@@ -680,3 +680,21 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+**6.1**
+- `loadOwnShopForSlots` (planned for 6.4) shipped in 6.1, because the calendar needs the shop hours. It shares one
+  select with `loadShopForSlots`. Building it exposed a latent bug: with a single-table `FROM`, Drizzle renders
+  `${shops.id}` unqualified, so the hours subquery bound `h.shop_id = h.id` and every day looked closed. The shop id is
+  now written as `"shops"."id"` (the public query was only correct because of its join)
+- `serviceLines` and a new `toServiceLines` are exported from `bookings/repository.ts` and reused, so both modules
+  build service lines the same way
+- A status change is one guarded `UPDATE … WHERE status = :from`, which is atomic on its own, so it runs without an
+  explicit `BEGIN`
+- The spec's test "parallel customer cancel and barber confirm: exactly one succeeds" cannot hold: a customer may cancel
+  a confirmed booking, so when the confirm lands first both requests succeed (confirm, then cancel). Two tests replace
+  it: two parallel **barber** actions on one pending booking give exactly one 200 and one 409; a parallel customer
+  cancel and barber confirm always end `cancelled`, and a losing confirm gets 409 with `details.status = 'cancelled'`
+- The calendar runs 4 queries in 2 round trips (shop with hours, then bookings and time off in parallel, then staff,
+  which needs the booked staff ids for inactive members)
+- Unrelated fix: the Phase 4 test `hours-table.test.tsx` "lists monday first" failed on Mondays (the row gains a
+  "Today" label). It now pins a Wednesday with fake timers

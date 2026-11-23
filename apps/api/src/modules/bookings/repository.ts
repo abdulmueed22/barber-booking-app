@@ -109,14 +109,15 @@ export async function insertBooking(tx: DbOrTx, b: NewBooking): Promise<string> 
   return row!.id;
 }
 
-type ServiceLineJson = {
+export type ServiceLineJson = {
   serviceId: string;
   name: string;
   price: string | number;
   durationMin: number;
 };
 
-const serviceLines = sql<ServiceLineJson[] | null>`(
+/** Service lines of a booking as one JSON array (copied name, price and duration). Shared with barber-bookings. */
+export const serviceLines = sql<ServiceLineJson[] | null>`(
   SELECT json_agg(json_build_object(
     'serviceId', bs.service_id, 'name', bs.service_name,
     'price', bs.price_at_booking, 'durationMin', bs.duration_at_booking) ORDER BY bs.created_at, bs.service_name)
@@ -219,13 +220,17 @@ function toRow(r: RawRow): BookingRow {
       autoConfirm: r.shopAutoConfirm,
     },
     staff: { id: r.staffId, name: r.staffName },
-    services: (r.services ?? []).map((s) => ({
-      serviceId: s.serviceId,
-      name: s.name,
-      price: Number(s.price),
-      durationMin: s.durationMin,
-    })),
+    services: toServiceLines(r.services),
   };
+}
+
+export function toServiceLines(json: ServiceLineJson[] | null): BookingServiceLine[] {
+  return (json ?? []).map((s) => ({
+    serviceId: s.serviceId,
+    name: s.name,
+    price: Number(s.price),
+    durationMin: s.durationMin,
+  }));
 }
 
 export async function findBooking(db: DbOrTx, id: string): Promise<BookingRow | undefined> {

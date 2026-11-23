@@ -256,6 +256,7 @@ describe.skipIf(!runDbTests)('POST /bookings (real database)', () => {
     const created = vi.fn((_booking: BookingDetail) => Promise.resolve());
     const events: BookingEvents = {
       created,
+      confirmed: () => Promise.resolve(),
       cancelled: () => Promise.resolve(),
       rescheduled: () => Promise.resolve(),
     };
@@ -272,6 +273,7 @@ describe.skipIf(!runDbTests)('POST /bookings (real database)', () => {
     const customer = await newCustomer();
     const events: BookingEvents = {
       created: () => Promise.reject(new Error('smtp down')),
+      confirmed: () => Promise.resolve(),
       cancelled: () => Promise.resolve(),
       rescheduled: () => Promise.resolve(),
     };

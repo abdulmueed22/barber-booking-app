@@ -16,3 +16,5 @@ export * from './booking/totals';
 export * from './booking/dates';
 export * from './schemas/booking';
 export * from './types/booking';
+export * from './schemas/barber-booking';
+export * from './types/barber-booking';

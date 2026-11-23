@@ -10,6 +10,9 @@ describe('HoursTable', () => {
   afterEach(() => vi.useRealTimers());
 
   it('lists monday first and marks closed days', () => {
+    // Pin a Wednesday, so neither Monday nor Sunday carries the "Today" label.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T07:00:00Z'));
     render(<HoursTable hours={hours} closures={[]} timezone="Asia/Karachi" />);
     const rows = screen.getAllByRole('row');
     expect(rows[0]).toHaveTextContent(`Monday10:00 am ${DASH} 8:00 pm`);

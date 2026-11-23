@@ -25,26 +25,23 @@ type HoursJson = {
 
 const hhmm = (value: string | null) => (value ? value.slice(0, 5) : null);
 
-/** A public shop (approved, owner active) with its hours, in one query. Undefined when not public. */
-export async function loadShopForSlots(db: DbOrTx, shopId: string): Promise<SlotShop | undefined> {
-  const [row] = await db
-    .select({
-      id: shops.id,
-      timezone: shops.timezone,
-      minNoticeMin: shops.minNoticeMin,
-      maxDaysAhead: shops.maxDaysAhead,
-      autoConfirm: shops.autoConfirm,
-      hours: sql<HoursJson[] | null>`(
-        SELECT json_agg(json_build_object(
-          'weekday', h.weekday, 'isClosed', h.is_closed,
-          'opensAt', h.opens_at::text, 'closesAt', h.closes_at::text) ORDER BY h.weekday)
-        FROM shop_hours h WHERE h.shop_id = ${shops.id})`,
-    })
-    .from(shops)
-    .innerJoin(users, eq(users.id, shops.ownerId))
-    .where(and(publicShopWhere, eq(shops.id, shopId)))
-    .limit(1);
-  if (!row) return undefined;
+/** Hours as one JSON array. The shop id is qualified by hand: with a single-table FROM, Drizzle renders `${shops.id}` unqualified, which would bind to `h.id`. */
+const slotShopColumns = {
+  id: shops.id,
+  timezone: shops.timezone,
+  minNoticeMin: shops.minNoticeMin,
+  maxDaysAhead: shops.maxDaysAhead,
+  autoConfirm: shops.autoConfirm,
+  hours: sql<HoursJson[] | null>`(
+    SELECT json_agg(json_build_object(
+      'weekday', h.weekday, 'isClosed', h.is_closed,
+      'opensAt', h.opens_at::text, 'closesAt', h.closes_at::text) ORDER BY h.weekday)
+    FROM shop_hours h WHERE h.shop_id = "shops"."id")`,
+};
+
+type SlotShopRow = Omit<SlotShop, 'hours'> & { hours: HoursJson[] | null };
+
+function toSlotShop(row: SlotShopRow): SlotShop {
   return {
     ...row,
     hours: (row.hours ?? []).map((h) => ({
@@ -54,6 +51,26 @@ export async function loadShopForSlots(db: DbOrTx, shopId: string): Promise<Slot
       closesAt: hhmm(h.closesAt),
     })),
   };
+}
+
+/** A public shop (approved, owner active) with its hours, in one query. Undefined when not public. */
+export async function loadShopForSlots(db: DbOrTx, shopId: string): Promise<SlotShop | undefined> {
+  const [row] = await db
+    .select(slotShopColumns)
+    .from(shops)
+    .innerJoin(users, eq(users.id, shops.ownerId))
+    .where(and(publicShopWhere, eq(shops.id, shopId)))
+    .limit(1);
+  return row ? toSlotShop(row) : undefined;
+}
+
+/** The same shape for the barber's own shop, whatever its status (walk-ins, calendar; spec 6.1, 6.4). */
+export async function loadOwnShopForSlots(
+  db: DbOrTx,
+  shopId: string,
+): Promise<SlotShop | undefined> {
+  const [row] = await db.select(slotShopColumns).from(shops).where(eq(shops.id, shopId)).limit(1);
+  return row ? toSlotShop(row) : undefined;
 }
 
 export type ServiceRow = {
