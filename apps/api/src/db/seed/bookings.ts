@@ -44,6 +44,8 @@ type PlanItem = {
   customer: number | 'walk-in' | 'any';
   /** Force a review decision for completed bookings ('auto' = random). */
   review?: 'yes' | 'no' | 'auto';
+  /** Pin the booking to the n-th active staff member (calendar demo); random when unset. */
+  staffIndex?: number;
 };
 
 export type SeedReview = { rating: number; comment: string };
@@ -106,9 +108,11 @@ function planFor(shopIndex: number): PlanItem[] {
   if (shopIndex <= 1) plan[7] = { dayOffset: 2, status: 'confirmed', customer: 0 };
   // A walk-in for every second shop.
   if (shopIndex % 2 === 0) plan.push({ dayOffset: -3, status: 'completed', customer: 'walk-in' });
-  // The main demo barber's shop has bookings today and tomorrow (dashboard demo).
+  // The main demo barber's shop has bookings today and tomorrow (dashboard demo), and today two barbers
+  // are booked, one with a walk-in, so the calendar shows both columns (Phase 6 live check).
   if (shopIndex === 0) {
-    plan.push({ dayOffset: 0, status: 'confirmed', customer: 'any' });
+    plan[10] = { dayOffset: 0, status: 'confirmed', customer: 'walk-in', staffIndex: 1 };
+    plan.push({ dayOffset: 0, status: 'confirmed', customer: 'any', staffIndex: 0 });
     plan.push({ dayOffset: 1, status: 'confirmed', customer: 'any' });
   }
   return plan;
@@ -169,7 +173,9 @@ export function buildSeedBookings(input: BuildSeedBookingsInput): SeedBooking[] 
           (s) => !shop.staffOffDays.some((o) => o.staffKey === s.key && o.dayOffset === offset),
         );
         if (staffOptions.length === 0) continue;
-        const member = pick(rng, staffOptions);
+        const pinned = item.staffIndex === undefined ? undefined : activeStaff[item.staffIndex];
+        if (pinned && !staffOptions.includes(pinned)) continue;
+        const member = pinned ?? pick(rng, staffOptions);
 
         const offered = shop.services.filter((s) => member.serviceKeys.includes(s.key));
         const first = pick(rng, offered);

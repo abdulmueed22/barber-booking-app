@@ -159,4 +159,14 @@ describe('buildSeedBookings across dates', () => {
       }
     }
   }, 60_000);
+
+  it('books two barbers today at the demo shop, one with a walk-in', () => {
+    const shop = shops[0]!;
+    const today = local(NOW, 'yyyy-MM-dd');
+    const todays = build().filter(
+      (b) => b.shopKey === shop.key && local(b.startsAt, 'yyyy-MM-dd') === today,
+    );
+    expect(new Set(todays.map((b) => b.staffKey)).size).toBe(2);
+    expect(todays.some((b) => b.isWalkIn)).toBe(true);
+  });
 });

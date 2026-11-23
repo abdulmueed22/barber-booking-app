@@ -258,6 +258,21 @@ new start like a new booking with its own row left out, and returns the booking 
 **Status transitions (enforce in service):**
 `pending → confirmed | cancelled` · `confirmed → completed | cancelled | no_show`. Customer cancel/reschedule allowed until 2 h before start. Only `completed` bookings can be reviewed.
 
+**Barber actions** (Phase 6, `/barber/bookings/:id/{confirm,complete,no-show,cancel}`, own shop only: 403 `NOT_OWNER`
+otherwise). Pure `barberActions`/`assertBarberAction` in `modules/barber-bookings/rules.ts` check the status with
+`canTransition` first (409 `INVALID_BOOKING_STATUS`), then time: confirm any time while pending; complete and no-show
+only once the start has passed (409 `BOOKING_NOT_STARTED`); cancel a pending booking any time, a confirmed one only
+before it starts (409 `CHANGE_WINDOW_CLOSED`). Barbers have no 2-hour cutoff, and their cancel needs a 3–500 character
+reason that the customer sees. Every change is one guarded `UPDATE … WHERE status = :from`, so a parallel customer
+cancel or second tab is never overwritten (zero rows → 409 with the new status). Responses carry `actions`, the list the
+API would accept now. `BookingEvents.confirmed` and `cancelled` fire after commit for bookings with a customer.
+
+**Walk-ins** (`POST /barber/bookings/walk-in`): approved shops only (409 `INVALID_SHOP_STATUS`). Status `confirmed`,
+`customer_id NULL`, `is_walk_in = true`. Any start on a 5-minute mark from 30 min ago to `max_days_ahead` ahead, inside
+opening hours and outside time off (409 `SLOT_UNAVAILABLE`); min notice does not apply. Staff are tried in a savepoint
+like customer bookings (all busy → 409 `SLOT_TAKEN`). No customer limits and no events. The row blocks the slot for
+online customers through the same exclusion constraint and busy ranges.
+
 Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/slot-engine.ts` and unit-test them heavily (DST-free zone, but still test day edges, closed days, time off, multi-service durations).
 
 ---
