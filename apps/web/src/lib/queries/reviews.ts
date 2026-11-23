@@ -4,6 +4,8 @@ import type {
   CreateReviewInput,
   MyReview,
   Paginated,
+  ReportReviewInput,
+  ReportReviewResponse,
   UpdateReviewInput,
 } from '@barber/shared';
 import { REVIEW_PAGE_LIMIT } from '@barber/shared';
@@ -55,4 +57,11 @@ export function useUpdateReview() {
 export function useRefreshReviewState() {
   const queryClient = useQueryClient();
   return (bookingId: string) => refreshAfterReview(queryClient, bookingId);
+}
+
+export function useReportReview() {
+  return useMutation({
+    mutationFn: ({ id, ...body }: ReportReviewInput & { id: string }) =>
+      api.post<ReportReviewResponse>(`/api/v1/reviews/${encodeURIComponent(id)}/report`, body),
+  });
 }

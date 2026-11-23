@@ -2,6 +2,7 @@ import type { Paginated, PublicReview } from '@barber/shared';
 import { formatInTimeZone } from 'date-fns-tz';
 import { AlertCircle, MessageSquareQuote } from 'lucide-react';
 import Link from 'next/link';
+import { ReportReviewButton } from '@/components/review/report-review-button';
 import { RatingStars } from '@/components/shop/rating-stars';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { getShopReviews } from '@/lib/public-api';
@@ -61,6 +62,9 @@ export function ReviewsList({
                 <p className="mt-1 whitespace-pre-line">{r.barberReply}</p>
               </div>
             )}
+            <div className="mt-2 flex justify-end">
+              <ReportReviewButton reviewId={r.id} authorName={r.authorName} shopSlug={slug} />
+            </div>
           </li>
         ))}
       </ul>

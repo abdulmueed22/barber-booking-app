@@ -2,12 +2,27 @@
 
 import type { BarberReview } from '@barber/shared';
 import { formatInTimeZone } from 'date-fns-tz';
-import { EyeOff, MessageSquareQuote, Pencil, Reply } from 'lucide-react';
+import {
+  Check,
+  EllipsisVertical,
+  EyeOff,
+  Flag,
+  MessageSquareQuote,
+  Pencil,
+  Reply,
+} from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ReportReviewDialog } from '@/components/review/report-review-dialog';
 import { ReviewStars } from '@/components/review/review-stars';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { ApiError } from '@/lib/api';
 import { apiErrorMessage } from '@/lib/form-errors';
 import { useReplyToReview } from '@/lib/queries/barber-reviews';
@@ -19,6 +34,8 @@ type Props = { review: BarberReview; timezone: string };
 export function BarberReviewCard({ review, timezone }: Props) {
   const [mode, setMode] = useState<'create' | 'edit' | null>(null);
   const reply = useReplyToReview();
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reported, setReported] = useState(false);
 
   const submit = (text: string) => {
     if (!mode) return;
@@ -59,6 +76,37 @@ export function BarberReviewCard({ review, timezone }: Props) {
               <EyeOff aria-hidden="true" className="size-3.5" />
               Hidden by a moderator
             </Badge>
+          )}
+          {reported ? (
+            <span className="inline-flex h-11 items-center gap-1 px-2 text-sm text-muted-foreground">
+              <Check aria-hidden="true" className="size-4" />
+              Reported
+            </span>
+          ) : (
+            !review.isHidden && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-11 cursor-pointer"
+                    aria-label={`More actions for review by ${review.customerName}`}
+                  >
+                    <EllipsisVertical aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    className="min-h-11 cursor-pointer"
+                    onSelect={() => setReportOpen(true)}
+                  >
+                    <Flag aria-hidden="true" />
+                    Report review
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )
           )}
         </div>
       </div>
@@ -119,6 +167,12 @@ export function BarberReviewCard({ review, timezone }: Props) {
           </div>
         )
       )}
+      <ReportReviewDialog
+        reviewId={review.id}
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        onReported={() => setReported(true)}
+      />
     </article>
   );
 }

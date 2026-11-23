@@ -1,7 +1,13 @@
 import type { Paginated, PublicReview } from '@barber/shared';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ReviewsList } from '@/components/shop/reviews-section';
+import { renderWithClient as render } from '@/test/render';
+
+vi.mock('@/lib/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/api')>();
+  return { ...actual, api: { get: vi.fn(() => new Promise(() => {})), post: vi.fn() } };
+});
 
 const review = (overrides: Partial<PublicReview> = {}): PublicReview => ({
   id: 'r1',
@@ -62,5 +68,18 @@ describe('ReviewsList', () => {
       'href',
       '/shops/x#reviews',
     );
+  });
+
+  it('every review has a Report button', () => {
+    render(
+      <ReviewsList
+        reviews={page([review(), review({ id: 'r2', authorName: 'Sara K.' })], 2)}
+        timezone="Asia/Karachi"
+        slug="fade-studio"
+        page={1}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Report review by Ali H.' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Report review by Sara K.' })).toBeInTheDocument();
   });
 });

@@ -115,7 +115,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 7.1 Create review + rating aggregate
 - ✅ 7.2 Review form + /account/reviews
 - ✅ 7.3 Barber reply + /barber/reviews (P2)
-- ⬜ 7.4 Report review
+- ✅ 7.4 Report review (admin queue page checked in 9.4; Phase 7 tests its query)
 
 ### Phase 8 — Notifications
 - ⬜ 8.1 Email service (console/resend/smtp)

@@ -64,6 +64,12 @@ const routes = (): Route[] => [
     denied: ['customer', 'admin'] as UserRole[],
     notOwner: { id: () => foreign.otherShopReviewId, as: () => users.barber },
   })),
+  {
+    // Any logged-in role may report; the 403 case is one's own review (report-review.db.test.ts).
+    name: 'POST /reviews/:id/report',
+    send: (id) => request(app()).post(`/api/v1/reviews/${id}/report`).send({ reason: 'spam' }),
+    denied: [],
+  },
 ];
 
 const userOfRole = (role: UserRole) =>
