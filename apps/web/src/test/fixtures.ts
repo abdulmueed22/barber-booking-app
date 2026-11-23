@@ -116,6 +116,8 @@ export function makeBookingDetail(
     services: [{ serviceId: 's1', name: 'Haircut', price: 800, durationMin: 30 }],
     canCancel: true,
     canReschedule: true,
+    review: null,
+    canReview: false,
     note: null,
     cancelReason: null,
     cancelledBy: null,

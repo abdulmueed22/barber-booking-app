@@ -648,3 +648,19 @@ paragraph to ARCHITECTURE §8 (edit window, one reply, report rules, `recalcShop
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+- **7.1, malformed ids answer 400, not 404.** `reviewIdParamsSchema` uses `uuidSchema`, so a malformed id is a
+  400 `VALIDATION_ERROR` on every review route. This matches the other logged-in routes (Phases 5 and 6, and the
+  Phase 6 review fix that tests 400 for malformed ids). The 404 rule stays for public Phase 4 pages only
+- **7.1, the edit window includes its last instant.** `canEditReview` allows `now <= createdAt + 7 days`, so the
+  rules test "editable until exactly 7 days" holds; rule 2 of 7.2 (`now >= editableUntil` → closed) is one
+  millisecond stricter. The tests follow the rules module
+- **7.1, the 7.2 API landed in the 7.1 commit.** `GET /reviews/me` and `PATCH /reviews/:id` share the service,
+  repository and router with the create route, so they and their tests (`my-reviews.db.test.ts`) are in the 7.1
+  commit. The 7.2 commit holds the seed and the customer UI
+- **7.1, review events carry `{ id, shopId, rating }`**, not the full review, so no comment text can reach a log
+  or a notification payload by accident
+- **7.1, test cleanup.** `deleteTestUsers` now deletes reviews first, because reviews restrict deletes of
+  bookings, shops and users
+- **Tooling.** `graphify-out/` (output of the human's graphify tool, untracked) was added to `.prettierignore`, so
+  `npm run lint` checks only project files

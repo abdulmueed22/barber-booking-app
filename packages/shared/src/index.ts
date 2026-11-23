@@ -18,3 +18,6 @@ export * from './schemas/booking';
 export * from './types/booking';
 export * from './schemas/barber-booking';
 export * from './types/barber-booking';
+export * from './reviews/constants';
+export * from './schemas/review';
+export * from './types/review';

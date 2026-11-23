@@ -41,7 +41,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 4 Public browsing | Approved | ✅ | ✅ | `docs/specs/phase-04-public-browsing.md` |
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
-| 7 Reviews | Draft | ⬜ | ⬜ | `docs/specs/phase-07-reviews.md` |
+| 7 Reviews | Approved | 🟡 | ⬜ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | ⬜ | ⬜ | ⬜ | — |
 | 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
@@ -112,7 +112,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 6.5 /barber dashboard
 
 ### Phase 7 — Reviews
-- ⬜ 7.1 Create review + rating aggregate
+- ✅ 7.1 Create review + rating aggregate
 - ⬜ 7.2 Review form + /account/reviews
 - ⬜ 7.3 Barber reply + /barber/reviews (P2)
 - ⬜ 7.4 Report review

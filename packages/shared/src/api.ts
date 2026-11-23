@@ -42,6 +42,14 @@ export const ERROR_CODES = [
   'INVALID_BOOKING_STATUS',
   // Phase 6: barber booking management
   'BOOKING_NOT_STARTED',
+  // Phase 7: reviews
+  'REVIEW_NOT_ALLOWED',
+  'REVIEW_EXISTS',
+  'REVIEW_EDIT_CLOSED',
+  'REVIEW_HIDDEN',
+  'REPLY_EXISTS',
+  'NO_REPLY',
+  'ALREADY_REPORTED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

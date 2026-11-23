@@ -12,3 +12,5 @@ apps/web/AGENTS.md
 apps/api/src/db/migrations/meta
 # Local editor settings (untracked)
 .vscode
+# graphify skill output (generated, untracked)
+graphify-out

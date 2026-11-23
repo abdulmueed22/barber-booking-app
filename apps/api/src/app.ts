@@ -28,6 +28,8 @@ import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
+import type { ReviewEvents } from './modules/reviews/events';
+import { reviewRouters } from './modules/reviews/routes';
 import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -45,6 +47,8 @@ export type AppDeps = {
   now?: () => Date;
   /** Booking side effects (emails in 8.2). Tests pass a spy; default is a no-op. */
   bookingEvents?: BookingEvents;
+  /** Review side effects (in-app notifications in 8.3). Default is a no-op. */
+  reviewEvents?: ReviewEvents;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -94,6 +98,10 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   // Phase 4: public browsing. The same answer for every visitor.
   v1.use('/shops', publicShopRoutes());
   v1.use('/favourites', favouriteRoutes());
+  // Phase 7: customer reviews. `POST /bookings/:id/review` is mounted before the Phase 5 bookings router.
+  const reviews = reviewRouters({ events: deps.reviewEvents, now: deps.now });
+  v1.use('/bookings', reviews.bookings);
+  v1.use('/reviews', reviews.reviews);
   // Phase 5: customer bookings.
   v1.use(
     '/bookings',

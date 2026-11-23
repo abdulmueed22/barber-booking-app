@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@barber/shared';
-import { inArray, like } from 'drizzle-orm';
+import { inArray, like, or } from 'drizzle-orm';
 import { db } from '../db/client';
-import { bookings, shops, users } from '../db/schema';
+import { bookings, reviews, shops, users } from '../db/schema';
 import { signAccessToken } from '../lib/tokens';
 
 /**
@@ -29,7 +29,10 @@ export async function createTestUser(
   return { id: row.id, email, name, role, cookie: cookieFor({ id: row.id, role }) };
 }
 
-/** Deletes the users with this email prefix, their shops (cascading shop data) and those shops' bookings. */
+/**
+ * Deletes the users with this email prefix, their shops (cascading shop data), those shops' bookings, and the
+ * reviews that point at any of them (reviews restrict deletes of bookings, shops and users).
+ */
 export async function deleteTestUsers(prefix: string): Promise<void> {
   const owners = await db
     .select({ id: users.id })
@@ -42,6 +45,14 @@ export async function deleteTestUsers(prefix: string): Promise<void> {
     .from(shops)
     .where(inArray(shops.ownerId, ownerIds));
   const shopIds = shopRows.map((s) => s.id);
+  await db
+    .delete(reviews)
+    .where(
+      or(
+        inArray(reviews.customerId, ownerIds),
+        shopIds.length > 0 ? inArray(reviews.shopId, shopIds) : undefined,
+      ),
+    );
   await db.delete(bookings).where(inArray(bookings.customerId, ownerIds));
   if (shopIds.length > 0) {
     await db.delete(bookings).where(inArray(bookings.shopId, shopIds));

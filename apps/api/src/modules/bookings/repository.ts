@@ -21,7 +21,7 @@ import {
   sql,
 } from 'drizzle-orm';
 import type { DbOrTx, DbTx } from '../../db/client';
-import { bookingServices, bookings, shops, staff, users } from '../../db/schema';
+import { bookingServices, bookings, reviews, shops, staff, users } from '../../db/schema';
 import type { Range } from '../availability/time-off';
 
 /** Drizzle queries of the bookings module (spec 5.3, 5.6). Explicit columns; `customer_id` is never returned to clients. */
@@ -155,6 +155,10 @@ const bookingColumns = {
   staffId: staff.id,
   staffName: staff.name,
   services: serviceLines,
+  reviewId: reviews.id,
+  reviewRating: reviews.rating,
+  reviewCreatedAt: reviews.createdAt,
+  reviewIsHidden: reviews.isHidden,
 };
 
 export type BookingRow = {
@@ -185,6 +189,8 @@ export type BookingRow = {
   };
   staff: { id: string; name: string };
   services: BookingServiceLine[];
+  /** The booking's review, hidden or not (Phase 7). */
+  review: { id: string; rating: number; createdAt: Date; isHidden: boolean } | null;
 };
 
 type RawRow = Awaited<ReturnType<typeof selectBookings>>[number];
@@ -194,7 +200,8 @@ function selectBookings(db: DbOrTx) {
     .select(bookingColumns)
     .from(bookings)
     .innerJoin(shops, eq(shops.id, bookings.shopId))
-    .innerJoin(staff, eq(staff.id, bookings.staffId));
+    .innerJoin(staff, eq(staff.id, bookings.staffId))
+    .leftJoin(reviews, eq(reviews.bookingId, bookings.id));
 }
 
 function toRow(r: RawRow): BookingRow {
@@ -226,6 +233,15 @@ function toRow(r: RawRow): BookingRow {
     },
     staff: { id: r.staffId, name: r.staffName },
     services: toServiceLines(r.services),
+    review:
+      r.reviewId && r.reviewRating !== null && r.reviewCreatedAt && r.reviewIsHidden !== null
+        ? {
+            id: r.reviewId,
+            rating: r.reviewRating,
+            createdAt: r.reviewCreatedAt,
+            isHidden: r.reviewIsHidden,
+          }
+        : null,
   };
 }
 

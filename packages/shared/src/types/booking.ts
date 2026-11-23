@@ -1,5 +1,6 @@
 import type { SlotsDayReason } from '../booking/constants';
 import type { BookingActor, BookingStatus } from '../enums';
+import type { BookingReviewState } from './review';
 
 /** Response types of the slots and booking routes (Phase 5). Times are ISO UTC strings. */
 
@@ -45,6 +46,10 @@ export type BookingSummary = {
   /** Computed by the API at request time (2-hour rule, active status). */
   canCancel: boolean;
   canReschedule: boolean;
+  /** The booking's review, hidden or not (Phase 7). */
+  review: BookingReviewState | null;
+  /** status === 'completed' && review === null. */
+  canReview: boolean;
 };
 
 export type BookingDetail = Omit<BookingSummary, 'shop'> & {

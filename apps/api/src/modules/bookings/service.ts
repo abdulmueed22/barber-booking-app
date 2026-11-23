@@ -28,6 +28,7 @@ import {
   resolveBookingInputs,
   slotsResponse,
 } from '../availability/slots-service';
+import { canEditReview, canReviewBooking } from '../reviews/rules';
 import { emitSafely, noopBookingEvents, type BookingEvents } from './events';
 import * as repo from './repository';
 
@@ -72,6 +73,10 @@ export function toSummary(row: repo.BookingRow, now: Date): BookingSummary {
     services: row.services,
     canCancel: can,
     canReschedule: can,
+    review: row.review
+      ? { id: row.review.id, rating: row.review.rating, canEdit: canEditReview(row.review, now) }
+      : null,
+    canReview: canReviewBooking({ status: row.status, hasReview: row.review !== null }),
   };
 }
 
