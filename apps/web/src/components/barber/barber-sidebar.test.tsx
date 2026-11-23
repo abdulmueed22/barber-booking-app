@@ -28,6 +28,18 @@ describe('BarberSidebar', () => {
     window.innerWidth = desktopWidth;
   });
 
+  it('lists Calendar right after Dashboard', () => {
+    nav.pathname = '/barber/calendar';
+    renderWithClient(
+      <SidebarProvider>
+        <BarberSidebar shop={makeShop()} />
+      </SidebarProvider>,
+    );
+    const links = screen.getAllByRole('link').map((l) => l.textContent);
+    expect(links.slice(1, 3)).toEqual(['Dashboard', 'Calendar']);
+    expect(screen.getByRole('link', { name: 'Calendar' })).toHaveAttribute('aria-current', 'page');
+  });
+
   it('marks active link with aria-current', () => {
     nav.pathname = '/barber/services';
     renderWithClient(

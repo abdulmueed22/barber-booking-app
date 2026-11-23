@@ -2,6 +2,7 @@
 
 import { SHOP_STATUS_LABELS, type MyShop } from '@barber/shared';
 import {
+  CalendarDays,
   Clock,
   LayoutDashboard,
   Loader2,
@@ -33,9 +34,10 @@ import { cn } from '@/lib/utils';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-/** Only pages that exist. Calendar, bookings and reviews join in Phases 6 and 7. */
+/** Only pages that exist. Reviews join in Phase 7. */
 export const BARBER_NAV: readonly NavItem[] = [
   { href: '/barber', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/barber/calendar', label: 'Calendar', icon: CalendarDays },
   { href: '/barber/shop', label: 'Shop profile', icon: Store },
   { href: '/barber/services', label: 'Services', icon: Scissors },
   { href: '/barber/staff', label: 'Staff', icon: Users },

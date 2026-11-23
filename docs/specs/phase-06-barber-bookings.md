@@ -708,3 +708,13 @@ Commit titles keep the BUILDPLAN numbers even though 6.4 is built second.
   from the calendar, list or dashboard cache it was opened from, so optimistic patches show without a second query
 - New `walk-in-button.tsx` holds the "Add walk-in" button with its disabled-with-tooltip state for shops that are not
   approved; `lib/walk-in.ts` holds the pure time helpers (next 5-minute mark, end time)
+
+**6.2**
+- `day-grid.tsx`, `week-grid.tsx` and `time-axis.tsx` are one `time-grid.tsx`: both views are the same grid with
+  different columns (staff for a day, days for a week), built by `buildColumns` in `booking-calendar.tsx`
+- `AgendaItem` (in `agenda-list.tsx`) is the shared booking card, reused by the dashboard's schedule in 6.5
+- The calendar's own **Add walk-in** button opens the same `WalkInDialog`, so a click on an empty cell can pass staff and
+  time. For a shop that is not approved it is disabled with a `title` instead of the tooltip wrapper
+- Pending actions are tracked in a tiny query-cache entry (`pendingActionKey`), so a block, card or sheet anywhere shows
+  the spinner for a booking in flight
+- `BOOKING_STATUS_ICONS` is now exported from the Phase 5 `booking-status-badge.tsx`, so blocks and badges share icons

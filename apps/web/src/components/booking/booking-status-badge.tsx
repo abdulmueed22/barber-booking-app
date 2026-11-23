@@ -3,7 +3,8 @@ import { CheckCheck, CircleCheck, CircleX, Clock, UserX, type LucideIcon } from 
 import { bookingStatusLabel, bookingStatusTone } from '@/lib/booking-status';
 import { cn } from '@/lib/utils';
 
-const ICONS: Record<BookingStatus, LucideIcon> = {
+/** Status icons, so status never relies on colour alone. */
+export const BOOKING_STATUS_ICONS: Record<BookingStatus, LucideIcon> = {
   pending: Clock,
   confirmed: CircleCheck,
   completed: CheckCheck,
@@ -19,7 +20,7 @@ export function BookingStatusBadge({
   status: BookingStatus;
   className?: string;
 }) {
-  const Icon = ICONS[status];
+  const Icon = BOOKING_STATUS_ICONS[status];
   return (
     <span
       className={cn(

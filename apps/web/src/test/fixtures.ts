@@ -124,3 +124,46 @@ export function makeBookingDetail(
     ...overrides,
   };
 }
+
+export function makeBarberBooking(
+  overrides: Partial<import('@barber/shared').BarberBooking> = {},
+): import('@barber/shared').BarberBooking {
+  return {
+    id: 'bb-1',
+    status: 'pending',
+    startsAt: '2030-01-07T05:00:00.000Z', // 10:00 in Karachi
+    endsAt: '2030-01-07T05:30:00.000Z',
+    totalPrice: 800,
+    staff: { id: 'owner', name: 'Owner Barber' },
+    services: [{ serviceId: 's1', name: 'Haircut', price: 800, durationMin: 30 }],
+    customer: { name: 'Ali Khan', phone: '03001234567', email: 'ali@example.com' },
+    isWalkIn: false,
+    walkInName: null,
+    note: null,
+    cancelReason: null,
+    cancelledBy: null,
+    cancelledAt: null,
+    createdAt: '2030-01-01T10:00:00.000Z',
+    actions: ['confirm', 'cancel'],
+    ...overrides,
+  };
+}
+
+export function makeBarberCalendar(
+  overrides: Partial<import('@barber/shared').BarberCalendar> = {},
+): import('@barber/shared').BarberCalendar {
+  return {
+    timezone: 'Asia/Karachi',
+    view: 'day',
+    from: '2030-01-07',
+    to: '2030-01-07',
+    days: [{ date: '2030-01-07', isClosed: false, opensAt: '10:00', closesAt: '20:00' }],
+    staff: [
+      { id: 'owner', name: 'Owner Barber', photoUrl: null, isActive: true },
+      { id: 'bilal', name: 'Bilal', photoUrl: null, isActive: true },
+    ],
+    timeOff: [],
+    bookings: [],
+    ...overrides,
+  };
+}
