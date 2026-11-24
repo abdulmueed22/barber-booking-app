@@ -43,7 +43,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
-| 9 Admin panel (M3) | Draft | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
+| 9 Admin panel (M3) | Approved | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-24: Phase 9 spec approved with §6 answers as proposed: `cities` table drives the filter list while the barber city stays free text with suggestions; `ShopEvents` gains `suspended`/`reactivated`; no auto-cancel of bookings on suspend or deactivate; no photo reports (Photos tab lists every upload); "remove user" = deactivate; migration renumbered to `0007_admin`. ARCHITECTURE.md updated? no (in the build, §5/§7/§8)
 - 2026-11-24: Phase 8 build rules recorded: one `EmailSender` (console/resend via fetch/smtp pooled Nodemailer), templates pure with escaped values and `EMAIL_COLORS` as the only copied hex; background notifier (`setImmediate` queue + `drain()`, ids-only failure logs, bell rows then emails); bell polls `GET /notifications?limit=10` every 60 s with `meta.unreadCount`; reminders claim-then-send with `FOR UPDATE SKIP LOCKED`, at most once, partial index `bookings_reminder_due_idx`; `ENABLE_LOCAL_CRON` dev-only; email verification required only for `POST /bookings`. ARCHITECTURE.md updated? yes (§6, §10, §13)
 - 2026-11-24: `CRON_SECRET=change-me` is accepted outside production so a fresh `.env` starts; production refuses it and needs 16+ chars (spec 8 §8 note 1). `formatPrice` moved to `@barber/shared`. ARCHITECTURE.md updated? yes (§13)
 
