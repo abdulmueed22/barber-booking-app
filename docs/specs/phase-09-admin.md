@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 09 — Admin panel (BUILDPLAN) |
-| Status | Implemented |
+| Status | Reviewed |
 | Milestone | **M3** — feature-complete without AI (reviews, notifications, admin) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |

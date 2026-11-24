@@ -12,10 +12,10 @@
 
 ## Current status
 
-- **Current phase:** Phase 9 — Admin panel **Implemented** (2026-11-24, 8/8 tasks, full suite green). Next: `/review-phase 9`
-- **Next task:** `/review-phase 9`. Human: C: drive is full (work runs with TEMP/TMP/npm cache on F:); Phase 7, 8 and 9 live Chrome checks after `npm run db:seed` (resets every table). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/review-phase 9` (M3 is reached when it passes)
-- **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
+- **Current phase:** Phase 9 — Admin panel **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-09-review.md`). **M3 reached.** Next: Phase 10 — RAG chatbot
+- **Next task:** `/spec-phase 10`. Optional: fix the Phase 9 Medium (retired category blocks service edits). Human: C: drive is full (run npm with TEMP/TMP/npm cache on F:); Phase 7, 8 and 9 live Chrome checks after `npm run db:seed` (resets every table); Google AI Studio key for Phase 10. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/spec-phase 10`
+- **Last milestone reached:** M3 (2026-11-24, Phase 9 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
 
@@ -23,7 +23,7 @@
 
 - ✅ **M1** App runs: register, log in, barber creates shop (end of Phase 3) — verified live 2026-11-18; Nominatim search still open
 - ✅ **M2** Core product: search + booking + barber booking management (end of Phase 6) — checked live and reviewed 2026-11-23
-- ⬜ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9)
+- ✅ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9) — reviewed 2026-11-24; live Chrome checks of Phases 7–9 still open
 - ⬜ **M4** RAG chatbot live (end of Phase 10)
 - ⬜ **M5** Deployed on free hosting, README done (end of Phase 12)
 
@@ -43,7 +43,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
-| 9 Admin panel (M3) | Approved | ✅ | ⬜ | `docs/specs/phase-09-admin.md` |
+| 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | Draft | ⬜ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
@@ -224,6 +224,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 9 review (PASS WITH NOTES): **Medium** — a barber cannot save a service whose category an admin retired: the dialog keeps the "(retired)" category but `services/service.ts` `checkCategory` rejects inactive categories on update (should allow keeping the current one; add test "update keeps a retired category"). **Low** — `/admin/stats` runs 5 queries (spec allows 4; comment says four). **Low** — remote DB connection timeouts can fail a whole DB test file in `beforeAll` (raise test `connectionTimeoutMillis` or retry)
 - Phase 9: live Chrome check (spec 9 §7) not run in the build (needs `npm run db:seed` on the shared dev DB). Flaky under full-suite load, pass alone: `jobs.db.test.ts` "sends the 24 h reminder once" (30 s timeout on remote DB), `reschedule-dialog.test.tsx` "confirms the new time". Full API suite now takes 30+ min (DB files run one at a time against Neon). The `0007` cities back-fill has no automated test
 - Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
 - Phase 8 review (Low): a late 24 h run (outage, cold start, delayed schedule) sends "tomorrow at …" for a booking a few hours away; spec 8.4 rules 2 and 4 disagree. Narrow the window (e.g. `> now + 23h`) or word the subject by shop-local date
@@ -323,6 +324,11 @@ Newest first. Keep each entry to 3–6 lines.
 - Tests: lint and typecheck clean; shared 88, web 392; full API run was still in progress at this commit (result in the Phase 8 review entry). New: env, email, templates, notifier (emails + bell rows), notifications API, jobs, cronSecret, verify-email, bookings events wiring, bell/banner/verify-view UI
 - Deviations in spec 8 §8 (12 notes): change-me placeholder in dev, shared `formatPrice`, admin cancels notify both, `.db.test.ts` names, real reminder column names, mixed 2.6 commit
 - Next: `/review-phase 8`
+
+### 2026-11-24 — Phase 9 review
+- Step: `/review-phase 9` (quick) → `phase-reviewer` on `3caa238..79a285a`: **PASS WITH NOTES**, no Critical/High. Report `docs/reviews/phase-09-review.md`
+- Notes: 1 Medium (retired category blocks service edits), 2 Low (5 stats queries vs 4; remote DB timeouts in test `beforeAll`), under Known issues
+- Spec 9 → Reviewed. **M3 reached.** Next: `/spec-phase 10`
 
 ### 2026-11-24 — Phase 9 build
 - Step: `/build-phase 9` from base `3caa238`; commits `1aa0680` (9.1) … `1bb8e1c` (9.8) plus `bf941e7` (chart lint fix). All 8 tasks ✅
