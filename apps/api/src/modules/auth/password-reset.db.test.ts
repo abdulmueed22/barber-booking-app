@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../app';
 import { db, pool } from '../../db/client';
 import { passwordResetTokens, refreshTokens, users } from '../../db/schema';
+import { MemoryEmailSender, type EmailSender } from '../../lib/email';
 import { hashToken } from '../../lib/tokens';
 import { runDbTests } from '../../test/db';
 import type { ResetLink } from './reset-link';
@@ -85,6 +86,32 @@ describe.skipIf(!runDbTests)('password reset (real database)', () => {
     expect(outbox).toHaveLength(1);
     expect(outbox[0]?.to).toBe(email);
     expect(outbox[0]?.url).toMatch(/^http:\/\/localhost:3000\/reset-password\?token=[\w-]{43}$/);
+  });
+
+  it('forgot emails the reset link through an injected MemoryEmailSender', async () => {
+    const { email } = await registerUser();
+    const sender = new MemoryEmailSender();
+    const app = createApp({ pingDb: () => Promise.resolve(), emailSender: sender });
+
+    const res = await request(app).post('/api/v1/auth/forgot-password').send({ email });
+
+    expect(res.status).toBe(202);
+    expect(sender.sent).toHaveLength(1);
+    expect(sender.sent[0]?.to).toBe(email);
+    expect(sender.sent[0]?.text).toMatch(/\/reset-password\?token=[\w-]{43}/);
+  });
+
+  it('forgot does not wait for a sender that never resolves', async () => {
+    const { email } = await registerUser();
+    const hanging: EmailSender = { send: () => new Promise<void>(() => {}) };
+    const app = createApp({ pingDb: () => Promise.resolve(), emailSender: hanging });
+
+    const res = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email })
+      .timeout(5_000);
+
+    expect(res.status).toBe(202);
   });
 
   it('forgot returns the same 202 for an unknown email and delivers nothing', async () => {

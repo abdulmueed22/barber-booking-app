@@ -1,33 +1,23 @@
-import type { Logger } from 'pino';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { MemoryEmailSender } from '../../lib/email';
 import { createDeliverResetLink } from './reset-link';
 
-function fakeLogger() {
-  const info = vi.fn();
-  const warn = vi.fn();
-  return { log: { info, warn } as unknown as Logger, info, warn };
-}
-
-const link = { to: 'ali@example.com', url: 'http://localhost:3000/reset-password?token=abc' };
+const link = {
+  to: 'ali@example.com',
+  name: 'Ali',
+  url: 'http://localhost:3000/reset-password?token=abc',
+};
 
 describe('deliverResetLink', () => {
-  it('deliverResetLink logs the url outside production', async () => {
-    const { log, info, warn } = fakeLogger();
-    await createDeliverResetLink(log, 'development')(link);
+  it('emails the reset link through the sender', async () => {
+    const sender = new MemoryEmailSender();
+    await createDeliverResetLink(sender)(link);
 
-    expect(info).toHaveBeenCalledWith(
-      { event: 'password_reset_link', to: link.to, url: link.url },
-      'Password reset link',
-    );
-    expect(warn).not.toHaveBeenCalled();
-  });
-
-  it('never logs the url in production', async () => {
-    const { log, info, warn } = fakeLogger();
-    await createDeliverResetLink(log, 'production')(link);
-
-    expect(info).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledOnce();
-    expect(JSON.stringify(warn.mock.calls)).not.toContain('token=abc');
+    expect(sender.sent).toHaveLength(1);
+    const [email] = sender.sent;
+    expect(email?.to).toBe(link.to);
+    expect(email?.subject).toMatch(/reset/i);
+    expect(email?.text).toContain(link.url);
+    expect(email?.html).toContain('reset-password?token=abc');
   });
 });

@@ -9,6 +9,7 @@ import type {
 import type { Logger } from 'pino';
 import type { Db, DbOrTx } from '../../db/client';
 import { env } from '../../config/env';
+import { createEmailSender, type EmailSender } from '../../lib/email';
 import { AppError } from '../../lib/errors';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import {
@@ -32,10 +33,14 @@ export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export type AuthServiceDeps = {
   db: Db;
   logger: Logger;
-  /** Defaults to the console-log stub until the email service (8.1). */
+  /** Defaults to `createEmailSender(env)` (8.1). Tests pass a `MemoryEmailSender`. */
+  emailSender?: EmailSender;
+  /** Defaults to emailing the link through `emailSender`. */
   deliverResetLink?: DeliverResetLink;
   appUrl?: string;
 };
+
+const errorName = (error: unknown) => (error instanceof Error ? error.name : typeof error);
 
 function isUniqueViolation(error: unknown, constraint: string): boolean {
   let current: unknown = error;
@@ -50,9 +55,13 @@ function isUniqueViolation(error: unknown, constraint: string): boolean {
 export function createAuthService({
   db,
   logger,
-  deliverResetLink = createDeliverResetLink(logger),
+  emailSender,
+  deliverResetLink,
   appUrl = env.APP_URL,
 }: AuthServiceDeps) {
+  const sender = emailSender ?? createEmailSender(env, logger);
+  const sendResetLink = deliverResetLink ?? createDeliverResetLink(sender);
+
   /** Inserts a refresh token row and signs an access token for the user's current role. */
   async function issueSession(tx: DbOrTx, user: repo.PublicUserRow): Promise<Session> {
     const refreshToken = generateOpaqueToken();
@@ -179,7 +188,15 @@ export function createAuthService({
     });
     const url = new URL('/reset-password', appUrl);
     url.searchParams.set('token', token);
-    await deliverResetLink({ to: found.email, url: url.toString() });
+    // Not awaited (spec 8.1 rule 6): the response time no longer depends on mail delivery.
+    void sendResetLink({ to: found.email, name: found.name, url: url.toString() }).catch(
+      (error: unknown) => {
+        logger.error(
+          { event: 'password_reset_email_failed', userId: found.id, err: errorName(error) },
+          'Password reset email failed',
+        );
+      },
+    );
   }
 
   /** Uses a reset link once, sets the new password and logs the user out everywhere. */

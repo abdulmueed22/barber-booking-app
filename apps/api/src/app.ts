@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { DEFAULT_NOMINATIM_USER_AGENT, env } from './config/env';
 import { db, pingDb } from './db/client';
 import { createCloudinaryStore, type ImageStore } from './lib/cloudinary';
+import { createEmailSender, type EmailSender } from './lib/email';
 import { createNominatimGeocoder, type Geocoder } from './lib/geocode';
 import { logger } from './lib/logger';
 import { authenticate, authorize } from './middleware/auth';
@@ -50,6 +51,8 @@ export type AppDeps = {
   bookingEvents?: BookingEvents;
   /** Review side effects (in-app notifications in 8.3). Default is a no-op. */
   reviewEvents?: ReviewEvents;
+  /** Auth emails (reset and verify links). Defaults to the `EMAIL_PROVIDER` sender; tests pass a memory sender. */
+  emailSender?: EmailSender;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -60,6 +63,13 @@ function envGeocoder(): Geocoder {
     countryCodes: env.GEOCODE_COUNTRY_CODES,
   });
   return sharedGeocoder;
+}
+
+/** One email sender per process (the SMTP provider keeps a pooled connection). */
+let sharedEmailSender: EmailSender | undefined;
+export function envEmailSender(): EmailSender {
+  sharedEmailSender ??= createEmailSender(env, logger);
+  return sharedEmailSender;
 }
 
 function envImageStore(): ImageStore {
@@ -113,7 +123,10 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   );
   v1.use(
     '/auth',
-    authRoutes(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),
+    authRoutes({
+      emailSender: deps.emailSender ?? envEmailSender(),
+      ...(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),
+    }),
   );
 
   // Phase 3: the barber's own shop. Every route needs a barber session (admins act from /admin).

@@ -1,13 +1,5 @@
-const wholeFormat = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
-const paisaFormat = new Intl.NumberFormat('en-PK', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** "PKR 1,200" (whole rupees) or "PKR 1,200.50". */
-export function formatPrice(value: number): string {
-  return `PKR ${(Number.isInteger(value) ? wholeFormat : paisaFormat).format(value)}`;
-}
+/** Shared with the API's emails, so a price reads the same everywhere. */
+export { formatPrice } from '@barber/shared';
 
 /** "45 min", "1 h", "1 h 15 min". */
 export function formatDuration(minutes: number): string {

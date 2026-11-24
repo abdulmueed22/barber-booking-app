@@ -11,3 +11,14 @@ export function sumServices(items: readonly { price: number; durationMin: number
   }
   return { totalPrice: paisa / 100, durationMin };
 }
+
+const wholeFormat = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
+const paisaFormat = new Intl.NumberFormat('en-PK', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** "PKR 1,200" (whole rupees) or "PKR 1,200.50". Shared by the web UI and the API's emails. */
+export function formatPrice(value: number): string {
+  return `PKR ${(Number.isInteger(value) ? wholeFormat : paisaFormat).format(value)}`;
+}

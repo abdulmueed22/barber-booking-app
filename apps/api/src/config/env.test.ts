@@ -22,6 +22,9 @@ describe('parseEnv', () => {
       BCRYPT_COST: 12,
       TRUST_PROXY_HOPS: 1,
       GEOCODE_COUNTRY_CODES: 'pk',
+      EMAIL_PROVIDER: 'console',
+      EMAIL_FROM: 'Barber Booking <no-reply@example.com>',
+      ENABLE_LOCAL_CRON: '0',
     });
     expect(Object.isFrozen(env)).toBe(true);
   });
@@ -114,5 +117,70 @@ describe('parseEnv', () => {
   it('TRUST_PROXY_HOPS defaults to 1', () => {
     expect(parseEnv(base).TRUST_PROXY_HOPS).toBe(1);
     expect(parseEnv({ ...base, TRUST_PROXY_HOPS: '2' }).TRUST_PROXY_HOPS).toBe(2);
+  });
+
+  describe('email and cron (Phase 8)', () => {
+    const prod = {
+      ...base,
+      NODE_ENV: 'production',
+      CLOUDINARY_CLOUD_NAME: 'demo',
+      CLOUDINARY_API_KEY: '1',
+      CLOUDINARY_API_SECRET: 's',
+      NOMINATIM_USER_AGENT: 'app (ops@example.com)',
+    };
+
+    it('resend without RESEND_API_KEY fails', () => {
+      expect(() => parseEnv({ ...base, EMAIL_PROVIDER: 'resend' })).toThrow(
+        /RESEND_API_KEY: Required when EMAIL_PROVIDER is resend/,
+      );
+      expect(
+        parseEnv({ ...base, EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 're_x' }).EMAIL_PROVIDER,
+      ).toBe('resend');
+    });
+
+    it('smtp needs all four SMTP vars', () => {
+      let message = '';
+      try {
+        parseEnv({ ...base, EMAIL_PROVIDER: 'smtp', SMTP_HOST: 'smtp.example.com' });
+      } catch (error) {
+        message = (error as Error).message;
+      }
+      expect(message).toMatch(/SMTP_PORT: Required/);
+      expect(message).toMatch(/SMTP_USER: Required/);
+      expect(message).toMatch(/SMTP_PASS: Required/);
+      expect(message).not.toMatch(/SMTP_HOST/);
+      const env = parseEnv({
+        ...base,
+        EMAIL_PROVIDER: 'smtp',
+        SMTP_HOST: 'smtp.example.com',
+        SMTP_PORT: '587',
+        SMTP_USER: 'user',
+        SMTP_PASS: 'pass',
+      });
+      expect(env.SMTP_PORT).toBe(587);
+    });
+
+    it('an empty EMAIL_FROM fails', () => {
+      expect(() => parseEnv({ ...base, EMAIL_FROM: '  ' })).toThrow(/EMAIL_FROM/);
+    });
+
+    it('CRON_SECRET is required in production', () => {
+      expect(() => parseEnv(prod)).toThrow(/CRON_SECRET: Required in production/);
+      expect(parseEnv({ ...prod, CRON_SECRET: 'x'.repeat(32) }).CRON_SECRET).toBe('x'.repeat(32));
+    });
+
+    it('CRON_SECRET change-me is rejected in production', () => {
+      expect(() => parseEnv({ ...prod, CRON_SECRET: 'change-me' })).toThrow(
+        /CRON_SECRET: Replace the change-me placeholder/,
+      );
+      // A fresh .env copied from .env.example still starts in development.
+      expect(parseEnv({ ...base, CRON_SECRET: 'change-me' }).CRON_SECRET).toBe('change-me');
+    });
+
+    it('CRON_SECRET shorter than 16 chars fails', () => {
+      expect(() => parseEnv({ ...base, CRON_SECRET: 'short-secret' })).toThrow(
+        /CRON_SECRET: Use at least 16 characters/,
+      );
+    });
   });
 });

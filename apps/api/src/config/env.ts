@@ -41,7 +41,30 @@ const envObject = z.object({
     .string()
     .regex(/^[a-z]{2}(,[a-z]{2})*$/, 'Use ISO country codes such as pk or pk,ae')
     .default('pk'),
+  /** Email delivery (Phase 8). `console` logs instead of sending. */
+  EMAIL_PROVIDER: z.enum(['console', 'resend', 'smtp']).default('console'),
+  EMAIL_FROM: z
+    .string()
+    .trim()
+    .min(1, 'Set a sender such as "Barber Booking <no-reply@example.com>"')
+    .default('Barber Booking <no-reply@example.com>'),
+  RESEND_API_KEY: optionalString,
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.coerce.number().int().min(1).max(65_535).optional(),
+  ),
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  /** Shared secret for `POST /jobs/*` (x-cron-secret). Jobs answer 503 when it is not set. */
+  CRON_SECRET: optionalString,
+  /** 1 runs the reminder job every 15 minutes in-process (development only). */
+  ENABLE_LOCAL_CRON: z.enum(['0', '1']).default('0'),
 });
+
+const SMTP_KEYS = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'] as const;
+/** The `.env.example` placeholder; fine for development, refused in production. */
+export const CRON_SECRET_PLACEHOLDER = 'change-me';
 
 export const DEFAULT_NOMINATIM_USER_AGENT = 'barber-booking-dev';
 
@@ -67,6 +90,38 @@ export const envSchema = envObject.superRefine((value, ctx) => {
     for (const key of CLOUDINARY_KEYS) {
       ctx.addIssue({ code: 'custom', path: [key], message: 'Required in production' });
     }
+  }
+  if (value.EMAIL_PROVIDER === 'resend' && value.RESEND_API_KEY === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['RESEND_API_KEY'],
+      message: 'Required when EMAIL_PROVIDER is resend',
+    });
+  }
+  if (value.EMAIL_PROVIDER === 'smtp') {
+    for (const key of SMTP_KEYS.filter((k) => value[k] === undefined)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: 'Required when EMAIL_PROVIDER is smtp',
+      });
+    }
+  }
+  const cron = value.CRON_SECRET;
+  if (value.NODE_ENV === 'production') {
+    if (cron === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'Required in production' });
+    } else if (cron === CRON_SECRET_PLACEHOLDER) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CRON_SECRET'],
+        message: 'Replace the change-me placeholder in production',
+      });
+    }
+  }
+  // The placeholder is allowed outside production so a fresh .env from .env.example starts.
+  if (cron !== undefined && cron !== CRON_SECRET_PLACEHOLDER && cron.length < 16) {
+    ctx.addIssue({ code: 'custom', path: ['CRON_SECRET'], message: 'Use at least 16 characters' });
   }
 });
 

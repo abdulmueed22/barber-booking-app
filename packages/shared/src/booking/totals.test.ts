@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sumServices } from './totals';
+import { formatPrice, sumServices } from './totals';
 
 describe('sumServices', () => {
   it('adds prices in paisa without float error', () => {
@@ -22,5 +22,12 @@ describe('sumServices', () => {
 
   it('returns zero for no services', () => {
     expect(sumServices([])).toEqual({ totalPrice: 0, durationMin: 0 });
+  });
+});
+
+describe('formatPrice', () => {
+  it('formats PKR with grouping', () => {
+    expect(formatPrice(1200)).toBe('PKR 1,200');
+    expect(formatPrice(1500.5)).toBe('PKR 1,500.50');
   });
 });

@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-23 |
 | Approved | 2026-11-23 (human: "spec approved", §6 answers as proposed) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `c0a2cee` |
 
 > **Gate note.** This spec was written early, at the human's request, while Phase 7 was `Implemented` but not yet
 > `Reviewed`. `/build-phase 8` must still wait until Phase 7's review passes. If the Phase 7 review changes
