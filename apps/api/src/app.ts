@@ -32,6 +32,7 @@ import { servicesRoutes } from './modules/services/routes';
 import { barberReviewRoutes } from './modules/reviews/barber-routes';
 import type { ReviewEvents } from './modules/reviews/events';
 import { reviewRouters } from './modules/reviews/routes';
+import type { ShopEvents } from './modules/shops/events';
 import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -51,6 +52,8 @@ export type AppDeps = {
   bookingEvents?: BookingEvents;
   /** Review side effects (in-app notifications in 8.3). Default is a no-op. */
   reviewEvents?: ReviewEvents;
+  /** Shop approve/reject side effects (8.2). Admin routes (9.2) call them; default is a no-op. */
+  shopEvents?: ShopEvents;
   /** Auth emails (reset and verify links). Defaults to the `EMAIL_PROVIDER` sender; tests pass a memory sender. */
   emailSender?: EmailSender;
 };
