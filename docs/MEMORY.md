@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 8 — Notifications **Implemented** (spec `docs/specs/phase-08-notifications.md`). Phase 9 spec is a Draft from a parallel session
-- **Next task:** `/review-phase 8`. Human: free space on the C: drive (623 MB free on 2026-11-24); optional real email (Brevo/Gmail SMTP or Resend, see spec 8 §3); Phase 7 and Phase 8 live Chrome checks after `npm run db:seed`. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/review-phase 8`
+- **Current phase:** Phase 8 — Notifications **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-08-review.md`). Next: Phase 9 — Admin panel (spec is a Draft from a parallel session)
+- **Next task:** human reviews and approves `docs/specs/phase-09-admin.md` (its migration must become `0007`), then `/build-phase 9`. Human: free space on the C: drive (623 MB free on 2026-11-24); optional real email (Brevo/Gmail SMTP or Resend, see spec 8 §3); Phase 7 and Phase 8 live Chrome checks after `npm run db:seed`. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** approve the Phase 9 spec, then `/build-phase 9`
 - **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -42,7 +42,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
-| 8 Notifications | Approved | ✅ | ⬜ | `docs/specs/phase-08-notifications.md` |
+| 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Draft | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
@@ -222,6 +222,11 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
+- Phase 8 review (Low): a late 24 h run (outage, cold start, delayed schedule) sends "tomorrow at …" for a booking a few hours away; spec 8.4 rules 2 and 4 disagree. Narrow the window (e.g. `> now + 23h`) or word the subject by shop-local date
+- Phase 8 review (Low): `bookings-events.db.test.ts` has a no-op assertion `calls <= 2`; remove it or assert the job is still pending
+- Test runs: never run two full API suites at once on the shared Neon DB; `seed.db.test.ts` truncates every table and breaks the other run (seen in the Phase 8 review)
+
 - Phase 8 → 9.2: admin approve/reject must call `emitShopSafely(shopEvents, 'approved' | 'rejected', …)` after commit (`modules/shops/events.ts`; `AppDeps.shopEvents` is already wired to the notifier in `server.ts`). Its "barber gets email" criterion is checked in Phase 9
 - Phase 8 → 9: migrations `0005_email_verification` and `0006_reminder_due_index` are taken; the draft Phase 9 spec's `0006_admin` must become `0007`. Phase 9 also plans a `bookings(starts_at)` index; the partial `bookings_reminder_due_idx` covers confirmed customer bookings only
 - Phase 8: live check (spec 8 §7) not run: register → verify link in the API log → banner gone → book → both emails in the log → barber bell within 60 s → confirm → customer bell. Needs the dev servers and Chrome
@@ -295,6 +300,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-24 — Phase 8 review
+- Step: `/review-phase 8` → `phase-reviewer` on `c0a2cee..599ef04`: **PASS WITH NOTES**, no Critical/High/Medium; 3 Low (under Known issues). Report `docs/reviews/phase-08-review.md`
+- Tests: lint, typecheck clean; web 392, shared 88; API 755 passed in the build's full run, with 4 failures caused by the reviewer's overlapping run on the same DB (seed test truncates tables); those files pass alone (17/17), and the reviewer's own failing files passed alone (21/21)
+- Spec 8 → Reviewed. No fixes needed
+- Next: approve the Phase 9 spec (renumber its migration to `0007`), then `/build-phase 9`
 
 ### 2026-11-24 — Phase 8 build
 - Step: `/build-phase 8` from base `c0a2cee`. Tasks: 8.1 ✅ `0179dd1` · 2.6 ✅ `0667e9c` · 8.2 ✅ `3d908b8` · 8.3 ✅ `c7c2563` · 8.4 ✅ `85ace5a` (+ `7e84b91` lint fix)
