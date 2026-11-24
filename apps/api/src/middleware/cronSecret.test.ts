@@ -1,3 +1,4 @@
+import type { ApiErrorBody } from '@barber/shared';
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ describe('cronSecret', () => {
     expect(secretsMatch('short', SECRET)).toBe(false);
     const res = await request(app(SECRET)).post('/job').set('x-cron-secret', 'short');
     expect(res.status).toBe(401);
-    expect(res.body.error.code).toBe('CRON_UNAUTHORIZED');
+    expect((res.body as ApiErrorBody).error.code).toBe('CRON_UNAUTHORIZED');
   });
 
   it('a missing header is rejected', async () => {
@@ -38,6 +39,6 @@ describe('cronSecret', () => {
   it('no configured secret answers 503 JOBS_DISABLED', async () => {
     const res = await request(app(undefined)).post('/job').set('x-cron-secret', SECRET);
     expect(res.status).toBe(503);
-    expect(res.body.error.code).toBe('JOBS_DISABLED');
+    expect((res.body as ApiErrorBody).error.code).toBe('JOBS_DISABLED');
   });
 });
