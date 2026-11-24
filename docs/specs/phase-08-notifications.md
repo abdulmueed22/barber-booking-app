@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 08 — Notifications (BUILDPLAN Phase 8, P1) plus deferred task 2.6 (email verification, P3) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M3 is reached at the end of Phase 9) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-23 |
@@ -549,4 +549,36 @@ Also in the build: update ARCHITECTURE §10 (notifier queue, who-hears-what matr
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+Built 2026-11-24 from base `c0a2cee`: 8.1 `0179dd1` · 2.6 `0667e9c` · 8.2 `3d908b8` · 8.3 `c7c2563` · 8.4 `85ace5a` (+ lint fix `7e84b91`).
+
+1. **`CRON_SECRET=change-me` outside production.** §3 says "at least 16 chars when set", but `.env.example` ships the
+   9-char placeholder, so a fresh `.env` would fail to start. The placeholder is accepted outside production (and still
+   refused in production); any other value needs 16+ chars
+2. **Price format.** `formatPrice` moved from `apps/web/src/lib/format.ts` to `@barber/shared` (web re-exports it), so
+   emails and UI match: `PKR 1,500` for whole rupees, `PKR 1,500.50` otherwise (§4 8.1 rule 5 showed `PKR 1,500.00`)
+3. **`ResetLink` gained `name`** so the reset email can greet the user. `deliverResetLink` now sends through
+   `EmailSender`; the `AppDeps.deliverResetLink` test hook is kept
+4. **Admin/system cancels** are not in the matrix. Neither party acted, so both get an email and a bell row (customer:
+   "Your booking was cancelled" + reason; barber: "Booking cancelled" + reason)
+5. **Test file names.** DB-backed tests use the project's `*.db.test.ts` suffix (the `db` Vitest project):
+   `notifier.db.test.ts`, `notifications.db.test.ts`, `jobs.db.test.ts`, `verify-email.db.test.ts` and
+   `bookings-events.db.test.ts` (spec: `bookings.events.test.ts`). The forgot-password cases went into the existing
+   `password-reset.db.test.ts` (spec: `auth.forgot.test.ts`)
+6. **Reminder column names.** The Phase 1 columns are `reminder24h_sent_at` / `reminder1h_sent_at` (Drizzle snake_case
+   puts no underscore before digits); the raw claim SQL uses those, not `reminder_24h_sent_at` as written in §4
+7. **Commit scope.** Because of a failed helper script, the `moveBooking` stamp reset (8.4) and the three 8.3/8.4 error
+   codes landed in the 2.6 commit `0667e9c`; a parallel session's Phase 9 MEMORY entry is in that commit too. The code
+   is unchanged by this; only the commit grouping differs
+8. **Error codes added:** `VERIFY_TOKEN_INVALID`, `ALREADY_VERIFIED`, `EMAIL_NOT_VERIFIED`, `NOTIFICATION_NOT_FOUND`,
+   `CRON_UNAUTHORIZED`, `JOBS_DISABLED`
+9. **Migrations:** `0005_email_verification` (table + `UPDATE users SET email_verified = true`) and
+   `0006_reminder_due_index`. Both applied to the dev database. The draft Phase 9 spec plans `0006_admin`; it must take
+   `0007`
+10. **Bell placement.** Public header between search and avatar; barber mobile top bar at the right end; barber sidebar
+    header on desktop only (`lg:`), so phones show one bell. The verify banner shows under the site header (public,
+    customer and auth pages), inline in `BarberShell`, and inline on the booking confirm step
+11. **Not verified live in a browser** this session (spec §7 live check). Local cron start was checked
+    (`local_cron_enabled` log with `ENABLE_LOCAL_CRON=1`); a 15-minute tick was not waited for. `cron.yml` skip path was
+    run locally (exit 0)
+12. **Flaky timeouts.** In the full API run during 2.6, two existing tests (`auth.db` hash check, `cancel-reschedule`
+    409) timed out while the web suite ran in parallel on a slow Neon connection; both pass on re-run (47/47)

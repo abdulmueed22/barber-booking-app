@@ -183,6 +183,13 @@ The frontend always calls relative URLs (`/api/v1/...`). Cookies are then first-
 
 **Roles:** `customer`, `barber`, `admin` (Postgres enum). Admins are created only by the seed script or another admin.
 
+**Email verification (task 2.6, Phase 8):** register emails a 24-hour, single-use link (`email_verification_tokens`,
+HMAC-hashed like reset tokens; consumed with one guarded `UPDATE … RETURNING`). `POST /auth/verify-email` needs no
+session (the token is the credential); the web page POSTs it on mount so link scanners cannot use it.
+`POST /auth/resend-verification` (3/hour per user) replaces older links. Only `POST /bookings` requires
+`email_verified` (403 `EMAIL_NOT_VERIFIED` before any slot work); users that existed before Phase 8 were marked
+verified by the migration. Reset and verify emails are sent without awaiting, so response time never depends on mail.
+
 ---
 
 ## 7. Database
@@ -304,13 +311,38 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 
 ## 10. Notifications and jobs
 
-- `lib/email.ts` exposes `sendEmail({ to, subject, html })`; provider chosen by `EMAIL_PROVIDER` (`resend` | `smtp` | `console`). `console` just logs, for local dev and tests
-- In-app notifications = rows in `notifications`; the bell polls `GET /notifications?unread=1` every 60 s (no websockets in v1)
-- Jobs are HTTP endpoints protected by header `x-cron-secret: $CRON_SECRET`:
-  - `POST /api/v1/jobs/reminders` — sends 24 h and 1 h reminders (idempotent: track `reminder_24h_sent_at`, `reminder_1h_sent_at` on bookings)
+- `lib/email.ts` exposes one `EmailSender` (`send({ to, subject, html, text })`) built by `createEmailSender(env)`;
+  `EMAIL_PROVIDER` picks `console` | `resend` (REST via `fetch`, no SDK) | `smtp` (one pooled Nodemailer transport).
+  `console` logs `to` + `subject` (and the text outside production, so dev can open links); production never logs a
+  body. Tests inject `MemoryEmailSender`. Templates are pure functions in `modules/notifications/templates/`, and
+  `templates/layout.ts` (`EMAIL_COLORS`) is the only place the §5-palette hex values are copied (email clients
+  ignore CSS variables)
+- **Notifier** (`modules/notifications/notifier.ts`): `createNotifier({ db, email, appUrl, logger })` returns the real
+  `bookingEvents`, `reviewEvents`, `shopEvents` and `drain()`. Every handler returns at once and queues one
+  `setImmediate` job that loads recipients fresh by id, inserts the bell rows (one `INSERT` per event) and sends
+  emails. A failure is logged as `notification_failed` with ids only, never an address or body; one recipient's
+  failure never stops the other's. `server.ts` builds it and drains it (max 5 s) on shutdown. `createApp` treats a
+  missing event dependency as a no-op, so tests opt in
+- **Who hears what:** nobody is told about their own action, except the customer's receipt of their own booking,
+  reschedule or cancellation. Barber emails name the customer only (never email or phone). Admin/system cancels tell
+  both sides. Reviews create bell rows only (no email). Inactive users get nothing. Full matrix: spec 8 §4
+- In-app notifications = rows in `notifications` (`type` validated by `NOTIFICATION_TYPES` in `@barber/shared`). The
+  bell polls `GET /notifications?limit=10` every 60 s while the tab is visible (no websockets in v1); `meta.unreadCount`
+  is always the caller's total unread, so one request feeds the badge. `PATCH /notifications/:id/read` (idempotent,
+  owner only) and `POST /notifications/read-all`
+- Jobs are HTTP endpoints protected by header `x-cron-secret: $CRON_SECRET` (SHA-256 + `timingSafeEqual`, 10/min per
+  IP; no secret configured → 503 `JOBS_DISABLED`):
+  - `POST /api/v1/jobs/reminders` — 24 h and 1 h reminders for **confirmed** bookings with an active customer.
+    **Claim, then send:** one `UPDATE … WHERE id IN (SELECT … FOR UPDATE SKIP LOCKED LIMIT 200) AND stamp IS NULL
+    RETURNING id` stamps `reminder_24h_sent_at` / `reminder_1h_sent_at` before sending, so overlapping runs never
+    double-send. A failed send is logged and counted, not retried (at most once). A missed 24 h window is skipped;
+    bookings made inside a window skip that reminder. Rescheduling clears both stamps. Partial index
+    `bookings_reminder_due_idx` on `starts_at`
   - `POST /api/v1/jobs/auto-no-show` — optional
   - `POST /api/v1/jobs/reindex-shops` — re-embeds shops whose `updated_at > indexed_at`
-- Triggered by GitHub Actions `schedule:` (every 15 min) or cron-job.org in production; `node-cron` locally
+- Triggered by GitHub Actions `.github/workflows/cron.yml` (every 15 min; skips while the `API_URL` secret is unset)
+  in production; locally `ENABLE_LOCAL_CRON=1` runs the reminder service in-process with `node-cron` every 15 min
+  (never in production or test)
 
 ---
 
@@ -386,7 +418,8 @@ GROQ_API_KEY=
 EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIM=768
 CHAT_MIN_SIMILARITY=0.75
-CRON_SECRET=change-me
+CRON_SECRET=change-me             # >= 16 chars; required in production, where change-me is refused
+ENABLE_LOCAL_CRON=0               # 1 = reminder job every 15 min inside the dev API (Phase 8)
 SEED_DEMO_PASSWORD=             # db:seed only; demo-account password, default Demo@12345
 SEED_ALLOW_RESET=               # db:seed only; must be 1 when NODE_ENV=production (seed deletes all data)
 # Nominatim policy: app name + contact address (required in production)

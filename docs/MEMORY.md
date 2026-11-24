@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 7 — Reviews **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-07-review.md`). Next: Phase 8 — Notifications (spec already Approved)
-- **Next task:** `/build-phase 8`. Human: free space on the C: drive (it hit 0 GB on 2026-11-23); do the Phase 7 live Chrome check after `npm run db:seed` (resets every table). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/build-phase 8`
+- **Current phase:** Phase 8 — Notifications **Implemented** (spec `docs/specs/phase-08-notifications.md`). Phase 9 spec is a Draft from a parallel session
+- **Next task:** `/review-phase 8`. Human: free space on the C: drive (623 MB free on 2026-11-24); optional real email (Brevo/Gmail SMTP or Resend, see spec 8 §3); Phase 7 and Phase 8 live Chrome checks after `npm run db:seed`. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/review-phase 8`
 - **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -42,7 +42,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 5 Slots and booking | Approved | ✅ | ✅ | `docs/specs/phase-05-booking.md` |
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
-| 8 Notifications | Approved | ⬜ | ⬜ | `docs/specs/phase-08-notifications.md` |
+| 8 Notifications | Approved | ✅ | ⬜ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Draft | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
@@ -182,6 +182,9 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-24: Phase 8 build rules recorded: one `EmailSender` (console/resend via fetch/smtp pooled Nodemailer), templates pure with escaped values and `EMAIL_COLORS` as the only copied hex; background notifier (`setImmediate` queue + `drain()`, ids-only failure logs, bell rows then emails); bell polls `GET /notifications?limit=10` every 60 s with `meta.unreadCount`; reminders claim-then-send with `FOR UPDATE SKIP LOCKED`, at most once, partial index `bookings_reminder_due_idx`; `ENABLE_LOCAL_CRON` dev-only; email verification required only for `POST /bookings`. ARCHITECTURE.md updated? yes (§6, §10, §13)
+- 2026-11-24: `CRON_SECRET=change-me` is accepted outside production so a fresh `.env` starts; production refuses it and needs 16+ chars (spec 8 §8 note 1). `formatPrice` moved to `@barber/shared`. ARCHITECTURE.md updated? yes (§13)
+
 - 2026-11-23: Phase 8 spec approved with §6 answers as proposed: no email to a barber for their own confirm/cancel (customer still gets receipts of own actions), console email in production only warns at startup, notification settings left out (later with `/account/profile`), migration marks existing users verified, reminders for confirmed bookings only, reminders claim-then-send (at-most-once). ARCHITECTURE.md updated? no (in the build, §6/§10/§13)
 - 2026-11-23: Phase 7 review rules recorded in ARCHITECTURE §8: own completed booking once, 7-day edit window that keeps the reply, `recalcShopRating` under `lockShop` in the same transaction (Phase 9 hide must call it), one guarded barber reply at `/barber/reviews/:id/reply` (SRS path moved under the barber router), one report per user with `report_count + 1`, no auto-hide, moderation queue `report_count > 0 AND NOT is_hidden`. ARCHITECTURE.md updated? yes (§8)
 - 2026-11-23: Phase 7 spec approved with §6 answers as proposed: comment optional, no time limit after the visit, an edit keeps the barber reply, reply editable but not deletable, 7.4 ticked now with its queue page checked in 9.4. ARCHITECTURE.md updated? yes (§8, in the build)
@@ -218,6 +221,11 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 ---
 
 ## Known issues / blockers / TODO
+
+- Phase 8 → 9.2: admin approve/reject must call `emitShopSafely(shopEvents, 'approved' | 'rejected', …)` after commit (`modules/shops/events.ts`; `AppDeps.shopEvents` is already wired to the notifier in `server.ts`). Its "barber gets email" criterion is checked in Phase 9
+- Phase 8 → 9: migrations `0005_email_verification` and `0006_reminder_due_index` are taken; the draft Phase 9 spec's `0006_admin` must become `0007`. Phase 9 also plans a `bookings(starts_at)` index; the partial `bookings_reminder_due_idx` covers confirmed customer bookings only
+- Phase 8: live check (spec 8 §7) not run: register → verify link in the API log → banner gone → book → both emails in the log → barber bell within 60 s → confirm → customer bell. Needs the dev servers and Chrome
+- Phase 8: with `EMAIL_PROVIDER=console` no real email is sent; production logs `email_console_in_production` at startup until 12.x sets a provider
 
 - Phase 7: the live Chrome check (spec 7 §7) was not run during the build: it needs `npm run db:seed` on the shared dev DB, and the C: drive was full. Do it in the review or by hand: customer@demo.com reviews the unreviewed completed booking and edits it; barber@demo.com replies on /barber/reviews; the reply and new rating show on the public shop page (after the ~1 min cache); a third user reports a review; dark mode and 360 px
 - Machine: the C: drive ran out of space on 2026-11-23 (14 MB free). npm and Vitest write temp files there; the build ran with `TEMP`, `TMP` and `npm_config_cache` pointed at a folder on F:
@@ -287,6 +295,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-24 — Phase 8 build
+- Step: `/build-phase 8` from base `c0a2cee`. Tasks: 8.1 ✅ `0179dd1` · 2.6 ✅ `0667e9c` · 8.2 ✅ `3d908b8` · 8.3 ✅ `c7c2563` · 8.4 ✅ `85ace5a` (+ `7e84b91` lint fix)
+- Changed: `lib/email.ts`, `modules/notifications/*` (notifier, templates, bell API), `modules/jobs/*`, `middleware/cronSecret.ts`, auth verify routes, migrations 0005 + 0006 (applied to dev DB), `.github/workflows/cron.yml`; web bell, verify page and banner, popover
+- Tests: lint and typecheck clean; shared 88, web 392; full API run was still in progress at this commit (result in the Phase 8 review entry). New: env, email, templates, notifier (emails + bell rows), notifications API, jobs, cronSecret, verify-email, bookings events wiring, bell/banner/verify-view UI
+- Deviations in spec 8 §8 (12 notes): change-me placeholder in dev, shared `formatPrice`, admin cancels notify both, `.db.test.ts` names, real reminder column names, mixed 2.6 commit
+- Next: `/review-phase 8`
 
 ### 2026-11-24 — Phase 9 spec (written early)
 - Step: `/spec-phase 9` while Phase 8 is still being built (human request). Gate not met on purpose: `/build-phase 9` waits until Phase 8 is `Reviewed`
