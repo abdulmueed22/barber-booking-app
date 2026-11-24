@@ -45,23 +45,50 @@ export async function insertReport(
 }
 
 /**
- * The admin moderation queue query that task 9.4 reuses: reported, still visible reviews, most reported
- * first, then newest.
+ * Reports newer than the review's last moderation (task 9.4). "Keep" sets `moderated_at`, which clears the review
+ * from the queue without touching `report_count`; a new report brings it back.
  */
+export const newReportCount = sql<number>`(
+  SELECT count(*)::int FROM ${reviewReports} rr
+  WHERE rr.review_id = ${reviews.id}
+    AND rr.created_at > COALESCE(${reviews.moderatedAt}, '-infinity'::timestamptz)
+)`;
+
+/** The admin moderation queue: visible reviews with at least one report since their last moderation. */
+export const reportedQueueWhere = and(
+  eq(reviews.isHidden, false),
+  gt(reviews.reportCount, 0),
+  sql`${newReportCount} > 0`,
+);
+
+/** Newest report first among reviews with the most new reports (used by task 9.4). */
+export const reportedQueueOrder = [
+  desc(newReportCount),
+  desc(
+    sql`(SELECT max(rr.created_at) FROM ${reviewReports} rr WHERE rr.review_id = ${reviews.id})`,
+  ),
+  desc(reviews.id),
+];
+
+/** The moderation queue, minimal fields (Phase 7 test; the admin page uses `modules/admin/moderation`). */
 export async function listReportedReviews(
   db: DbOrTx,
   page: { page: number; limit: number },
-): Promise<{ id: string; shopId: string; rating: number; reportCount: number }[]> {
-  return db
+): Promise<
+  { id: string; shopId: string; rating: number; reportCount: number; newReportCount: number }[]
+> {
+  const rows = await db
     .select({
       id: reviews.id,
       shopId: reviews.shopId,
       rating: reviews.rating,
       reportCount: reviews.reportCount,
+      newReportCount,
     })
     .from(reviews)
-    .where(and(gt(reviews.reportCount, 0), eq(reviews.isHidden, false)))
-    .orderBy(desc(reviews.reportCount), desc(reviews.createdAt), desc(reviews.id))
+    .where(reportedQueueWhere)
+    .orderBy(...reportedQueueOrder)
     .limit(page.limit)
     .offset((page.page - 1) * page.limit);
+  return rows.map((r) => ({ ...r, newReportCount: Number(r.newReportCount) }));
 }

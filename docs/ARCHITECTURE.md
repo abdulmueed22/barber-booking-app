@@ -292,8 +292,13 @@ review at `/barber/reviews/:id/reply` (the SRS path moved under the barber route
 `NO_REPLY`), never deleted. Any logged-in user reports a visible review once (`review_reports` primary key → 409
 `ALREADY_REPORTED`, `report_count + 1` in the same transaction); one's own review is 403, a hidden review or a non-public
 shop's review is 404 (except for that shop's barber). Reports never hide a review automatically; the moderation queue
-lists `report_count > 0 AND NOT is_hidden`, most reported first. `ReviewEvents.created` and `replied` fire after commit
-with `{ id, shopId, rating }` only.
+lists visible reviews with at least one report newer than `reviews.moderated_at`, most new reports first (Phase 9).
+`ReviewEvents.created` and `replied` fire after commit with `{ id, shopId, rating }` only.
+
+**Moderation** (Phase 9, `modules/admin/moderation/`). Admin *keep* stamps `moderated_at` (the review leaves the queue,
+`report_count` stays honest, a later report brings it back). *Hide* and *unhide* take `lockShop`, flip `is_hidden`,
+stamp `moderated_at` and call `recalcShopRating` in one transaction. Gallery photos are hidden or unhidden the same
+guarded way; there is no photo report flow in v1. Every admin write logs one `admin_logs` row in its transaction.
 
 Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/slot-engine.ts` and unit-test them heavily (DST-free zone, but still test day edges, closed days, time off, multi-service durations).
 

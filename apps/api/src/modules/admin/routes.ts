@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
+import { moderationRoutes } from './moderation/routes';
 import { adminShopRoutes } from './shops/routes';
 import { adminUserRoutes } from './users/routes';
 
@@ -21,5 +22,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use(authenticate, authorize('admin'), noStore);
   router.use('/shops', adminShopRoutes({ events: deps.shopEvents }));
   router.use('/users', adminUserRoutes());
+  router.use(moderationRoutes());
   return router;
 }

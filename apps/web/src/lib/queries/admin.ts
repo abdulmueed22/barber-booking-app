@@ -1,6 +1,10 @@
 'use client';
 
 import type {
+  AdminPhotoItem,
+  AdminPhotoList,
+  AdminReviewItem,
+  AdminReviewList,
   AdminShopCounts,
   AdminShopDetail,
   AdminShopList,
@@ -119,6 +123,75 @@ export function useSetUserStatus(id: string) {
       void queryClient.invalidateQueries({ queryKey: adminKeys.logs });
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: adminKeys.users }),
+  });
+}
+
+// ---- 9.4 moderation ----
+
+export function useAdminReviews(view: 'reported' | 'hidden', page: number) {
+  return useQuery({
+    queryKey: [...adminKeys.reviews, view, page],
+    queryFn: () => api.get<AdminReviewList>(`/api/v1/admin/reviews${toQuery({ view, page })}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useModerateReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      ...body
+    }: {
+      id: string;
+      action: 'hide' | 'unhide' | 'keep';
+      reason?: string | undefined;
+    }) => api.patch<AdminReviewItem>(`/api/v1/admin/reviews/${encodeURIComponent(id)}`, body),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.reviews });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.logs });
+    },
+  });
+}
+
+export type PhotoListParams = {
+  view: 'visible' | 'hidden';
+  shopId?: string | undefined;
+  page: number;
+};
+
+export function useAdminPhotos(params: PhotoListParams) {
+  return useQuery({
+    queryKey: [...adminKeys.photos, params],
+    queryFn: () => api.get<AdminPhotoList>(`/api/v1/admin/photos${toQuery(params)}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useModeratePhoto() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'hide' | 'unhide' }) =>
+      api.patch<AdminPhotoItem>(`/api/v1/admin/photos/${encodeURIComponent(id)}`, { action }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.photos });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.logs });
+    },
+  });
+}
+
+/** Approved shops matching `q`, for the shop pickers of the photo and booking filters. */
+export function useShopOptions(q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...adminKeys.shops, 'options', q],
+    queryFn: async () =>
+      (
+        await api.get<AdminShopList>(
+          `/api/v1/admin/shops${toQuery({ status: 'approved', q: q || undefined, limit: 8 })}`,
+        )
+      ).data,
+    enabled,
+    staleTime: 60_000,
   });
 }
 
