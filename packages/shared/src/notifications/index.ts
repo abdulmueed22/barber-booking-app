@@ -11,6 +11,9 @@ export const NOTIFICATION_TYPES = [
   'review_replied',
   'shop_approved',
   'shop_rejected',
+  // Phase 9 (task 9.2)
+  'shop_suspended',
+  'shop_reactivated',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

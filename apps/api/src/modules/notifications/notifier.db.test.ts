@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { BookingDetail, BookingStatus } from '@barber/shared';
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, pool } from '../../db/client';
@@ -268,6 +268,40 @@ describe.skipIf(!runDbTests)('notifier emails (real database)', () => {
     expect(sender.sent[0]?.subject).toMatch(/needs changes/);
     expect(sender.sent[0]?.text).toContain('Reason: Add a real <photo>');
     expect(sender.sent[0]?.html).toContain('Add a real &lt;photo&gt;');
+  });
+
+  it('shop suspended emails the owner with the reason', async () => {
+    const { notifier } = setup(sender);
+    await notifier.shopEvents.suspended({ id: shop.shop.id, reason: 'Fake reviews reported' });
+    await notifier.drain();
+
+    expect(sender.sent).toHaveLength(1);
+    expect(sender.sent[0]?.to).toBe(barber.email);
+    expect(sender.sent[0]?.subject).toMatch(/suspended/);
+    expect(sender.sent[0]?.text).toContain('Reason: Fake reviews reported');
+    const [bell] = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, barber.id))
+      .orderBy(desc(notifications.createdAt))
+      .limit(1);
+    expect(bell).toMatchObject({ type: 'shop_suspended', body: 'Fake reviews reported' });
+  });
+
+  it('shop reactivated emails the owner', async () => {
+    const { notifier } = setup(sender);
+    await notifier.shopEvents.reactivated({ id: shop.shop.id });
+    await notifier.drain();
+
+    expect(sender.sent[0]?.to).toBe(barber.email);
+    expect(sender.sent[0]?.subject).toMatch(/live again/);
+    const [bell] = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, barber.id))
+      .orderBy(desc(notifications.createdAt))
+      .limit(1);
+    expect(bell).toMatchObject({ type: 'shop_reactivated', link: '/barber/shop' });
   });
 
   describe('bell rows (task 8.3)', () => {

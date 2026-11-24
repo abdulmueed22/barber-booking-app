@@ -1,17 +1,23 @@
 import { logger } from '../../lib/logger';
 
 /**
- * Shop status side effects (task 8.2). Admin approve/reject (task 9.2) calls these after its transaction commits;
+ * Shop status side effects (tasks 8.2, 9.2). The admin shop actions (task 9.2) call these after its transaction commits;
  * the real implementation is the notifier's `shopEvents`, passed through `AppDeps.shopEvents`.
  */
 export type ShopEvents = {
   approved(shop: { id: string }): Promise<void>;
   rejected(shop: { id: string; reason: string }): Promise<void>;
+  /** Admin suspended an approved shop (task 9.2). */
+  suspended(shop: { id: string; reason: string }): Promise<void>;
+  /** Admin made a suspended shop public again (task 9.2). */
+  reactivated(shop: { id: string }): Promise<void>;
 };
 
 export const noopShopEvents: ShopEvents = {
   approved: () => Promise.resolve(),
   rejected: () => Promise.resolve(),
+  suspended: () => Promise.resolve(),
+  reactivated: () => Promise.resolve(),
 };
 
 /** Runs an event and swallows its error: a failed notification never fails the request. */

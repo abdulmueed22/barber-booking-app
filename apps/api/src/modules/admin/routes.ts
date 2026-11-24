@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
+import { adminShopRoutes } from './shops/routes';
 
 export type AdminDeps = {
   /** Shop status side effects (Phase 8 notifier). Default is a no-op. */
@@ -14,8 +15,9 @@ export type AdminDeps = {
  * Mounted at /api/v1/admin (Phase 9). One middleware chain for every route: a session (401), the admin role
  * (403 FORBIDDEN for customers and barbers) and `Cache-Control: no-store`. Sub-routers are added per task.
  */
-export function adminRoutes(_deps: AdminDeps = {}): Router {
+export function adminRoutes(deps: AdminDeps = {}): Router {
   const router = Router();
   router.use(authenticate, authorize('admin'), noStore);
+  router.use('/shops', adminShopRoutes({ events: deps.shopEvents }));
   return router;
 }

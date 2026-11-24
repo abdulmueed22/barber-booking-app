@@ -8,7 +8,12 @@ import type { ShopEvents } from '../shops/events';
 import * as repo from './repository';
 import { bookingEmail, type BookingEmailKind } from './templates/booking';
 import { formatEmailTime } from './templates/layout';
-import { shopApprovedEmail, shopRejectedEmail } from './templates/shop';
+import {
+  shopApprovedEmail,
+  shopReactivatedEmail,
+  shopRejectedEmail,
+  shopSuspendedEmail,
+} from './templates/shop';
 
 /**
  * Every notification side effect (spec 8 §4 "Shared contracts"). Each handler returns at once and queues one
@@ -247,7 +252,20 @@ export function createNotifier({ db, email, appUrl, logger }: NotifierDeps): Not
 
   // ---- Shops ----
 
-  function shopHandler(event: 'approved' | 'rejected') {
+  type ShopEvent = keyof ShopEvents;
+
+  /** Bell row content per shop event (spec 8.3 row table, plus the Phase 9 suspend/reactivate rows). */
+  const SHOP_ROWS: Record<
+    ShopEvent,
+    { type: repo.NewNotification['type']; title: string; withReason: boolean }
+  > = {
+    approved: { type: 'shop_approved', title: 'Your shop is live', withReason: false },
+    rejected: { type: 'shop_rejected', title: 'Your shop needs changes', withReason: true },
+    suspended: { type: 'shop_suspended', title: 'Your shop is suspended', withReason: true },
+    reactivated: { type: 'shop_reactivated', title: 'Your shop is live again', withReason: false },
+  };
+
+  function shopHandler(event: ShopEvent) {
     return (shop: { id: string; reason?: string }) =>
       enqueue({ event: `shop_${event}`, shopId: shop.id }, async () => {
         const label = { event: `shop_${event}`, shopId: shop.id };
@@ -256,21 +274,27 @@ export function createNotifier({ db, email, appUrl, logger }: NotifierDeps): Not
           logger.warn(label, 'notification_skipped');
           return;
         }
-        const reason = shop.reason ?? found.shop.rejectReason;
+        const reason =
+          shop.reason || (event === 'rejected' ? found.shop.rejectReason : null) || null;
+        const plan = SHOP_ROWS[event];
         await insertRows(label, [
-          event === 'approved'
-            ? row(found.owner, 'shop_approved', 'Your shop is live', null, '/barber/shop')
-            : row(
-                found.owner,
-                'shop_rejected',
-                'Your shop needs changes',
-                reason ? clip(reason, 300) : null,
-                '/barber/shop',
-              ),
+          row(
+            found.owner,
+            plan.type,
+            plan.title,
+            plan.withReason && reason ? clip(reason, 300) : null,
+            '/barber/shop',
+          ),
         ]);
         const base = { name: found.owner.name, shopName: found.shop.name, appUrl };
         const rendered =
-          event === 'approved' ? shopApprovedEmail(base) : shopRejectedEmail({ ...base, reason });
+          event === 'approved'
+            ? shopApprovedEmail(base)
+            : event === 'rejected'
+              ? shopRejectedEmail({ ...base, reason })
+              : event === 'suspended'
+                ? shopSuspendedEmail({ ...base, reason })
+                : shopReactivatedEmail(base);
         await send(label, found.owner, rendered);
       });
   }
@@ -278,6 +302,8 @@ export function createNotifier({ db, email, appUrl, logger }: NotifierDeps): Not
   const shopEvents: ShopEvents = {
     approved: shopHandler('approved'),
     rejected: shopHandler('rejected'),
+    suspended: shopHandler('suspended'),
+    reactivated: shopHandler('reactivated'),
   };
 
   async function drain(): Promise<void> {

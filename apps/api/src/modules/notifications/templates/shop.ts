@@ -33,3 +33,33 @@ export function shopRejectedEmail({
     button: { label: 'Update my shop', url: appLink(appUrl, '/barber/shop') },
   });
 }
+
+export function shopSuspendedEmail({
+  name,
+  shopName,
+  appUrl,
+  reason,
+}: ShopEmailInput & { reason: string | null }): RenderedEmail {
+  return renderEmail({
+    subject: `${shopName} has been suspended`,
+    heading: 'Your shop is suspended',
+    paragraphs: [
+      `Hi ${name},`,
+      `${shopName} is hidden from customers and cannot take new bookings for now. Your existing bookings stay as they are.`,
+    ],
+    details: reason ? [{ label: 'Reason', value: reason }] : [],
+    button: { label: 'Open my shop', url: appLink(appUrl, '/barber/shop') },
+  });
+}
+
+export function shopReactivatedEmail({ name, shopName, appUrl }: ShopEmailInput): RenderedEmail {
+  return renderEmail({
+    subject: `${shopName} is live again`,
+    heading: 'Your shop is live again',
+    paragraphs: [
+      `Hi ${name},`,
+      `${shopName} was reactivated. Customers can find it and book appointments again.`,
+    ],
+    button: { label: 'Open my shop', url: appLink(appUrl, '/barber/shop') },
+  });
+}

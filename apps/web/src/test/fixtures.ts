@@ -239,3 +239,54 @@ export function makeAuthUser(
     ...overrides,
   };
 }
+
+/** An admin shop detail (Phase 9). */
+export function makeAdminShop(
+  overrides: Partial<import('@barber/shared').AdminShopDetail> = {},
+): import('@barber/shared').AdminShopDetail {
+  return {
+    id: 'shop-1',
+    name: 'Fade Studio',
+    slug: 'fade-studio',
+    city: 'Lahore',
+    area: 'Gulberg',
+    status: 'pending',
+    ownerId: 'owner-1',
+    ownerName: 'Bilal Barber',
+    ownerEmail: 'bilal@example.com',
+    ownerActive: true,
+    submittedAt: '2026-11-20T10:00:00.000Z',
+    approvedAt: null,
+    avgRating: 0,
+    reviewCount: 0,
+    createdAt: '2026-11-19T10:00:00.000Z',
+    description: null,
+    phone: '03001234567',
+    address: '12 Main Boulevard',
+    lat: 31.5,
+    lng: 74.3,
+    logoUrl: null,
+    coverUrl: null,
+    rejectReason: null,
+    timezone: 'Asia/Karachi',
+    autoConfirm: false,
+    minNoticeMin: 60,
+    maxDaysAhead: 30,
+    owner: {
+      id: 'owner-1',
+      name: 'Bilal Barber',
+      email: 'bilal@example.com',
+      phone: null,
+      isActive: true,
+      emailVerified: true,
+      createdAt: '2026-11-01T00:00:00.000Z',
+    },
+    hours: [],
+    services: [],
+    staff: [],
+    photos: [],
+    bookingStats: { upcomingActive: 3, completed: 0, cancelled: 0 },
+    history: [],
+    ...overrides,
+  };
+}

@@ -4,7 +4,12 @@ import type { BookingDetail } from '@barber/shared';
 import { passwordResetEmail, verifyEmail } from './auth';
 import { bookingEmail, type BookingEmailKind } from './booking';
 import { reminderEmail } from './reminder';
-import { shopApprovedEmail, shopRejectedEmail } from './shop';
+import {
+  shopApprovedEmail,
+  shopReactivatedEmail,
+  shopRejectedEmail,
+  shopSuspendedEmail,
+} from './shop';
 import { EMAIL_COLORS, escapeHtml, formatEmailTime, renderEmail } from './layout';
 
 const APP_URL = 'http://localhost:3000';
@@ -76,6 +81,8 @@ function samples(name: string): Record<string, RenderedEmail> {
     ),
     shopApproved: shopApprovedEmail({ name, shopName: name, appUrl: APP_URL }),
     shopRejected: shopRejectedEmail({ name, shopName: name, appUrl: APP_URL, reason: name }),
+    shopSuspended: shopSuspendedEmail({ name, shopName: name, appUrl: APP_URL, reason: name }),
+    shopReactivated: shopReactivatedEmail({ name, shopName: name, appUrl: APP_URL }),
     ...Object.fromEntries(
       (['24h', '1h'] as const).map((window) => [
         `reminder${window}`,
