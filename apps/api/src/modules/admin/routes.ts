@@ -4,6 +4,7 @@ import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
 import { moderationRoutes } from './moderation/routes';
 import { adminShopRoutes } from './shops/routes';
+import { adminStatsRoutes } from './stats/routes';
 import { adminUserRoutes } from './users/routes';
 
 export type AdminDeps = {
@@ -23,5 +24,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use('/shops', adminShopRoutes({ events: deps.shopEvents }));
   router.use('/users', adminUserRoutes());
   router.use(moderationRoutes());
+  router.use('/stats', adminStatsRoutes({ now: deps.now }));
   return router;
 }

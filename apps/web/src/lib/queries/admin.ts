@@ -6,6 +6,8 @@ import type {
   AdminReviewItem,
   AdminReviewList,
   AdminShopCounts,
+  AdminStats,
+  StatsRange,
   AdminShopDetail,
   AdminShopList,
   AdminUserDetail,
@@ -192,6 +194,16 @@ export function useShopOptions(q: string, enabled: boolean) {
       ).data,
     enabled,
     staleTime: 60_000,
+  });
+}
+
+// ---- 9.5 stats ----
+
+export function useAdminStats(range: StatsRange) {
+  return useQuery({
+    queryKey: [...adminKeys.stats, range],
+    queryFn: () => api.get<AdminStats>(`/api/v1/admin/stats${toQuery({ range })}`),
+    placeholderData: keepPreviousData,
   });
 }
 
