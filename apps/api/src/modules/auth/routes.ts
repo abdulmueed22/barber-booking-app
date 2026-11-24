@@ -4,6 +4,7 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  verifyEmailSchema,
 } from '@barber/shared';
 import { Router, type RequestHandler } from 'express';
 import { db } from '../../db/client';
@@ -29,6 +30,14 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
   const registerLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
   const forgotLimiter = createRateLimiter({ windowMs: 15 * 60_000, limit: 5 });
   const changePasswordLimiter = createRateLimiter({ windowMs: 60_000, limit: 10, byUser: true });
+  // Spec 2.6 rule 4: verify 10/min per IP, resend 3 per hour per user.
+  const verifyLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+  const resendLimiter = createRateLimiter({
+    windowMs: 60 * 60_000,
+    limit: 3,
+    byUser: true,
+    message: 'Too many verification emails. Try again in an hour.',
+  });
 
   router.use(noStore);
   router.post(
@@ -55,5 +64,12 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
     validate({ body: changePasswordSchema }),
     controller.changePassword,
   );
+  router.post(
+    '/verify-email',
+    verifyLimiter,
+    validate({ body: verifyEmailSchema }),
+    controller.verifyEmail,
+  );
+  router.post('/resend-verification', authenticate, resendLimiter, controller.resendVerification);
   return router;
 }

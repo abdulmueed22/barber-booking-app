@@ -33,6 +33,16 @@ export async function lockCustomer(tx: DbTx, customerId: string): Promise<void> 
   await tx.select({ id: users.id }).from(users).where(eq(users.id, customerId)).for('update');
 }
 
+/** Spec 2.6 rule 5: only `POST /bookings` needs a verified email. */
+export async function isEmailVerified(db: DbOrTx, userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ emailVerified: users.emailVerified })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  return row?.emailVerified ?? false;
+}
+
 export async function countUpcoming(db: DbOrTx, customerId: string, now: Date): Promise<number> {
   const [row] = await db
     .select({ n: count() })
@@ -321,6 +331,9 @@ export async function moveBooking(
       startsAt: change.startsAt,
       endsAt: change.endsAt,
       status: change.status,
+      // A new time gets fresh reminders (spec 8.4 rule 5).
+      reminder24hSentAt: null,
+      reminder1hSentAt: null,
       updatedAt: change.at,
     })
     .where(and(eq(bookings.id, id), inArray(bookings.status, ACTIVE)))

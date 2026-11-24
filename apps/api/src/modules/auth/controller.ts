@@ -5,6 +5,7 @@ import type {
   MessageResponse,
   RegisterBody,
   ResetPasswordBody,
+  VerifyEmailBody,
 } from '@barber/shared';
 import type { RequestHandler } from 'express';
 import { AppError } from '../../lib/errors';
@@ -77,7 +78,21 @@ export function createAuthController(service: AuthService) {
     res.status(200).json(body);
   };
 
+  const verifyEmail: RequestHandler = async (req, res) => {
+    await service.verifyEmail(req.body as VerifyEmailBody);
+    const body: MessageResponse = { message: 'Email verified' };
+    res.status(200).json(body);
+  };
+
+  const resendVerification: RequestHandler = async (req, res) => {
+    await service.resendVerification(req.user!.id);
+    const body: MessageResponse = { message: 'We sent a new verification link to your email.' };
+    res.status(202).json(body);
+  };
+
   return {
+    verifyEmail,
+    resendVerification,
     register,
     login,
     refresh,

@@ -48,6 +48,8 @@ const changeWindowClosed = () =>
     'CHANGE_WINDOW_CLOSED',
     'Bookings can be changed until 2 hours before the start',
   );
+const emailNotVerified = () =>
+  new AppError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email to book appointments');
 const bookingOverlap = () =>
   new AppError(409, 'BOOKING_OVERLAP', 'You already have a booking at this time');
 
@@ -151,6 +153,8 @@ export function createBookingService({
   /** `POST /bookings` (spec 5.3). */
   async function create(customerId: string, body: CreateBookingBody): Promise<BookingDetail> {
     const at = now();
+    // Before any slot work (spec 2.6).
+    if (!(await repo.isEmailVerified(db, customerId))) throw emailNotVerified();
     const shop = await loadBookableShop(db, body.shopId);
     const inputs = await resolveBookingInputs(db, shop.id, body.serviceIds, body.staffId);
     const startsAt = new Date(body.startsAt);

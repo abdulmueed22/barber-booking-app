@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -22,6 +23,7 @@ import {
   type FlowStep,
 } from '@/lib/booking-flow';
 import { formatDuration, formatPlace, formatPrice } from '@/lib/format';
+import { meQueryKey, useMe } from '@/lib/queries/auth';
 import { bookingKeys, useBookableShop, useCreateBooking, useSlots } from '@/lib/queries/bookings';
 import { BookingStepper } from './booking-stepper';
 import { BookingSummary } from './booking-summary';
@@ -169,6 +171,7 @@ function Flow({ shop }: { shop: PublicShop }) {
     enabled: step >= 3,
   });
   const create = useCreateBooking();
+  const me = useMe();
 
   // Focus the heading on every step change, so keyboard and screen reader users land on the new step.
   const firstRender = useRef(true);
@@ -204,11 +207,13 @@ function Flow({ shop }: { shop: PublicShop }) {
     go({ serviceIds, staff: stillEligible ? state.staff : 'any' }, 'replace');
   };
 
+  // Task 2.6: booking needs a verified email. Unknown (`me` not loaded) does not block; the API checks again.
+  const unverified = me.data?.emailVerified === false;
   const canContinue =
     (step === 1 && state.serviceIds.length > 0 && eligible.length > 0) ||
     step === 2 ||
     (step === 3 && slot !== null) ||
-    step === 4;
+    (step === 4 && !unverified);
 
   const next = () => {
     if (step === 1) go({ step: skipStaff ? 3 : 2 }, 'push');
@@ -246,6 +251,10 @@ function Flow({ shop }: { shop: PublicShop }) {
                 ? 'A service you picked is no longer available. Please check your services.'
                 : 'This barber can no longer do these services. Pick another barber.',
             );
+          } else if (code === 'EMAIL_NOT_VERIFIED') {
+            // Refreshing `me` shows the verify banner with its resend button instead of a generic error.
+            setInlineError(null);
+            void queryClient.invalidateQueries({ queryKey: meQueryKey });
           } else if (code === 'BOOKING_OVERLAP' || code === 'BOOKING_LIMIT') {
             setInlineError(error.message);
           } else {
@@ -364,6 +373,7 @@ function Flow({ shop }: { shop: PublicShop }) {
               headingRef={slotHeadingRef}
             />
           )}
+          {step === 4 && <VerifyEmailBanner variant="inline" />}
           {step === 4 && (
             <ConfirmStep
               autoConfirm={shop.bookingRules.autoConfirm}

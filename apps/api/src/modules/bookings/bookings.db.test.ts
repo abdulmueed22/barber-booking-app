@@ -167,6 +167,31 @@ describe.skipIf(!runDbTests)('POST /bookings (real database)', () => {
     }
   });
 
+  it('unverified customer → 403 EMAIL_NOT_VERIFIED before any slot work', async () => {
+    const customer = await createTestUser(PREFIX, 'customer', 'Unverified', {
+      emailVerified: false,
+    });
+    const res = await book(customer, body());
+    expect(res.status).toBe(403);
+    expect(codeOf(res)).toBe('EMAIL_NOT_VERIFIED');
+    // Before slot work: even a pending (unbookable) shop answers 403, not 404.
+    const pending = await book(customer, {
+      shopId: pendingShop.shop.id,
+      serviceIds: [pendingShop.serviceIds[0]!],
+      startsAt: at(MON, '13:00'),
+    });
+    expect(codeOf(pending)).toBe('EMAIL_NOT_VERIFIED');
+  });
+
+  it('barber and admin still get 403 by role, not EMAIL_NOT_VERIFIED', async () => {
+    for (const role of ['barber', 'admin'] as const) {
+      const user = await createTestUser(PREFIX, role, 'Unverified Staff', { emailVerified: false });
+      const res = await book(user, body());
+      expect(res.status).toBe(403);
+      expect(codeOf(res)).not.toBe('EMAIL_NOT_VERIFIED');
+    }
+  });
+
   it('404 for a pending shop', async () => {
     const customer = await newCustomer();
     const res = await book(customer, {

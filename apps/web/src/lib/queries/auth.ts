@@ -8,6 +8,7 @@ import type {
   MessageResponse,
   RegisterBody,
   ResetPasswordBody,
+  VerifyEmailBody,
 } from '@barber/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/lib/api';
@@ -76,5 +77,22 @@ export function useResetPassword() {
   return useMutation({
     mutationFn: (body: ResetPasswordBody) =>
       api.post<MessageResponse>('/api/v1/auth/reset-password', body),
+  });
+}
+
+/** `POST /auth/verify-email` (task 2.6). Refreshes `me`, so the banner disappears. */
+export function useVerifyEmail() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: VerifyEmailBody) =>
+      api.post<MessageResponse>('/api/v1/auth/verify-email', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: meQueryKey }),
+  });
+}
+
+/** `POST /auth/resend-verification`: emails a new link (3 per hour). */
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: () => api.post<MessageResponse>('/api/v1/auth/resend-verification'),
   });
 }

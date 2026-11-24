@@ -19,11 +19,20 @@ export async function createTestUser(
   prefix: string,
   role: UserRole,
   name = 'Test Barber',
+  /** Test users are verified by default, like seeded ones (spec 2.6); pass false for the new cases. */
+  { emailVerified = true }: { emailVerified?: boolean } = {},
 ): Promise<TestUser> {
   const email = `${prefix}${randomUUID()}@example.com`;
   const [row] = await db
     .insert(users)
-    .values({ name, email, phone: '03001234567', passwordHash: 'not-a-real-hash', role })
+    .values({
+      name,
+      email,
+      phone: '03001234567',
+      passwordHash: 'not-a-real-hash',
+      role,
+      emailVerified,
+    })
     .returning({ id: users.id });
   if (!row) throw new Error('createTestUser returned no row');
   return { id: row.id, email, name, role, cookie: cookieFor({ id: row.id, role }) };

@@ -43,7 +43,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ⬜ | ⬜ | `docs/specs/phase-08-notifications.md` |
-| 9 Admin panel (M3) | ⬜ | ⬜ | ⬜ | — |
+| 9 Admin panel (M3) | Draft | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
@@ -73,7 +73,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 2.3 Login/register pages, auth hook, navbar
 - ✅ 2.4 Next.js route protection, /403, auto refresh
 - ✅ 2.5 Forgot/reset password (P2)
-- ⏭ 2.6 Email verification (P3) — deferred to Phase 8 (needs 8.1); specced in `phase-08-notifications.md`
+- ✅ 2.6 Email verification (P3) — built in Phase 8
 
 ### Phase 3 — Barber onboarding and shop (→ M1)
 - ✅ 3.1 Cloudinary signed uploads + ImageUploader
@@ -287,6 +287,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-24 — Phase 9 spec (written early)
+- Step: `/spec-phase 9` while Phase 8 is still being built (human request). Gate not met on purpose: `/build-phase 9` waits until Phase 8 is `Reviewed`
+- Wrote `docs/specs/phase-09-admin.md` (Draft): 9.1–9.8 all in scope, none deferred. Plan: migration `0006_admin` (`cities` table, `reviews.moderated_at`, `bookings(starts_at)` and `admin_logs` target indexes), `recharts` via shadcn chart
+- Open questions for the human (§6 Q1–Q4): cities table with free-text barber city; add `ShopEvents.suspended/reactivated`; no auto-cancel of bookings on suspend/deactivate; no photo reports (Photos tab lists every upload)
+- Next: human reviews and approves the spec; Phase 8 build/review continues separately
 
 ### 2026-11-23 — Phase 7 review notes fixed
 - At the human's request, fixed the three Low findings: explicit `authorize` on the report route; reply form closes on send; `?edit=` dialog no longer reopens on close. New tests in `barber-review-card.test.tsx` and `my-reviews-list.test.tsx` (the reopen test fails on the old code)

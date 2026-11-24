@@ -69,3 +69,19 @@ export const passwordResetTokens = pgTable(
   },
   (t) => [index('password_reset_tokens_user_id_idx').on(t.userId)],
 );
+
+/** Single-use, 24-hour email verification links (task 2.6). Same shape as `password_reset_tokens`. */
+export const emailVerificationTokens = pgTable(
+  'email_verification_tokens',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text().notNull().unique('email_verification_tokens_token_hash_unique'),
+    expiresAt: timestamptz().notNull(),
+    usedAt: timestamptz(),
+    ...timestamps,
+  },
+  (t) => [index('email_verification_tokens_user_id_idx').on(t.userId)],
+);

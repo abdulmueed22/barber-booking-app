@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, api } from '@/lib/api';
-import { makePublicShop } from '@/test/fixtures';
+import { makeAuthUser, makePublicShop } from '@/test/fixtures';
 import { renderWithClient } from '@/test/render';
 import { BookingFlow } from './booking-flow';
 
@@ -218,6 +218,53 @@ describe('BookingFlow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
     await waitFor(() => expect(nav.replace).toHaveBeenLastCalledWith('/book/success/booking-1'));
     expect(post.mock.calls[0]![1]).toMatchObject({ note: 'Skin fade' });
+  });
+
+  it('unverified customer sees the verify banner and cannot confirm', async () => {
+    get.mockImplementation((path: string) => {
+      if (path === '/api/v1/auth/me') {
+        return Promise.resolve({ user: makeAuthUser({ emailVerified: false }) });
+      }
+      if (path.includes('/slots?')) return Promise.resolve(slotsFor(path));
+      if (path === '/api/v1/shops/fade-studio') return Promise.resolve(shop);
+      return Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not found'));
+    });
+    nav.set('/book/fade-studio?services=s1');
+    renderWithClient(<BookingFlow slug="fade-studio" />);
+    await heading('Choose services');
+    await toConfirmStep();
+
+    expect(await screen.findByText(/Verify your email to book appointments/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('403 EMAIL_NOT_VERIFIED shows the verify banner, not a generic error', async () => {
+    let verified = true;
+    get.mockImplementation((path: string) => {
+      if (path === '/api/v1/auth/me') {
+        return Promise.resolve({ user: makeAuthUser({ emailVerified: verified }) });
+      }
+      if (path.includes('/slots?')) return Promise.resolve(slotsFor(path));
+      if (path === '/api/v1/shops/fade-studio') return Promise.resolve(shop);
+      return Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not found'));
+    });
+    post.mockImplementation(() => {
+      verified = false; // the session was verified-looking but the API says otherwise
+      return Promise.reject(
+        new ApiError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email to book appointments'),
+      );
+    });
+    nav.set('/book/fade-studio?services=s1');
+    renderWithClient(<BookingFlow slug="fade-studio" />);
+    await heading('Choose services');
+    await toConfirmStep();
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+
+    expect(await screen.findByText(/Verify your email to book appointments\./)).toBeInTheDocument();
+    expect(
+      screen.queryByText('We could not create your booking. Please try again.'),
+    ).not.toBeInTheDocument();
   });
 
   it('shows shop not found for a non-public shop', async () => {

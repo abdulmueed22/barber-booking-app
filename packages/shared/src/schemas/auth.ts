@@ -33,6 +33,10 @@ export const resetPasswordSchema = z
   })
   .strict();
 
+/** `POST /auth/verify-email` (task 2.6). The token is the credential; no session needed. */
+export const verifyEmailSchema = z.object({ token: z.string().min(1).max(200) }).strict();
+export type VerifyEmailBody = z.output<typeof verifyEmailSchema>;
+
 /** `POST /auth/change-password`. The new password must differ from the current one. */
 export const changePasswordSchema = z
   .object({

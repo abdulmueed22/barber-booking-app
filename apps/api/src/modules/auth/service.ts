@@ -5,6 +5,7 @@ import type {
   LoginBody,
   RegisterBody,
   ResetPasswordBody,
+  VerifyEmailBody,
 } from '@barber/shared';
 import type { Logger } from 'pino';
 import type { Db, DbOrTx } from '../../db/client';
@@ -19,6 +20,7 @@ import {
   signAccessToken,
   unauthorized,
 } from '../../lib/tokens';
+import { verifyEmail as verifyEmailTemplate } from '../notifications/templates/auth';
 import { createDeliverResetLink, type DeliverResetLink } from './reset-link';
 import * as repo from './repository';
 
@@ -29,6 +31,7 @@ export type Session = { accessToken: string; refreshToken: string };
 export type SessionResult = { user: AuthUser; session: Session };
 
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
+export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 
 export type AuthServiceDeps = {
   db: Db;
@@ -73,10 +76,42 @@ export function createAuthService({
     return { accessToken: signAccessToken({ id: user.id, role: user.role }), refreshToken };
   }
 
+  /** Replaces the user's unused verification links with a new one and returns its raw token. */
+  async function issueVerifyToken(tx: DbOrTx, userId: string): Promise<string> {
+    const token = generateOpaqueToken(32);
+    await repo.invalidateVerifyTokens(tx, userId);
+    await repo.insertVerifyToken(tx, {
+      userId,
+      tokenHash: hashToken(token),
+      expiresAt: new Date(Date.now() + VERIFY_TOKEN_TTL_MS),
+    });
+    return token;
+  }
+
+  /** Emails the verification link without awaiting it (spec 2.6 rule 2); a failure is only logged. */
+  function sendVerifyLink(user: { id: string; name: string; email: string }, token: string): void {
+    const url = new URL('/verify-email', appUrl);
+    url.searchParams.set('token', token);
+    void Promise.resolve()
+      .then(() =>
+        sender.send({
+          to: user.email,
+          ...verifyEmailTemplate({ name: user.name, url: url.toString() }),
+        }),
+      )
+      .catch((error: unknown) => {
+        logger.error(
+          { event: 'verify_email_failed', userId: user.id, err: errorName(error) },
+          'Verification email failed',
+        );
+      });
+  }
+
   async function register(body: RegisterBody): Promise<SessionResult> {
     const passwordHash = await hashPassword(body.password);
+    let created: { result: SessionResult; verifyToken: string };
     try {
-      return await db.transaction(async (tx) => {
+      created = await db.transaction(async (tx) => {
         const user = await repo.insertUser(tx, {
           name: body.name,
           email: body.email,
@@ -84,7 +119,11 @@ export function createAuthService({
           passwordHash,
           role: body.role,
         });
-        return { user: repo.toAuthUser(user), session: await issueSession(tx, user) };
+        const verifyToken = await issueVerifyToken(tx, user.id);
+        return {
+          result: { user: repo.toAuthUser(user), session: await issueSession(tx, user) },
+          verifyToken,
+        };
       });
     } catch (error) {
       if (isUniqueViolation(error, 'users_email_unique')) {
@@ -92,6 +131,37 @@ export function createAuthService({
       }
       throw error;
     }
+    // After commit, so the link never points at a rolled-back token.
+    sendVerifyLink(created.result.user, created.verifyToken);
+    return created.result;
+  }
+
+  /** `POST /auth/verify-email`: consumes the link and marks the email verified in one transaction. */
+  async function verifyEmail(body: VerifyEmailBody): Promise<void> {
+    const ok = await db.transaction(async (tx) => {
+      const consumed = await repo.consumeVerifyToken(tx, hashToken(body.token));
+      if (!consumed) return false;
+      await repo.markEmailVerified(tx, consumed.userId);
+      return true;
+    });
+    if (!ok) {
+      throw new AppError(
+        400,
+        'VERIFY_TOKEN_INVALID',
+        'This verification link is invalid or has expired',
+      );
+    }
+  }
+
+  /** `POST /auth/resend-verification`: old links stop working, a new one is emailed. */
+  async function resendVerification(userId: string): Promise<void> {
+    const user = await repo.findPublicUserById(db, userId);
+    if (!user || !user.isActive) throw unauthorized();
+    if (user.emailVerified) {
+      throw new AppError(409, 'ALREADY_VERIFIED', 'Your email is already verified');
+    }
+    const token = await db.transaction((tx) => issueVerifyToken(tx, user.id));
+    sendVerifyLink(user, token);
   }
 
   async function login(body: LoginBody): Promise<SessionResult> {
@@ -246,6 +316,8 @@ export function createAuthService({
     forgotPassword,
     resetPassword,
     changePassword,
+    verifyEmail,
+    resendVerification,
   };
 }
 

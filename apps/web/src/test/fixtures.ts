@@ -223,3 +223,19 @@ export function makeBarberReview(
     ...overrides,
   };
 }
+
+export function makeAuthUser(
+  overrides: Partial<import('@barber/shared').AuthUser> = {},
+): import('@barber/shared').AuthUser {
+  return {
+    id: 'user-1',
+    name: 'Sara Khan',
+    email: 'sara@example.com',
+    phone: '03001234567',
+    role: 'customer',
+    avatarUrl: null,
+    emailVerified: true,
+    createdAt: '2026-11-01T00:00:00.000Z',
+    ...overrides,
+  };
+}

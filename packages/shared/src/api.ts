@@ -50,6 +50,14 @@ export const ERROR_CODES = [
   'REPLY_EXISTS',
   'NO_REPLY',
   'ALREADY_REPORTED',
+  // Phase 8: email verification (task 2.6)
+  'VERIFY_TOKEN_INVALID',
+  'ALREADY_VERIFIED',
+  'EMAIL_NOT_VERIFIED',
+  // Phase 8: notifications (8.3) and scheduled jobs (8.4)
+  'NOTIFICATION_NOT_FOUND',
+  'CRON_UNAUTHORIZED',
+  'JOBS_DISABLED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

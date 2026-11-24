@@ -1,7 +1,12 @@
 import type { AuthUser } from '@barber/shared';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
-import { passwordResetTokens, refreshTokens, users } from '../../db/schema';
+import {
+  emailVerificationTokens,
+  passwordResetTokens,
+  refreshTokens,
+  users,
+} from '../../db/schema';
 
 /** Every column the API may return. Never includes `passwordHash`. */
 export const publicUserColumns = {
@@ -231,4 +236,45 @@ export async function updatePassword(
   passwordHash: string,
 ): Promise<void> {
   await db.update(users).set({ passwordHash }).where(eq(users.id, userId));
+}
+
+/** Ends every unused verification link of a user, so only the newest one works (task 2.6). */
+export async function invalidateVerifyTokens(db: DbOrTx, userId: string): Promise<void> {
+  await db
+    .update(emailVerificationTokens)
+    .set({ usedAt: sql`now()`, updatedAt: sql`now()` })
+    .where(and(eq(emailVerificationTokens.userId, userId), isNull(emailVerificationTokens.usedAt)));
+}
+
+export async function insertVerifyToken(
+  db: DbOrTx,
+  token: { userId: string; tokenHash: string; expiresAt: Date },
+): Promise<void> {
+  await db.insert(emailVerificationTokens).values(token);
+}
+
+/** Atomic single use: marks the token used and returns its user, or undefined if unknown, used or expired. */
+export async function consumeVerifyToken(
+  db: DbOrTx,
+  tokenHash: string,
+): Promise<{ userId: string } | undefined> {
+  const [row] = await db
+    .update(emailVerificationTokens)
+    .set({ usedAt: sql`now()`, updatedAt: sql`now()` })
+    .where(
+      and(
+        eq(emailVerificationTokens.tokenHash, tokenHash),
+        isNull(emailVerificationTokens.usedAt),
+        sql`${emailVerificationTokens.expiresAt} > now()`,
+      ),
+    )
+    .returning({ userId: emailVerificationTokens.userId });
+  return row;
+}
+
+export async function markEmailVerified(db: DbOrTx, userId: string): Promise<void> {
+  await db
+    .update(users)
+    .set({ emailVerified: true, updatedAt: sql`now()` })
+    .where(eq(users.id, userId));
 }

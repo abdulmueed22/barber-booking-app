@@ -4,6 +4,7 @@ import type { MyShop } from '@barber/shared';
 import { Menu } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
@@ -94,6 +95,7 @@ export function BarberShell({ children }: { children: ReactNode }) {
         <SidebarInset className="min-w-0 bg-background">
           <MobileTopBar name={shop.name} />
           <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+            <VerifyEmailBanner variant="inline" />
             <ShopStatusBanner shop={shop} />
             {children}
           </div>
