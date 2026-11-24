@@ -1,6 +1,14 @@
 'use client';
 
-import type { AdminShopCounts, AdminShopDetail, AdminShopList, ShopStatus } from '@barber/shared';
+import type {
+  AdminShopCounts,
+  AdminShopDetail,
+  AdminShopList,
+  AdminUserDetail,
+  AdminUserList,
+  ShopStatus,
+  UserRole,
+} from '@barber/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -71,6 +79,46 @@ export function useShopAction(id: string) {
       // A 409 means the page is stale (another admin acted): show the current state.
       void queryClient.invalidateQueries({ queryKey: adminKeys.shops });
     },
+  });
+}
+
+// ---- 9.3 users ----
+
+export type UserListParams = {
+  q?: string | undefined;
+  role?: UserRole | undefined;
+  status?: 'active' | 'inactive' | undefined;
+  page: number;
+};
+
+export function useAdminUsers(params: UserListParams) {
+  return useQuery({
+    queryKey: [...adminKeys.users, 'list', params],
+    queryFn: () => api.get<AdminUserList>(`/api/v1/admin/users${toQuery(params)}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminUser(id: string) {
+  return useQuery({
+    queryKey: [...adminKeys.users, 'detail', id],
+    queryFn: () => api.get<AdminUserDetail>(`/api/v1/admin/users/${encodeURIComponent(id)}`),
+  });
+}
+
+export function useSetUserStatus(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { isActive: boolean; reason?: string | undefined }) =>
+      api.patch<AdminUserDetail>(`/api/v1/admin/users/${encodeURIComponent(id)}`, body),
+    onSuccess: (user) => {
+      queryClient.setQueryData([...adminKeys.users, 'detail', id], user);
+      void queryClient.invalidateQueries({ queryKey: adminKeys.users });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.shops });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.stats });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.logs });
+    },
+    onError: () => void queryClient.invalidateQueries({ queryKey: adminKeys.users }),
   });
 }
 

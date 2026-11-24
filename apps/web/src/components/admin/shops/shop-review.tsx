@@ -307,9 +307,9 @@ export function ShopReview({ id }: { id: string }) {
                   ['Cancelled', shop.bookingStats.cancelled],
                 ] as const
               ).map(([label, n]) => (
-                <div key={label} className="rounded-lg bg-muted p-2">
-                  <dd className="text-xl font-semibold tabular-nums">{n}</dd>
+                <div key={label} className="flex flex-col-reverse rounded-lg bg-muted p-2">
                   <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-semibold tabular-nums">{n}</dd>
                 </div>
               ))}
             </dl>

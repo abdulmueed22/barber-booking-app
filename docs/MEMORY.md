@@ -127,7 +127,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 9.1 Admin layout + admin_logs helper
 - 🟡 9.2 Shop approval pages
 - 🟡 9.3 User management
-- ⬜ 9.4 Review/photo moderation
+- 🟡 9.4 Review/photo moderation
 - ⬜ 9.5 Admin dashboard
 - ⬜ 9.6 Admin bookings (P2)
 - ⬜ 9.7 Categories + cities (P2)
