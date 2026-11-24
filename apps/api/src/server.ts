@@ -2,6 +2,8 @@ import { createApp, envEmailSender } from './app';
 import { env } from './config/env';
 import { db, pingDb, pool } from './db/client';
 import { logger } from './lib/logger';
+import cron from 'node-cron';
+import { createReminderService } from './modules/jobs/reminders-service';
 import { createNotifier } from './modules/notifications/notifier';
 
 const DRAIN_TIMEOUT_MS = 5_000;
@@ -23,8 +25,35 @@ const server = createApp({
   logger.info(`API listening on :${env.PORT}`);
 });
 
+// Task 8.4: in development only, run the reminder job every 15 minutes in-process (no HTTP, no secret).
+// Production uses .github/workflows/cron.yml; tests never start this file.
+const localCron =
+  env.ENABLE_LOCAL_CRON === '1' && env.NODE_ENV === 'development'
+    ? (() => {
+        const reminders = createReminderService({
+          db,
+          email: envEmailSender(),
+          appUrl: env.APP_URL,
+          logger,
+        });
+        logger.info({ event: 'local_cron_enabled' }, 'Reminder job runs every 15 minutes');
+        return cron.schedule('*/15 * * * *', () => {
+          reminders.run().catch((error: unknown) => {
+            logger.error(
+              {
+                event: 'reminder_run_failed',
+                err: error instanceof Error ? error.name : typeof error,
+              },
+              'reminder_run_failed',
+            );
+          });
+        });
+      })()
+    : undefined;
+
 function shutdown(signal: string): void {
   logger.info({ signal }, 'Shutting down');
+  void localCron?.stop();
   server.close(() => {
     // Let queued emails finish (max 5 s) before the pool closes.
     Promise.race([

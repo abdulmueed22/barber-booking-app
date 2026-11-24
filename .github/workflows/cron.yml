@@ -1,0 +1,33 @@
+# Task 8.4: calls the API's reminder job every 15 minutes (24 h and 1 h reminders).
+# Harmless until task 12.4 sets the repository secrets API_URL and CRON_SECRET: without API_URL it skips.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send booking reminders
+        env:
+          API_URL: ${{ secrets.API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$API_URL" ]; then
+            echo "API_URL secret not set, skipping"
+            exit 0
+          fi
+          # Render's free plan sleeps; --retry covers the cold start.
+          curl -fsS --retry 3 --retry-delay 20 --max-time 120 -X POST \
+            -H "x-cron-secret: $CRON_SECRET" \
+            "$API_URL/api/v1/jobs/reminders"

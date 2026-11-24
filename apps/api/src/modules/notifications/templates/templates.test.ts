@@ -3,6 +3,7 @@ import type { RenderedEmail } from '../../../lib/email';
 import type { BookingDetail } from '@barber/shared';
 import { passwordResetEmail, verifyEmail } from './auth';
 import { bookingEmail, type BookingEmailKind } from './booking';
+import { reminderEmail } from './reminder';
 import { shopApprovedEmail, shopRejectedEmail } from './shop';
 import { EMAIL_COLORS, escapeHtml, formatEmailTime, renderEmail } from './layout';
 
@@ -75,6 +76,21 @@ function samples(name: string): Record<string, RenderedEmail> {
     ),
     shopApproved: shopApprovedEmail({ name, shopName: name, appUrl: APP_URL }),
     shopRejected: shopRejectedEmail({ name, shopName: name, appUrl: APP_URL, reason: name }),
+    ...Object.fromEntries(
+      (['24h', '1h'] as const).map((window) => [
+        `reminder${window}`,
+        reminderEmail({
+          window,
+          name,
+          startsAt: '2026-12-01T05:30:00.000Z',
+          shop: { name, address: name, timezone: 'Asia/Karachi', lat: 31.5, lng: 74.35 },
+          staffName: name,
+          services: [name],
+          totalPrice: 1500,
+          appUrl: APP_URL,
+        }),
+      ]),
+    ),
   };
 }
 

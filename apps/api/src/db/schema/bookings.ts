@@ -53,6 +53,10 @@ export const bookings = pgTable(
   (t) => [
     index('bookings_shop_starts_idx').on(t.shopId, t.startsAt),
     index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    /** The reminder job's window query (task 8.4). */
+    index('bookings_reminder_due_idx')
+      .on(t.startsAt)
+      .where(sql`status = 'confirmed' AND customer_id IS NOT NULL`),
     check('valid_range', sql`ends_at > starts_at`),
     check('bookings_total_price_nonneg', sql`total_price >= 0`),
     check('bookings_walk_in_customer', sql`is_walk_in OR customer_id IS NOT NULL`),

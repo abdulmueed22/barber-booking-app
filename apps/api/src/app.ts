@@ -27,6 +27,7 @@ import { categoryRoutes } from './modules/categories/routes';
 import { favouriteRoutes } from './modules/favourites/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
+import { jobRoutes } from './modules/jobs/routes';
 import { notificationRoutes } from './modules/notifications/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
@@ -55,6 +56,8 @@ export type AppDeps = {
   reviewEvents?: ReviewEvents;
   /** Shop approve/reject side effects (8.2). Admin routes (9.2) call them; default is a no-op. */
   shopEvents?: ShopEvents;
+  /** `x-cron-secret` for `/jobs/*`. Defaults to `CRON_SECRET`; `null` = jobs disabled (503). */
+  cronSecret?: string | null;
   /** Auth emails (reset and verify links). Defaults to the `EMAIL_PROVIDER` sender; tests pass a memory sender. */
   emailSender?: EmailSender;
 };
@@ -145,6 +148,17 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/dashboard', barberDashboardRoutes({ now: deps.now }));
   barber.use('/reviews', barberReviewRoutes({ events: deps.reviewEvents, now: deps.now }));
   v1.use('/barber', barber);
+  // Phase 8: scheduled jobs (no user session; x-cron-secret).
+  v1.use(
+    '/jobs',
+    jobRoutes({
+      cronSecret: deps.cronSecret === undefined ? env.CRON_SECRET : (deps.cronSecret ?? undefined),
+      email: deps.emailSender ?? envEmailSender(),
+      appUrl: env.APP_URL,
+      logger,
+      ...(deps.now ? { now: deps.now } : {}),
+    }),
+  );
   // Phase 8: the bell. Every logged-in role, own rows only.
   v1.use('/notifications', notificationRoutes());
   v1.use('/uploads', uploadRoutes({ imageStore }));

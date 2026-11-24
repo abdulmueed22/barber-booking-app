@@ -121,7 +121,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 8.1 Email service (console/resend/smtp)
 - ✅ 8.2 Booking + shop status emails
 - ✅ 8.3 In-app notifications bell (P2)
-- ⬜ 8.4 Reminder job + cron (P2)
+- ✅ 8.4 Reminder job + cron (P2)
 
 ### Phase 9 — Admin panel (→ M3)
 - ⬜ 9.1 Admin layout + admin_logs helper

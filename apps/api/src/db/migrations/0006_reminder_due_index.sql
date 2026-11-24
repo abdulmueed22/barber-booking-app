@@ -1,0 +1,1 @@
+CREATE INDEX "bookings_reminder_due_idx" ON "bookings" USING btree ("starts_at") WHERE status = 'confirmed' AND customer_id IS NOT NULL;

@@ -43,6 +43,13 @@
       "when": 1795501826187,
       "tag": "0005_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795506275452,
+      "tag": "0006_reminder_due_index",
+      "breakpoints": true
     }
   ]
 }
