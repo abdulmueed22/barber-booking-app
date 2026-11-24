@@ -10,7 +10,7 @@ import { LocationPicker } from '@/components/map/location-picker';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { apiErrorMessage, applyServerErrors } from '@/lib/form-errors';
-import { useUpdateShop } from '@/lib/queries/barber';
+import { useCities, useUpdateShop } from '@/lib/queries/barber';
 
 const PIN_MESSAGE = "Set your shop's location on the map";
 
@@ -45,6 +45,7 @@ type Props = {
 export function AddressForm({ shop, onSaved, actions }: Props) {
   const update = useUpdateShop();
   const [formError, setFormError] = useState<string | null>(null);
+  const cities = useCities();
   const form = useForm<AddressInput, unknown, AddressValues>({
     resolver: zodResolver(addressFormSchema),
     mode: 'onTouched',
@@ -111,8 +112,15 @@ export function AddressForm({ shop, onSaved, actions }: Props) {
               autoComplete="address-level2"
               aria-invalid={!!errors.city}
               aria-describedby={errors.city ? 'shop-city-error' : undefined}
+              list="shop-city-options"
               {...form.register('city')}
             />
+            {/* Suggestions from the admin city list (task 9.7); any city can still be typed. */}
+            <datalist id="shop-city-options">
+              {cities.data?.map((c) => (
+                <option key={c.id} value={c.name} />
+              ))}
+            </datalist>
             <FieldError id="shop-city-error" errors={[errors.city]} />
           </Field>
         </div>

@@ -25,6 +25,7 @@ import { barberBookingRoutes } from './modules/barber-bookings/routes';
 import { slotRoutes } from './modules/availability/slots-routes';
 import { createSlotsService } from './modules/availability/slots-service';
 import { categoryRoutes } from './modules/categories/routes';
+import { cityRoutes } from './modules/cities/routes';
 import { favouriteRoutes } from './modules/favourites/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
@@ -112,6 +113,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   const v1 = Router();
   v1.use(healthRoutes(deps));
   v1.use('/categories', categoryRoutes());
+  v1.use('/cities', cityRoutes());
   // Phase 5: slots (public, never cached). Mounted before the cached public shop routes.
   v1.use('/shops', slotRoutes(createSlotsService({ db, ...(deps.now ? { now: deps.now } : {}) })));
   // Phase 4: public browsing. The same answer for every visitor.

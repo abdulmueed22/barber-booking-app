@@ -9,6 +9,7 @@ import {
   bookings,
   categories,
   chatMessages,
+  cities,
   documentChunks,
   favourites,
   kbDocuments,
@@ -27,7 +28,16 @@ import {
   users,
 } from '../schema';
 import { buildSeedBookings, seedReviewCreatedAt, shiftDate } from './bookings';
-import { ADMIN, BARBERS, CATEGORIES, CUSTOMERS, SHOPS, TIME_OFF, type SeedUser } from './data';
+import {
+  ADMIN,
+  BARBERS,
+  CATEGORIES,
+  CITIES,
+  CUSTOMERS,
+  SHOPS,
+  TIME_OFF,
+  type SeedUser,
+} from './data';
 import { COVER_IMAGES, GALLERY_IMAGES, STAFF_IMAGES } from './images';
 import {
   APPROVED_SHOPS,
@@ -45,6 +55,7 @@ export const ALL_TABLES: PgTable[] = [
   bookings,
   categories,
   chatMessages,
+  cities,
   documentChunks,
   favourites,
   kbDocuments,
@@ -130,6 +141,11 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
     .values(CATEGORIES.map((c, i) => ({ name: c.name, slug: c.slug, sortOrder: i + 1 })))
     .returning({ id: categories.id, slug: categories.slug });
   const categoryId = (slug: string) => categoryRows.find((c) => c.slug === slug)!.id;
+
+  // Cities
+  await tx
+    .insert(cities)
+    .values(CITIES.map((name, i) => ({ name, slug: name.toLowerCase(), sortOrder: i + 1 })));
 
   // Shops
   const shopRows = await tx
@@ -392,7 +408,8 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
       action: 'shop.approve',
       targetType: 'shop',
       targetId: shopId(shop.key),
-      details: { shopName: shop.name },
+      // Same shape as task 9.1's logAdminAction, so the activity log shows a label.
+      details: { label: shop.name, from: 'pending', to: 'approved' },
     })),
   );
 }

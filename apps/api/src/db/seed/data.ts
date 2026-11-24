@@ -44,6 +44,9 @@ export const CATEGORIES = [
 
 export type CategorySlug = (typeof CATEGORIES)[number]['slug'];
 
+/** Cities in the search filter list (task 9.7): the seed shop cities plus other large cities. */
+export const CITIES = ['Lahore', 'Karachi', 'Islamabad', 'Rawalpindi', 'Faisalabad'] as const;
+
 type BaseService = {
   key: string;
   name: string;

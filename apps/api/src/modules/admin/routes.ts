@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
+import { catalogRoutes } from './catalog/routes';
 import { moderationRoutes } from './moderation/routes';
 import { adminShopRoutes } from './shops/routes';
 import { adminStatsRoutes } from './stats/routes';
@@ -25,5 +26,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use('/users', adminUserRoutes());
   router.use(moderationRoutes());
   router.use('/stats', adminStatsRoutes({ now: deps.now }));
+  router.use(catalogRoutes());
   return router;
 }

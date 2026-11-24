@@ -169,6 +169,13 @@ export function ServiceDialog({ open, onOpenChange, service, categories, onSaved
                           {category.name}
                         </SelectItem>
                       ))}
+                      {/* A category an admin hid (task 9.7) stays selectable on services that use it. */}
+                      {service?.categoryId &&
+                      !categories.some((category) => category.id === service.categoryId) ? (
+                        <SelectItem value={service.categoryId}>
+                          {service.categoryName ?? 'Category'} (retired)
+                        </SelectItem>
+                      ) : null}
                     </SelectContent>
                   </Select>
                 )}

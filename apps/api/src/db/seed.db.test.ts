@@ -37,6 +37,7 @@ describe.skipIf(!runDbTests)('db:seed (real database)', () => {
       pending: 1,
     });
     expect(first.categories).toBe(4);
+    expect(first.cities).toBe(5);
     expect(first.bookings).toBeGreaterThanOrEqual(60);
     expect(first.reviews).toBeGreaterThan(0);
     expect(first.review_reports).toBe(2);

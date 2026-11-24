@@ -4,7 +4,7 @@ import { eq, like } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db, pool } from '../../db/client';
-import { categories, services, shops, staff, users } from '../../db/schema';
+import { categories, cities, services, shops, staff, users } from '../../db/schema';
 import { runDbTests } from '../../test/db';
 import { createPublicShop, testApp } from '../../test/shops';
 import { createTestUser, deleteTestUsers, type TestUser } from '../../test/users';
@@ -310,11 +310,21 @@ describe.skipIf(!runDbTests)('GET /shops search (real database)', () => {
     );
   });
 
-  it('cities lists approved cities with counts', async () => {
-    const res = await request(testApp()).get('/api/v1/shops/cities');
-    expect(res.status).toBe(200);
-    const mine = (res.body as { data: CityOption[] }).data.find((c) => c.city === CITY);
-    expect(mine).toEqual({ city: CITY, shopCount: 4 });
+  it('cities lists listed cities with approved shop counts', async () => {
+    // Since task 9.7 the list comes from the admin-managed `cities` table.
+    const unlisted = await request(testApp()).get('/api/v1/shops/cities');
+    expect((unlisted.body as { data: CityOption[] }).data.find((c) => c.city === CITY)).toBe(
+      undefined,
+    );
+    await db.insert(cities).values({ name: CITY, slug: `testabad-${suffix}`.toLowerCase() });
+    try {
+      const res = await request(testApp()).get('/api/v1/shops/cities');
+      expect(res.status).toBe(200);
+      const mine = (res.body as { data: CityOption[] }).data.find((c) => c.city === CITY);
+      expect(mine).toEqual({ city: CITY, shopCount: 4 });
+    } finally {
+      await db.delete(cities).where(eq(cities.name, CITY));
+    }
   });
 
   it('a staff deactivation makes their only service unbookable', async () => {

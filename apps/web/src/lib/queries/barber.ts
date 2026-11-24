@@ -2,6 +2,7 @@
 
 import type {
   Category,
+  City,
   CreateServiceInput,
   CreateShopInput,
   CreateStaffInput,
@@ -26,6 +27,16 @@ export const barberKeys = {
   timeOff: ['barber', 'time-off'] as const,
 };
 export const categoriesKey = ['categories'] as const;
+export const citiesKey = ['cities'] as const;
+
+/** Active cities from the admin list (task 9.7): suggestions for the address form. Public route. */
+export function useCities() {
+  return useQuery({
+    queryKey: citiesKey,
+    queryFn: async () => (await api.get<{ data: City[] }>('/api/v1/cities')).data,
+    staleTime: 5 * 60_000,
+  });
+}
 
 /** The barber's shop, or `null` when they have not created one (404 NO_SHOP is not an error here). */
 export async function fetchMyShop(): Promise<MyShop | null> {

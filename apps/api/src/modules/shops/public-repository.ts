@@ -9,10 +9,11 @@ import {
   type ShopSearchQuery,
   type ShopSort,
 } from '@barber/shared';
-import { and, asc, desc, eq, gt, isNotNull, isNull, lt, sql, type SQL } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
 import {
   categories,
+  cities,
   reviews,
   services,
   shopPhotos,
@@ -231,15 +232,22 @@ export async function cardsByIds(
   return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
+/**
+ * The city filter list (task 9.7): active rows of `cities` with at least one public shop, matched to the shops'
+ * free-text city case-insensitively. Admin sort order first, then busiest. A shop in an unlisted city stays
+ * searchable by its city text.
+ */
 export async function listPublicCities(db: DbOrTx): Promise<CityOption[]> {
+  const shopCount = sql<number>`count(${shops.id})::int`;
   const rows = await db
-    .select({ city: shops.city, shopCount: sql<number>`count(*)::int` })
-    .from(shops)
+    .select({ city: cities.name, shopCount })
+    .from(cities)
+    .innerJoin(shops, sql`lower(trim(${shops.city})) = lower(${cities.name})`)
     .innerJoin(users, eq(users.id, shops.ownerId))
-    .where(and(publicShopWhere, isNotNull(shops.city)))
-    .groupBy(shops.city)
-    .orderBy(desc(sql`count(*)`), asc(shops.city));
-  return rows.map((r) => ({ city: r.city ?? '', shopCount: Number(r.shopCount) }));
+    .where(and(eq(cities.isActive, true), publicShopWhere))
+    .groupBy(cities.id, cities.name, cities.sortOrder)
+    .orderBy(asc(cities.sortOrder), desc(shopCount), asc(cities.name));
+  return rows.map((r) => ({ city: r.city, shopCount: Number(r.shopCount) }));
 }
 
 /** The public shop row for a slug or id, or undefined when it does not exist or is not public. */

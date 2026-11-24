@@ -1,6 +1,8 @@
 'use client';
 
 import type {
+  AdminCategory,
+  AdminCity,
   AdminPhotoItem,
   AdminPhotoList,
   AdminReviewItem,
@@ -204,6 +206,46 @@ export function useAdminStats(range: StatsRange) {
     queryKey: [...adminKeys.stats, range],
     queryFn: () => api.get<AdminStats>(`/api/v1/admin/stats${toQuery({ range })}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---- 9.7 categories and cities ----
+
+export type CatalogKind = 'categories' | 'cities';
+
+export function useAdminCatalog(kind: CatalogKind) {
+  return useQuery({
+    queryKey: kind === 'categories' ? adminKeys.categories : adminKeys.cities,
+    queryFn: async () =>
+      (await api.get<{ data: (AdminCategory | AdminCity)[] }>(`/api/v1/admin/${kind}`)).data,
+  });
+}
+
+export type CatalogChange = {
+  name?: string | undefined;
+  sortOrder?: number | undefined;
+  isActive?: boolean | undefined;
+};
+
+/** Create (no id) or update a category or city. Refreshes the admin and public lists. */
+export function useSaveCatalogItem(kind: CatalogKind) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...body }: CatalogChange & { id?: string | undefined }) =>
+      id
+        ? api.patch<AdminCategory | AdminCity>(
+            `/api/v1/admin/${kind}/${encodeURIComponent(id)}`,
+            body,
+          )
+        : api.post<AdminCategory | AdminCity>(`/api/v1/admin/${kind}`, body),
+    onSettled: () => {
+      void queryClient.invalidateQueries({
+        queryKey: kind === 'categories' ? adminKeys.categories : adminKeys.cities,
+      });
+      void queryClient.invalidateQueries({ queryKey: ['categories'] });
+      void queryClient.invalidateQueries({ queryKey: ['cities'] });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.logs });
+    },
   });
 }
 
