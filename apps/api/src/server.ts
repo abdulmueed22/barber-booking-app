@@ -17,6 +17,7 @@ const notifier = createNotifier({ db, email: envEmailSender(), appUrl: env.APP_U
 const server = createApp({
   pingDb,
   bookingEvents: notifier.bookingEvents,
+  reviewEvents: notifier.reviewEvents,
   shopEvents: notifier.shopEvents,
 }).listen(env.PORT, () => {
   logger.info(`API listening on :${env.PORT}`);

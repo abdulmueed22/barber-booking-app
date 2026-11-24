@@ -27,6 +27,7 @@ import { categoryRoutes } from './modules/categories/routes';
 import { favouriteRoutes } from './modules/favourites/routes';
 import { geocodeRoutes } from './modules/geocode/routes';
 import { healthRoutes } from './modules/health/routes';
+import { notificationRoutes } from './modules/notifications/routes';
 import { photoRoutes } from './modules/photos/routes';
 import { servicesRoutes } from './modules/services/routes';
 import { barberReviewRoutes } from './modules/reviews/barber-routes';
@@ -144,6 +145,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/dashboard', barberDashboardRoutes({ now: deps.now }));
   barber.use('/reviews', barberReviewRoutes({ events: deps.reviewEvents, now: deps.now }));
   v1.use('/barber', barber);
+  // Phase 8: the bell. Every logged-in role, own rows only.
+  v1.use('/notifications', notificationRoutes());
   v1.use('/uploads', uploadRoutes({ imageStore }));
   v1.use('/geocode', geocodeRoutes({ geocoder: deps.geocoder ?? envGeocoder() }));
 

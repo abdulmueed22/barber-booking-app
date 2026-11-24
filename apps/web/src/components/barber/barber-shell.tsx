@@ -5,6 +5,7 @@ import { Menu } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
@@ -36,7 +37,8 @@ function MobileTopBar({ name }: { name: string }) {
       >
         <Menu aria-hidden="true" />
       </Button>
-      <p className="truncate font-heading text-lg font-semibold">{name}</p>
+      <p className="min-w-0 flex-1 truncate font-heading text-lg font-semibold">{name}</p>
+      <NotificationBell triggerClassName="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:ring-ring/70" />
     </div>
   );
 }

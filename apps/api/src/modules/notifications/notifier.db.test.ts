@@ -4,10 +4,11 @@ import { eq } from 'drizzle-orm';
 import type { Logger } from 'pino';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db, pool } from '../../db/client';
-import { shops, users } from '../../db/schema';
+import { notifications, shops, users } from '../../db/schema';
 import { MemoryEmailSender, type EmailMessage, type EmailSender } from '../../lib/email';
 import { insertTestBooking, pkt } from '../../test/bookings';
 import { runDbTests } from '../../test/db';
+import { insertTestReview } from '../../test/reviews';
 import { createPublicShop, type PublicShopFixture } from '../../test/shops';
 import { createTestUser, deleteTestUsers, type TestUser } from '../../test/users';
 import { findBooking } from '../bookings/repository';
@@ -267,5 +268,182 @@ describe.skipIf(!runDbTests)('notifier emails (real database)', () => {
     expect(sender.sent[0]?.subject).toMatch(/needs changes/);
     expect(sender.sent[0]?.text).toContain('Reason: Add a real <photo>');
     expect(sender.sent[0]?.html).toContain('Add a real &lt;photo&gt;');
+  });
+
+  describe('bell rows (task 8.3)', () => {
+    /** A fresh shop and customer per test, so row counts never mix between tests. */
+    async function fresh() {
+      const s = await createPublicShop(PREFIX, { name: 'Bell Cuts', city: CITY });
+      const c = await createTestUser(PREFIX, 'customer', 'Bell Customer');
+      return { s, c };
+    }
+
+    async function detailFor(
+      s: PublicShopFixture,
+      customerId: string,
+      status: BookingStatus,
+      cancel?: { reason: string; by: 'customer' | 'barber' | 'admin' },
+    ): Promise<BookingDetail> {
+      day += 1;
+      const id = await insertTestBooking({
+        shopId: s.shop.id,
+        staffId: s.ownerStaffId,
+        serviceId: s.serviceIds[0]!,
+        start: pkt(`2031-04-${String(day % 28 || 28).padStart(2, '0')}`, `${10 + (day % 8)}:00`),
+        customerId,
+        status,
+        ...(cancel ? { cancel } : {}),
+      });
+      return toDetail((await findBooking(db, id))!, new Date('2031-01-01T00:00:00Z'));
+    }
+
+    const rowsOf = (userId: string) =>
+      db
+        .select({
+          type: notifications.type,
+          title: notifications.title,
+          body: notifications.body,
+          link: notifications.link,
+        })
+        .from(notifications)
+        .where(eq(notifications.userId, userId));
+
+    it('created → one row for the barber only', async () => {
+      const { s, c } = await fresh();
+      const { notifier } = setup(sender);
+      await notifier.bookingEvents.created(await detailFor(s, c.id, 'pending'));
+      await notifier.drain();
+
+      const barberRows = await rowsOf(s.user.id);
+      expect(barberRows).toHaveLength(1);
+      expect(barberRows[0]).toMatchObject({
+        type: 'booking_created',
+        title: 'New booking request',
+        link: '/barber/bookings',
+      });
+      expect(barberRows[0]?.body).toMatch(/^Bell Customer · Haircut · /);
+      expect(await rowsOf(c.id)).toHaveLength(0);
+    });
+
+    it('confirmed → one row for the customer only', async () => {
+      const { s, c } = await fresh();
+      const { notifier } = setup(sender);
+      await notifier.bookingEvents.confirmed(await detailFor(s, c.id, 'confirmed'));
+      await notifier.drain();
+
+      expect(await rowsOf(c.id)).toEqual([
+        expect.objectContaining({
+          type: 'booking_confirmed',
+          title: 'Booking confirmed',
+          link: '/account/bookings',
+        }),
+      ]);
+      expect(await rowsOf(s.user.id)).toHaveLength(0);
+    });
+
+    it('rescheduled → one row for the barber', async () => {
+      const { s, c } = await fresh();
+      const { notifier } = setup(sender);
+      await notifier.bookingEvents.rescheduled(await detailFor(s, c.id, 'confirmed'));
+      await notifier.drain();
+
+      const [only] = await rowsOf(s.user.id);
+      expect(only).toMatchObject({ type: 'booking_rescheduled', title: 'Booking moved' });
+      expect(only?.body).toMatch(/new time/);
+      expect(await rowsOf(c.id)).toHaveLength(0);
+    });
+
+    it('customer cancel → barber row; barber cancel → customer row with reason', async () => {
+      const { s, c } = await fresh();
+      const { notifier } = setup(sender);
+      await notifier.bookingEvents.cancelled(
+        await detailFor(s, c.id, 'cancelled', { reason: 'Busy', by: 'customer' }),
+      );
+      await notifier.bookingEvents.cancelled(
+        await detailFor(s, c.id, 'cancelled', { reason: 'Shop closed', by: 'barber' }),
+      );
+      await notifier.drain();
+
+      const [barberRow] = await rowsOf(s.user.id);
+      expect(barberRow).toMatchObject({ type: 'booking_cancelled', link: '/barber/bookings' });
+      expect(barberRow?.body).toMatch(/^Bell Customer · /);
+      const customerRows = await rowsOf(c.id);
+      expect(customerRows).toHaveLength(1);
+      expect(customerRows[0]).toMatchObject({
+        type: 'booking_cancelled',
+        link: '/account/bookings',
+      });
+      expect(customerRows[0]?.body).toContain('Reason: Shop closed');
+    });
+
+    it('review created → barber row with the comment; replied → customer row', async () => {
+      const { s, c } = await fresh();
+      const reviewId = await insertTestReview(s, c.id, {
+        rating: 4,
+        comment: `${'Great fade. '.repeat(15)}end`,
+      });
+      const { notifier } = setup(sender);
+      await notifier.reviewEvents.created({ id: reviewId, shopId: s.shop.id, rating: 4 });
+      await notifier.reviewEvents.replied({ id: reviewId, shopId: s.shop.id, rating: 4 });
+      await notifier.drain();
+
+      const [barberRow] = await rowsOf(s.user.id);
+      expect(barberRow).toMatchObject({
+        type: 'review_created',
+        title: 'New 4-star review',
+        link: '/barber/reviews',
+      });
+      expect(barberRow?.body?.length).toBeLessThanOrEqual(120);
+      expect(await rowsOf(c.id)).toEqual([
+        {
+          type: 'review_replied',
+          title: 'Bell Cuts replied to your review',
+          body: null,
+          link: '/account/reviews',
+        },
+      ]);
+      expect(sender.sent).toHaveLength(0); // reviews never email
+    });
+
+    it('a hidden review creates no row', async () => {
+      const { s, c } = await fresh();
+      const reviewId = await insertTestReview(s, c.id, { rating: 1, isHidden: true });
+      const { notifier } = setup(sender);
+      await notifier.reviewEvents.created({ id: reviewId, shopId: s.shop.id, rating: 1 });
+      await notifier.drain();
+
+      expect(await rowsOf(s.user.id)).toHaveLength(0);
+    });
+
+    it('shop approved and rejected → owner rows', async () => {
+      const { s } = await fresh();
+      const { notifier } = setup(sender);
+      await notifier.shopEvents.approved({ id: s.shop.id });
+      await notifier.shopEvents.rejected({ id: s.shop.id, reason: 'Add photos' });
+      await notifier.drain();
+
+      const rows = await rowsOf(s.user.id);
+      expect(rows).toEqual(
+        expect.arrayContaining([
+          { type: 'shop_approved', title: 'Your shop is live', body: null, link: '/barber/shop' },
+          {
+            type: 'shop_rejected',
+            title: 'Your shop needs changes',
+            body: 'Add photos',
+            link: '/barber/shop',
+          },
+        ]),
+      );
+    });
+
+    it('inactive users get no row', async () => {
+      const { s, c } = await fresh();
+      await db.update(users).set({ isActive: false }).where(eq(users.id, c.id));
+      const { notifier } = setup(sender);
+      await notifier.bookingEvents.confirmed(await detailFor(s, c.id, 'confirmed'));
+      await notifier.drain();
+
+      expect(await rowsOf(c.id)).toHaveLength(0);
+    });
   });
 });

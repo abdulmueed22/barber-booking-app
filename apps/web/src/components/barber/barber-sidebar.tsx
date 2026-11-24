@@ -31,6 +31,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { useLogout } from '@/lib/queries/auth';
 import { cn } from '@/lib/utils';
 
@@ -79,13 +80,17 @@ export function BarberSidebar({ shop }: { shop: MyShop }) {
 
   return (
     <Sidebar collapsible="offcanvas" aria-label="Barber dashboard">
-      <SidebarHeader className="px-4 py-5">
+      <SidebarHeader className="flex-row items-center justify-between gap-2 px-4 py-5">
         <Link
           href="/"
           className="cursor-pointer rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
           Barber Booking
         </Link>
+        {/* Desktop only: on phones the bell sits in the mobile top bar instead. */}
+        <div className="hidden lg:block">
+          <NotificationBell triggerClassName="text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground" />
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

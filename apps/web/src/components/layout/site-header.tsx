@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
+import { NotificationBell } from '@/components/layout/notification-bell';
 import { UserMenu } from '@/components/layout/user-menu';
 
 /** Public site header: charcoal bar, wordmark left, search link and account controls right. */
@@ -27,6 +28,8 @@ export function SiteHeader() {
                 Find a barber
               </span>
             </Link>
+            {/* Logged-in users only; between the search icon and the avatar, no wrap at 360 px. */}
+            <NotificationBell triggerClassName="text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground focus-visible:ring-ring/70" />
             <UserMenu />
           </div>
         </div>
