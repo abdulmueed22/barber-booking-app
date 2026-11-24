@@ -1,15 +1,9 @@
 import type { Metadata } from 'next';
-import { ComingSoon } from '@/components/layout/coming-soon';
-import { SiteHeader } from '@/components/layout/site-header';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 
-export const metadata: Metadata = { title: 'Admin panel', robots: { index: false } };
+export const metadata: Metadata = { title: 'Dashboard' };
 
-/** Placeholder so login redirects land somewhere. Replaced in task 9.1. */
+/** The admin home. Stats and charts arrive with task 9.5. */
 export default function AdminHomePage() {
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <ComingSoon builtIn="9.1" />
-    </div>
-  );
+  return <AdminPageHeader title="Dashboard" description="Platform overview." />;
 }

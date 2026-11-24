@@ -8,7 +8,7 @@
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |
 | Approved | 2026-11-24 (human, in chat; §6 answers as proposed) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `3caa238` |
 
 > **Written early, on purpose.** This spec was written while Phase 8 was still being built (human request,
 > 2026-11-24). The pipeline gate still applies: `/build-phase 9` starts only once Phase 8 is `Reviewed`. Task 9.2

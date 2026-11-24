@@ -36,6 +36,8 @@ export const reviews = pgTable(
     barberRepliedAt: timestamptz(),
     isHidden: boolean().notNull().default(false),
     reportCount: integer().notNull().default(0),
+    /** When an admin last kept, hid or un-hid the review (task 9.4). Reports after it re-open the queue. */
+    moderatedAt: timestamptz(),
     ...timestamps,
   },
   (t) => [

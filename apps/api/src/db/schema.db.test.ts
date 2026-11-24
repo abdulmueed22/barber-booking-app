@@ -19,6 +19,7 @@ const EXPECTED_TABLES = [
   'bookings',
   'categories',
   'chat_messages',
+  'cities',
   'document_chunks',
   'email_verification_tokens',
   'favourites',
@@ -53,7 +54,7 @@ describe.skipIf(!runDbTests)('database schema (real database)', () => {
     await pool.end();
   });
 
-  it('creates all 22 application tables', async () => {
+  it('creates all 23 application tables', async () => {
     const result = await db.execute<{ table_name: string }>(sql`
       select table_name from information_schema.tables
       where table_schema = 'public' and table_type = 'BASE TABLE'

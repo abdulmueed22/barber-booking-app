@@ -15,6 +15,7 @@ import { noStore } from './middleware/noStore';
 import { notFound } from './middleware/notFound';
 import { requestId } from './middleware/requestId';
 import type { DeliverResetLink } from './modules/auth/reset-link';
+import { adminRoutes } from './modules/admin/routes';
 import { authRoutes } from './modules/auth/routes';
 import type { BookingEvents } from './modules/bookings/events';
 import { bookingRoutes } from './modules/bookings/routes';
@@ -148,6 +149,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/dashboard', barberDashboardRoutes({ now: deps.now }));
   barber.use('/reviews', barberReviewRoutes({ events: deps.reviewEvents, now: deps.now }));
   v1.use('/barber', barber);
+  // Phase 9: the admin panel. Every route needs an admin session.
+  v1.use('/admin', adminRoutes({ shopEvents: deps.shopEvents, now: deps.now }));
   // Phase 8: scheduled jobs (no user session; x-cron-secret).
   v1.use(
     '/jobs',

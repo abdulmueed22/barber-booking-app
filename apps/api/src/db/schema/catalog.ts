@@ -7,6 +7,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -23,6 +24,23 @@ export const categories = pgTable('categories', {
   isActive: boolean().notNull().default(true),
   ...timestamps,
 });
+
+/**
+ * Cities shown in the search filters (task 9.7). `shops.city` stays free text; the filter list is the active rows
+ * here that have at least one public shop, matched case-insensitively by name.
+ */
+export const cities = pgTable(
+  'cities',
+  {
+    id: id(),
+    name: varchar({ length: 80 }).notNull(),
+    slug: varchar({ length: 90 }).notNull().unique('cities_slug_unique'),
+    isActive: boolean().notNull().default(true),
+    sortOrder: integer().notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('cities_name_lower_unique').on(sql`lower(${t.name})`)],
+);
 
 /** A bookable service of one shop. */
 export const services = pgTable(

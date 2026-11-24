@@ -43,7 +43,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
-| 9 Admin panel (M3) | Approved | ⬜ | ⬜ | `docs/specs/phase-09-admin.md` |
+| 9 Admin panel (M3) | Approved | 🟡 | ⬜ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
@@ -124,8 +124,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 8.4 Reminder job + cron (P2)
 
 ### Phase 9 — Admin panel (→ M3)
-- ⬜ 9.1 Admin layout + admin_logs helper
-- ⬜ 9.2 Shop approval pages
+- ✅ 9.1 Admin layout + admin_logs helper
+- 🟡 9.2 Shop approval pages
 - ⬜ 9.3 User management
 - ⬜ 9.4 Review/photo moderation
 - ⬜ 9.5 Admin dashboard

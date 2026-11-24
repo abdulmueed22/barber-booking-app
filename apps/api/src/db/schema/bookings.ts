@@ -53,6 +53,8 @@ export const bookings = pgTable(
   (t) => [
     index('bookings_shop_starts_idx').on(t.shopId, t.startsAt),
     index('bookings_customer_starts_idx').on(t.customerId, t.startsAt),
+    /** Platform-wide date filters: admin dashboard and bookings list (tasks 9.5, 9.6). */
+    index('bookings_starts_at_idx').on(t.startsAt),
     /** The reminder job's window query (task 8.4). */
     index('bookings_reminder_due_idx')
       .on(t.startsAt)

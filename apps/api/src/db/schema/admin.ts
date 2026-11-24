@@ -19,5 +19,7 @@ export const adminLogs = pgTable(
   (t) => [
     index('admin_logs_created_idx').on(t.createdAt),
     index('admin_logs_admin_id_idx').on(t.adminId),
+    /** History of one shop or user (tasks 9.2, 9.3, 9.8). */
+    index('admin_logs_target_idx').on(t.targetType, t.targetId, t.createdAt),
   ],
 );

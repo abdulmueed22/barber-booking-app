@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@barber/shared';
 import { inArray, like, or } from 'drizzle-orm';
 import { db } from '../db/client';
-import { bookings, reviews, shops, users } from '../db/schema';
+import { adminLogs, bookings, reviews, shops, users } from '../db/schema';
 import { signAccessToken } from '../lib/tokens';
 
 /**
@@ -67,5 +67,7 @@ export async function deleteTestUsers(prefix: string): Promise<void> {
     await db.delete(bookings).where(inArray(bookings.shopId, shopIds));
     await db.delete(shops).where(inArray(shops.id, shopIds));
   }
+  // Admin log rows restrict deleting their admin (Phase 9).
+  await db.delete(adminLogs).where(inArray(adminLogs.adminId, ownerIds));
   await db.delete(users).where(inArray(users.id, ownerIds));
 }
