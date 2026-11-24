@@ -148,6 +148,8 @@ barber-booking/
 - Never return `password_hash` or token hashes. Use explicit `select` columns
 - Public read routes (`GET /shops*`, Phase 4) need no login and return the same body to every visitor. A shop is public only when `status = 'approved'` **and** its owner `is_active`; anything else answers the same 404 as an unknown slug. They send `Cache-Control: public, max-age=60` and have **no** per-IP rate limit, because server components call Express from the one Next.js server IP
 
+**Admin API** (Phase 9, `modules/admin/`): one router at `/api/v1/admin` applies `authenticate`, `authorize('admin')` and `noStore` once, so every admin route answers 401 / 403 `FORBIDDEN` (customers, barbers) and is never cached. Every admin mutation is a guarded `UPDATE … WHERE <from-state>` (zero rows → 409 with `details.current`) plus one `logAdminAction(tx, …)` row in the **same transaction**; `admin_logs.details` carries a `label` snapshot and never secrets. Side effects (shop emails) run after commit. Admin list filters with dates use the platform zone `Asia/Karachi` (`PLATFORM_TIMEZONE`). "Remove user" = deactivate: `is_active = false` plus `revokeAllForUser` in one transaction; an admin cannot change their own status.
+
 **Errors:** `class AppError(status, code, message, details?)`. The central `errorHandler` maps `AppError`, `ZodError` (→ 400), and Postgres `23P01` exclusion violation (→ 409 `SLOT_TAKEN`) and `23505` unique violation (→ 409).
 
 **Logging:** pino JSON logs with `requestId`. Never log passwords, tokens or full chat prompts with user data.
@@ -201,9 +203,10 @@ verified by the migration. Reset and verify emails are sent without awaiting, so
 - Soft delete via `is_active` / `status`; never hard-delete shops, bookings or reviews
 - Extensions created in the first migration: `pgcrypto`, `btree_gist`, `pg_trgm`, `vector`
 
-**Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `review_reports`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs` (21).
+**Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `cities`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `review_reports`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs` (23; `email_verification_tokens` since Phase 8, `cities` since Phase 9).
 Base field lists are in the SRS §5. The schema adds columns later phases need (e.g. `shops.timezone`, `indexed_at`, Cloudinary `*_public_id`, `bookings.reminder_*_sent_at`, `walk_in_name`, `refresh_tokens.replaced_by_id`); the full, authoritative column list is `docs/specs/phase-01-database.md` §4 and the Drizzle files in `apps/api/src/db/schema/`. `review_reports` (one report per user per review) keeps `reviews.report_count` honest.
 `shops.submitted_at` (Phase 3, migration `0004`) separates a draft still in the onboarding wizard (`status = 'pending'`, `submitted_at IS NULL`) from a shop submitted for approval; the admin Pending list shows only submitted shops.
+Phase 9 (migration `0007_admin`) adds `cities` (`name` unique by `lower(name)`, `slug`, `is_active`, `sort_order`), `reviews.moderated_at`, and the indexes `bookings(starts_at)` and `admin_logs(target_type, target_id, created_at)`. `shops.city` stays free text: the search filter list (`GET /shops/cities`) is the **active** `cities` rows with at least one public shop, matched by `lower(trim(shops.city)) = lower(cities.name)`; a shop in an unlisted city stays searchable by its city text. Renaming a city also renames it on matching shops. Categories and cities are never deleted, only deactivated.
 
 **Constraints that must exist.** Checks, uniques, the trigram index and the HNSW index are declared in the Drizzle schema files, so drizzle-kit generates them and never drifts. Only `no_staff_overlap` (an `EXCLUDE` constraint Drizzle cannot express) is a custom SQL migration (`0003_no_staff_overlap.sql`). CI fails if the schema changes without a committed migration.
 
@@ -331,6 +334,9 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 - **Who hears what:** nobody is told about their own action, except the customer's receipt of their own booking,
   reschedule or cancellation. Barber emails name the customer only (never email or phone). Admin/system cancels tell
   both sides. Reviews create bell rows only (no email). Inactive users get nothing. Full matrix: spec 8 §4
+- **Shop status events** (Phase 9): `ShopEvents` is `approved`, `rejected`, `suspended({ id, reason })` and
+  `reactivated`, each with an email and a bell row to the owner (`shop_suspended`, `shop_reactivated` added to
+  `NOTIFICATION_TYPES`). The admin shop actions call them after commit
 - In-app notifications = rows in `notifications` (`type` validated by `NOTIFICATION_TYPES` in `@barber/shared`). The
   bell polls `GET /notifications?limit=10` every 60 s while the tab is visible (no websockets in v1); `meta.unreadCount`
   is always the caller's total unread, so one request feeds the badge. `PATCH /notifications/:id/read` (idempotent,

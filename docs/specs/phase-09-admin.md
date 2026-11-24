@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 09 — Admin panel (BUILDPLAN) |
-| Status | Approved |
+| Status | Implemented |
 | Milestone | **M3** — feature-complete without AI (reviews, notifications, admin) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |
@@ -746,3 +746,48 @@ One commit per task: `feat(admin): 9.x <title>` (9.7 may also touch `shops`/`bar
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+Built 2026-11-24, commits `1aa0680` (9.1) … `1bb8e1c` (9.8) on base `3caa238`.
+
+1. **Migration number.** `0007_admin` (Phase 8 took `0006_reminder_due_index`), renumbered at approval. It also
+   back-fills one `cities` row per distinct shop city (`initcap(trim(city))`, case-insensitive). The back-fill is not
+   covered by an automated test (the migration is already applied on the shared dev DB and CI runs a fresh DB with no
+   shops); the seed now inserts five cities instead.
+2. **Bookings chart has one plotted series, not two.** The dataviz validator fails gold (`--brand`) + grey
+   (`--cancelled`) as a pair: the grey reads as no colour and the pair is below the normal-vision floor. The fixed
+   palette has no other free hue (the rest are status colours). So the line shows non-cancelled bookings; cancelled
+   counts appear in the tooltip, the caption and the table view. In dark mode `#CA8A04` is a hair above the
+   validator's lightness band but passes contrast; it is the fixed brand token, so it stays.
+3. **`components/ui/chart.tsx` is trimmed.** The generated `ChartTooltipContent` / `ChartLegendContent` helpers are
+   unused and fail the strict lint rules, so they were removed (`bf941e7`). The dashboard uses `ChartContainer` and
+   `ChartTooltip` with its own tooltip.
+4. **Component file names differ slightly from §4.** One component per page instead of several: `shops/shop-list.tsx`
+   (tabs + table), `shops/shop-review.tsx` (+ `shop-actions.tsx`), shared `log-history.tsx`, `users/user-list.tsx` /
+   `user-detail.tsx`, `moderation/moderation-view.tsx`, `dashboard/admin-dashboard.tsx`, `bookings/booking-list.tsx`,
+   `logs/log-list.tsx`, `catalog/catalog-list.tsx` (one list component for both categories and cities). Shared
+   pieces added: `search-input.tsx`, `shop-picker.tsx` (picked shop id and name kept in the URL),
+   `use-url-state.ts`, `lib/admin-format.ts`.
+5. **Audit coverage test lands with 9.8** (`admin-audit-coverage.db.test.ts`), because it needs every mutation. It
+   also asserts that its cases cover all of `ADMIN_ACTIONS`. The roles test lists every route from the start (routes
+   not built yet answered 404 behind the admin chain).
+6. **Small sub-routers keep the controller inline.** `stats`, `catalog`, `bookings` and `logs` define their request
+   handlers in `routes.ts` (each still calls a service; no SQL in handlers). `shops`, `users` and `moderation` have
+   separate `controller.ts` files.
+7. **Moderation queue.** `listReportedReviews` (Phase 7) now uses the shared `reportedQueueWhere` /
+   `reportedQueueOrder` (reports newer than `moderated_at`) and also returns `newReportCount`; the Phase 7 test still
+   passes unchanged. ARCHITECTURE §8 updated.
+8. **Barber photo manager** already showed "Hidden by admin" since Phase 3, so no change was needed there.
+9. **Phase 4 test updated.** `public-search.db.test.ts` "cities lists …" now registers its made-up city in `cities`
+   first, because the filter list comes from that table since 9.7 (and asserts it is absent before).
+10. **Seed.** Adds the five cities and writes its `shop.approve` log rows with `details.label` (the 9.1 shape), so the
+    activity log shows them properly. Seed counts test expects `cities: 5`.
+11. **Schema test** expects 23 tables (adds `cities`); ARCHITECTURE §7 table list updated (it also lacked Phase 8's
+    `email_verification_tokens`).
+12. **Testing per task.** Each task ran lint, typecheck and its affected suites (API DB suites against the remote dev
+    DB, web component suites); the full `npm run lint && npm run typecheck && npm test` ran after 9.1 and again at
+    the end. Two existing tests are flaky under full-suite load on the remote DB / Windows: `jobs.db.test.ts`
+    "sends the 24 h reminder once" (30 s timeout) and `reschedule-dialog.test.tsx` "confirms the new time"; both pass
+    when re-run alone. Once the web runner crashed at start-up with a Windows `kill EPERM` (vitest worker), unrelated
+    to the code.
+13. **Live Chrome check (§7) not run** in this build: it needs `npm run db:seed`, which resets the shared dev DB. Left
+    for the review or the human.

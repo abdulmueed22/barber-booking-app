@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 8 — Notifications **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-08-review.md`). Next: Phase 9 — Admin panel (spec is a Draft from a parallel session)
-- **Next task:** human reviews and approves `docs/specs/phase-09-admin.md` (its migration must become `0007`), then `/build-phase 9`. Human: free space on the C: drive (623 MB free on 2026-11-24); optional real email (Brevo/Gmail SMTP or Resend, see spec 8 §3); Phase 7 and Phase 8 live Chrome checks after `npm run db:seed`. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** approve the Phase 9 spec, then `/build-phase 9`
+- **Current phase:** Phase 9 — Admin panel **Implemented** (2026-11-24, 8/8 tasks, full suite green). Next: `/review-phase 9`
+- **Next task:** `/review-phase 9`. Human: C: drive is full (work runs with TEMP/TMP/npm cache on F:); Phase 7, 8 and 9 live Chrome checks after `npm run db:seed` (resets every table). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
+- **Next pipeline step:** `/review-phase 9` (M3 is reached when it passes)
 - **Last milestone reached:** M2 (2026-11-23, Phase 6 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -43,8 +43,8 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 6 Barber bookings (M2) | Approved | ✅ | ✅ | `docs/specs/phase-06-barber-bookings.md` |
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
-| 9 Admin panel (M3) | Approved | 🟡 | ⬜ | `docs/specs/phase-09-admin.md` |
-| 10 RAG chatbot (M4) | ⬜ | ⬜ | ⬜ | — |
+| 9 Admin panel (M3) | Approved | ✅ | ⬜ | `docs/specs/phase-09-admin.md` |
+| 10 RAG chatbot (M4) | Draft | ⬜ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-24: Phase 9 build rules: one `/api/v1/admin` router (authenticate + admin + no-store); every admin write is a guarded update plus one `admin_logs` row in the same transaction (`details.label` snapshot); `cities` table drives `GET /shops/cities` (active cities with public shops, case-insensitive match on free-text `shops.city`), city rename renames matching shops; moderation queue = reports newer than `reviews.moderated_at`; `ShopEvents.suspended/reactivated`; platform zone `Asia/Karachi` for admin stats and date filters; bookings chart plots one series (dataviz validator rejected gold + grey). ARCHITECTURE.md updated? yes (§5, §7, §8, §10)
 - 2026-11-24: Phase 9 spec approved with §6 answers as proposed: `cities` table drives the filter list while the barber city stays free text with suggestions; `ShopEvents` gains `suspended`/`reactivated`; no auto-cancel of bookings on suspend or deactivate; no photo reports (Photos tab lists every upload); "remove user" = deactivate; migration renumbered to `0007_admin`. ARCHITECTURE.md updated? no (in the build, §5/§7/§8)
 - 2026-11-24: Phase 8 build rules recorded: one `EmailSender` (console/resend via fetch/smtp pooled Nodemailer), templates pure with escaped values and `EMAIL_COLORS` as the only copied hex; background notifier (`setImmediate` queue + `drain()`, ids-only failure logs, bell rows then emails); bell polls `GET /notifications?limit=10` every 60 s with `meta.unreadCount`; reminders claim-then-send with `FOR UPDATE SKIP LOCKED`, at most once, partial index `bookings_reminder_due_idx`; `ENABLE_LOCAL_CRON` dev-only; email verification required only for `POST /bookings`. ARCHITECTURE.md updated? yes (§6, §10, §13)
 - 2026-11-24: `CRON_SECRET=change-me` is accepted outside production so a fresh `.env` starts; production refuses it and needs 16+ chars (spec 8 §8 note 1). `formatPrice` moved to `@barber/shared`. ARCHITECTURE.md updated? yes (§13)
@@ -223,6 +224,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 9: live Chrome check (spec 9 §7) not run in the build (needs `npm run db:seed` on the shared dev DB). Flaky under full-suite load, pass alone: `jobs.db.test.ts` "sends the 24 h reminder once" (30 s timeout on remote DB), `reschedule-dialog.test.tsx` "confirms the new time". Full API suite now takes 30+ min (DB files run one at a time against Neon). The `0007` cities back-fill has no automated test
 - Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
 - Phase 8 review (Low): a late 24 h run (outage, cold start, delayed schedule) sends "tomorrow at …" for a booking a few hours away; spec 8.4 rules 2 and 4 disagree. Narrow the window (e.g. `> now + 23h`) or word the subject by shop-local date
 - Phase 8 review (Low): `bookings-events.db.test.ts` has a no-op assertion `calls <= 2`; remove it or assert the job is still pending
@@ -302,6 +304,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Next: finish 3.5 services CRUD UI
 -->
 
+### 2026-11-24 — Phase 10 spec (written early)
+- Step: `/spec-phase 10` while Phase 9 is still being built (human request). Gate not met on purpose: `/build-phase 10` waits until Phase 9 is `Reviewed`, then re-checks the Phase 9 names listed in the spec header
+- Wrote `docs/specs/phase-10-rag-chatbot.md` (Draft): 10.1–10.9 all in scope, none deferred. Plan: migration `0008_chat` (`chat_messages.question_id`, `top_score`, `kb_documents.show_in_help`, two indexes), `LLM_PROVIDER=fake` for dev/CI, shop indexer queue hooked into shop/service/hours/staff/rating and admin status services, `POST /jobs/reindex-shops`
+- Open questions for the human (§6): KB text stored in DB instead of Cloudinary (Q2); one rewrite+filters LLM call (Q3); widget on every page except /barber and /admin (Q6); relax filters when no shop matches (Q7); keep guest chat logs in v1 (Q9); tune `CHAT_MIN_SIMILARITY` by eval (Q1)
+- Human: free Google AI Studio key (`GOOGLE_API_KEY`, `LLM_MODEL`) before the real-model checks and the 10.9 eval
+- Next: human reviews and approves the spec; Phase 9 build/review continues separately
+
 ### 2026-11-24 — Phase 8 review
 - Step: `/review-phase 8` → `phase-reviewer` on `c0a2cee..599ef04`: **PASS WITH NOTES**, no Critical/High/Medium; 3 Low (under Known issues). Report `docs/reviews/phase-08-review.md`
 - Tests: lint, typecheck clean; web 392, shared 88; API 755 passed in the build's full run, with 4 failures caused by the reviewer's overlapping run on the same DB (seed test truncates tables); those files pass alone (17/17), and the reviewer's own failing files passed alone (21/21)
@@ -314,6 +323,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Tests: lint and typecheck clean; shared 88, web 392; full API run was still in progress at this commit (result in the Phase 8 review entry). New: env, email, templates, notifier (emails + bell rows), notifications API, jobs, cronSecret, verify-email, bookings events wiring, bell/banner/verify-view UI
 - Deviations in spec 8 §8 (12 notes): change-me placeholder in dev, shared `formatPrice`, admin cancels notify both, `.db.test.ts` names, real reminder column names, mixed 2.6 commit
 - Next: `/review-phase 8`
+
+### 2026-11-24 — Phase 9 build
+- Step: `/build-phase 9` from base `3caa238`; commits `1aa0680` (9.1) … `1bb8e1c` (9.8) plus `bf941e7` (chart lint fix). All 8 tasks ✅
+- Changed: `apps/api/src/modules/admin/*` (audit, shops, users, moderation, stats, bookings, catalog, logs), `modules/cities`, `ShopEvents` + notifier (suspend/reactivate), migration `0007_admin` (applied to dev DB), seed cities; web `/admin` pages and `components/admin/*`, `recharts` via shadcn chart
+- Tests: full suite green: api 960 passed / 3 skipped, web 430, shared 88; lint and typecheck clean. New: roles test over all 22 admin routes, audit coverage over all 15 actions
+- Deviations in spec 9 §8 (one chart series, file names, inline controllers in small routers, Phase 4/7 tests adjusted)
+- Next: `/review-phase 9`
 
 ### 2026-11-24 — Phase 9 spec (written early)
 - Step: `/spec-phase 9` while Phase 8 is still being built (human request). Gate not met on purpose: `/build-phase 9` waits until Phase 8 is `Reviewed`
