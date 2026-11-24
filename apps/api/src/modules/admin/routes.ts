@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
+import { adminBookingRoutes } from './bookings/routes';
 import { catalogRoutes } from './catalog/routes';
 import { moderationRoutes } from './moderation/routes';
 import { adminShopRoutes } from './shops/routes';
@@ -17,7 +18,7 @@ export type AdminDeps = {
 
 /**
  * Mounted at /api/v1/admin (Phase 9). One middleware chain for every route: a session (401), the admin role
- * (403 FORBIDDEN for customers and barbers) and `Cache-Control: no-store`. Sub-routers are added per task.
+ * (403 FORBIDDEN for customers and barbers) and `Cache-Control: no-store`.
  */
 export function adminRoutes(deps: AdminDeps = {}): Router {
   const router = Router();
@@ -27,5 +28,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use(moderationRoutes());
   router.use('/stats', adminStatsRoutes({ now: deps.now }));
   router.use(catalogRoutes());
+  router.use('/bookings', adminBookingRoutes());
   return router;
 }

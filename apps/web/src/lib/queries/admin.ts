@@ -1,6 +1,7 @@
 'use client';
 
 import type {
+  AdminBookingList,
   AdminCategory,
   AdminCity,
   AdminPhotoItem,
@@ -14,6 +15,7 @@ import type {
   AdminShopList,
   AdminUserDetail,
   AdminUserList,
+  BookingStatus,
   ShopStatus,
   UserRole,
 } from '@barber/shared';
@@ -205,6 +207,25 @@ export function useAdminStats(range: StatsRange) {
   return useQuery({
     queryKey: [...adminKeys.stats, range],
     queryFn: () => api.get<AdminStats>(`/api/v1/admin/stats${toQuery({ range })}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ---- 9.6 bookings ----
+
+export type BookingListParams = {
+  shopId?: string | undefined;
+  status?: BookingStatus | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  q?: string | undefined;
+  page: number;
+};
+
+export function useAdminBookings(params: BookingListParams) {
+  return useQuery({
+    queryKey: [...adminKeys.bookings, params],
+    queryFn: () => api.get<AdminBookingList>(`/api/v1/admin/bookings${toQuery(params)}`),
     placeholderData: keepPreviousData,
   });
 }

@@ -131,7 +131,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 9.5 Admin dashboard
 - 🟡 9.6 Admin bookings (P2)
 - 🟡 9.7 Categories + cities (P2)
-- ⬜ 9.8 Activity log viewer (P2)
+- 🟡 9.8 Activity log viewer (P2)
 
 ### Phase 10 — RAG chatbot (→ M4)
 - ⬜ 10.1 lib/llm.ts (Gemini/Groq + fakes)
