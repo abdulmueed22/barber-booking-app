@@ -1,9 +1,11 @@
 'use client';
 
 import type {
+  AdminAction,
   AdminBookingList,
   AdminCategory,
   AdminCity,
+  AdminLogList,
   AdminPhotoItem,
   AdminPhotoList,
   AdminReviewItem,
@@ -227,6 +229,34 @@ export function useAdminBookings(params: BookingListParams) {
     queryKey: [...adminKeys.bookings, params],
     queryFn: () => api.get<AdminBookingList>(`/api/v1/admin/bookings${toQuery(params)}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ---- 9.8 activity log ----
+
+export type LogListParams = {
+  adminId?: string | undefined;
+  action?: AdminAction | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  page: number;
+};
+
+export function useAdminLogs(params: LogListParams) {
+  return useQuery({
+    queryKey: [...adminKeys.logs, params],
+    queryFn: () => api.get<AdminLogList>(`/api/v1/admin/logs${toQuery(params)}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Every admin account, for the log's admin filter. */
+export function useAdminAccounts() {
+  return useQuery({
+    queryKey: [...adminKeys.users, 'admins'],
+    queryFn: async () =>
+      (await api.get<AdminUserList>('/api/v1/admin/users?role=admin&limit=50')).data,
+    staleTime: 5 * 60_000,
   });
 }
 

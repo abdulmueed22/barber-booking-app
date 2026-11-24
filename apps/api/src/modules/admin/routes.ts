@@ -4,6 +4,7 @@ import { noStore } from '../../middleware/noStore';
 import type { ShopEvents } from '../shops/events';
 import { adminBookingRoutes } from './bookings/routes';
 import { catalogRoutes } from './catalog/routes';
+import { adminLogRoutes } from './logs/routes';
 import { moderationRoutes } from './moderation/routes';
 import { adminShopRoutes } from './shops/routes';
 import { adminStatsRoutes } from './stats/routes';
@@ -29,5 +30,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use('/stats', adminStatsRoutes({ now: deps.now }));
   router.use(catalogRoutes());
   router.use('/bookings', adminBookingRoutes());
+  router.use('/logs', adminLogRoutes());
   return router;
 }
