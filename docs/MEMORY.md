@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 9 — Admin panel **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-09-review.md`). **M3 reached.** Next: Phase 10 — RAG chatbot
-- **Next task:** `/spec-phase 10`. Optional: fix the Phase 9 Medium (retired category blocks service edits). Human: C: drive is full (run npm with TEMP/TMP/npm cache on F:); Phase 7, 8 and 9 live Chrome checks after `npm run db:seed` (resets every table); Google AI Studio key for Phase 10. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks (60 s booking, `.ics` import)
-- **Next pipeline step:** `/spec-phase 10`
+- **Current phase:** Phase 10 — RAG chatbot **Implemented** (spec `docs/specs/phase-10-rag-chatbot.md`, base `ce4be4a`). Next: `/review-phase 10`
+- **Next task:** `/review-phase 10`. Human: 360 px check of the chat widget (open, ask, stream, sources, rate, close); the dev DB holds the seed + indexed Q&A PDF (re-run `npm run db:seed` then `npm run chat:index -w @barber/api` after a full test run, which wipes it). Still open: Phase 9 Medium (retired category), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next pipeline step:** `/review-phase 10`
 - **Last milestone reached:** M3 (2026-11-24, Phase 9 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -44,7 +44,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
-| 10 RAG chatbot (M4) | Approved | ⬜ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
+| 10 RAG chatbot (M4) | Approved | ✅ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
@@ -134,15 +134,15 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - 🟡 9.8 Activity log viewer (P2)
 
 ### Phase 10 — RAG chatbot (→ M4)
-- ⬜ 10.1 lib/llm.ts (Gemini/Groq + fakes)
-- ⬜ 10.2 Ingestion service
-- ⬜ 10.3 Shop indexer + reindex job
-- ⬜ 10.4 /admin/chatbot knowledge base
-- ⬜ 10.5 POST /chat SSE pipeline
-- ⬜ 10.6 Chat widget
-- ⬜ 10.7 /help page (P2)
-- ⬜ 10.8 Admin chat logs (P2)
-- ⬜ 10.9 Eval script (P2)
+- ✅ 10.1 lib/llm.ts (Gemini/Groq + fakes)
+- ✅ 10.2 Ingestion service
+- ✅ 10.3 Shop indexer + reindex job
+- ✅ 10.4 /admin/chatbot knowledge base
+- ✅ 10.5 POST /chat SSE pipeline
+- ✅ 10.6 Chat widget
+- ✅ 10.7 /help page (P2)
+- ✅ 10.8 Admin chat logs (P2)
+- ✅ 10.9 Eval script (P2)
 
 ### Phase 11 — Polish
 - ⬜ 11.1 Loading/empty/error states
@@ -168,8 +168,8 @@ Record only **whether** each is set up, never the secret values.
 | Service | Purpose | Set up? | Env vars |
 |---|---|---|---|
 | Cloudinary | Images | ✅ (2026-11-25, verified with Cloudinary ping; web var not needed) | CLOUDINARY_* , NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME |
-| Google AI Studio (Gemini) | LLM + embeddings | ⬜ | GOOGLE_API_KEY, LLM_MODEL |
-| Groq (optional) | Backup LLM | ⬜ | GROQ_API_KEY |
+| Google AI Studio (Gemini) | LLM + embeddings | ✅ (2026-11-26; `gemini-3.5-flash-lite`, `gemini-embedding-001`) | GOOGLE_API_KEY, LLM_MODEL |
+| Groq (optional) | Backup LLM | ✅ (2026-11-26; `openai/gpt-oss-20b`; free daily quota ran out once during the eval) | GROQ_API_KEY, GROQ_MODEL |
 | Resend / Brevo / Gmail SMTP | Email | ⬜ | EMAIL_PROVIDER, RESEND_API_KEY or SMTP_* |
 | Neon or Supabase | Production Postgres | ⬜ | DATABASE_URL |
 | Render | API hosting | ⬜ | (dashboard env vars) |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-26: Phase 10 build rules: vector store = pgvector in the app Postgres; one active KB document replaced after the new one indexes; KB text in `kb_documents.content`; one rewrite+filters JSON call; `CHAT_MIN_SIMILARITY` default 0.55 (calibrated: on-topic 0.60–0.71, off-topic 0.47–0.63) with NO_ANSWER for the overlap and off-topic; Groq fallback also on 401/403/404 (retired models); breaker 5 min after quota; one barber-router hook re-indexes shops; `LLM_PROVIDER=fake` for dev/tests; `GROQ_MODEL` env var. ARCHITECTURE.md updated? yes (§7, §11, §13)
 - 2026-11-26: Phase 10 spec approved with §6 answers as proposed: KB text stored in Postgres (no Cloudinary), one rewrite+filters LLM call, widget everywhere except /barber and /admin, relax filters once when no shop matches, guest chat logs kept, threshold tuned by eval; KB holds one active file and a new upload replaces all earlier documents after it indexes; Gemini `gemini-3.5-flash-lite` primary with Groq `openai/gpt-oss-20b` fallback, breaker + 503 `CHAT_UNAVAILABLE` "chatbot is down". ARCHITECTURE.md updated? no (in the build, §7/§11/§13)
 - 2026-11-24: Phase 9 build rules: one `/api/v1/admin` router (authenticate + admin + no-store); every admin write is a guarded update plus one `admin_logs` row in the same transaction (`details.label` snapshot); `cities` table drives `GET /shops/cities` (active cities with public shops, case-insensitive match on free-text `shops.city`), city rename renames matching shops; moderation queue = reports newer than `reviews.moderated_at`; `ShopEvents.suspended/reactivated`; platform zone `Asia/Karachi` for admin stats and date filters; bookings chart plots one series (dataviz validator rejected gold + grey). ARCHITECTURE.md updated? yes (§5, §7, §8, §10)
 - 2026-11-24: Phase 9 spec approved with §6 answers as proposed: `cities` table drives the filter list while the barber city stays free text with suggestions; `ShopEvents` gains `suspended`/`reactivated`; no auto-cancel of bookings on suspend or deactivate; no photo reports (Photos tab lists every upload); "remove user" = deactivate; migration renumbered to `0007_admin`. ARCHITECTURE.md updated? no (in the build, §5/§7/§8)
@@ -225,6 +226,8 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 10: the 360 px visual check of the chat widget was not done (the Chrome window would not resize); the phone Sheet path is covered by widget tests. NFR-07 measured ~3.3 s to first token locally against remote Neon; re-measure on the deployed stack (Phase 12). Pre-existing hydration mismatch in the Phase 7 `ReportReviewButton` on `/shops/[slug]` (server: disabled button, client: login link) — fix in Phase 11. The full API suite (30+ min) was not re-run end to end in this build; affected files were run alone (see session log)
+- Free-tier AI quota: Gemini flash-lite allows a few requests a minute, Groq `gpt-oss-20b` has a daily cap. The breaker turns exhaustion into "chatbot is down" (by design); the eval is paced (`EVAL_DELAY_MS`)
 - Phase 9 review (PASS WITH NOTES): **Medium** — a barber cannot save a service whose category an admin retired: the dialog keeps the "(retired)" category but `services/service.ts` `checkCategory` rejects inactive categories on update (should allow keeping the current one; add test "update keeps a retired category"). **Low** — `/admin/stats` runs 5 queries (spec allows 4; comment says four). **Low** — remote DB connection timeouts can fail a whole DB test file in `beforeAll` (raise test `connectionTimeoutMillis` or retry)
 - Phase 9: live Chrome check (spec 9 §7) not run in the build (needs `npm run db:seed` on the shared dev DB). Flaky under full-suite load, pass alone: `jobs.db.test.ts` "sends the 24 h reminder once" (30 s timeout on remote DB), `reschedule-dialog.test.tsx` "confirms the new time". Full API suite now takes 30+ min (DB files run one at a time against Neon). The `0007` cities back-fill has no automated test
 - Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
@@ -305,6 +308,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-26 — Phase 10 build
+- Step: `/build-phase 10` from base `ce4be4a`. Tasks: 10.1 ✅ `54c9c03` · 10.2 ✅ `99a9572` · 10.3 ✅ `e1f2cdc` · 10.4 ✅ `6a7b104` · 10.5 ✅ `506d9ba` · 10.6 ✅ `204621f` · 10.7 ✅ `de3beb4` · 10.8 ✅ `7d94237` · 10.9 ✅ `e1d70cc`
+- Changed: `lib/llm.ts` (+fake), `modules/chat/*` (ingest, indexer, queue, retriever, SSE pipeline), `modules/admin/chatbot/*`, migration `0008_chat` (applied to dev DB), seed KB from `barber-booking-qna.pdf`, scripts `chat:index` and `eval`; web chat widget, `/help`, `/admin/chatbot` (KB + chat logs tabs)
+- Tests: web 460, API unit 288, shared 88 pass; full API suite at the end: 88 files passed, 2 skipped; 1142 tests passed, 3 skipped (53 min against Neon). Eval with real Gemini: **30/30, 0 invented**
+- Live (Chrome + curl, real keys): streaming through the rewrite OK; threshold recalibrated 0.75 → 0.55 after exact-match questions fell back; `usePathname` Suspense fix; citation format fix. 18 deviations in spec 10 §8
+- Next: `/review-phase 10`; human 360 px widget check
 
 ### 2026-11-26 — Phase 10 spec updated (human requirements)
 - Models tested with the human's keys: `gemini-2.5-flash` closed to new keys, `gemini-3.8-flash` overloaded; set `LLM_MODEL=gemini-3.5-flash-lite` (free tier, answers) and new `GROQ_MODEL=openai/gpt-oss-20b` as fallback in `.env` and `.env.example`; `gemini-embedding-001` returns 768 dims

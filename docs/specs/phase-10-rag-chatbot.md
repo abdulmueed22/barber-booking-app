@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Phase | 10 — RAG chatbot (BUILDPLAN) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | M4 (RAG chatbot live) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |
 | Approved | 2026-11-26 (human, in chat; §6 answers as proposed, Q13 = replace all earlier KB documents) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | ce4be4a |
 
 > **Written early.** This spec was written on 2026-11-24 while Phase 9 was being built, and updated on 2026-11-26
 > with the human's requirements (models, fallback and "chatbot is down", one replaceable KB file, the Q&A PDF).
@@ -796,3 +796,57 @@ It refuses to run with `LLM_PROVIDER=fake` or `NODE_ENV=production`, and it does
 ## 8. Implementation notes
 
 <!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+
+1. **Migration `0008_chat` landed in 10.2**, not 10.4: `indexKbDocument` needs `kb_documents.show_in_help` for the
+   `/help` link in chunk metadata. Same content as §4.
+2. **Rewrite + filters use a JSON prompt parsed with Zod**, not LangChain `withStructuredOutput`: one code path that
+   works the same on Gemini and Groq (`gpt-oss` is a reasoning model), and a bad reply falls back to the original
+   question with no filters instead of failing the chat.
+3. **Fallback classification:** besides quota/overload/timeout/network, a 401/403/**404** (model retired or renamed,
+   which happened to `gemini-2.5-flash` for new keys) counts as `config` and falls back to Groq. The warning log
+   carries `status` and `errName` (never the provider message), added after a mid-stream Gemini error logged as
+   `unknown` during the live check.
+4. **Barber edits:** instead of a `touchShop(tx)` call inside each of the shop, services, hours and staff services,
+   one barber-router hook (`modules/chat/barber-hook.ts`) touches `shops.updated_at` after a successful write to those
+   routes and queues the shop. Same effect with one place to maintain; the reindex job is the safety net if the
+   touch ever misses. Rating changes: `recalcShopRating` already sets `updated_at`, so the job picks them up (no
+   immediate re-index per review, which would spend AI quota on every review).
+5. **Status hooks** go through a `ShopIndexer` passed to the admin shop and user services (not `ShopEvents`).
+   Removals are queued too; retrieval joins to `shops`/`users`, so a non-public shop is never served even before the
+   queue runs.
+6. **`CHAT_MIN_SIMILARITY` default is 0.55**, not 0.75 (§6 Q1). Measured with `gemini-embedding-001` at 768 dims on
+   the Q&A PDF and seed shops: on-topic questions 0.60–0.71, off-topic 0.47–0.63. At 0.75 even "How do I cancel a
+   booking?" (word for word in the PDF, 0.69) got the fallback. Changed in env, `.env.example`, ARCHITECTURE §11/§13.
+7. **Off-topic questions get `NO_ANSWER` → the fallback** rather than a model-written decline, so every question the
+   bot cannot answer from our data is logged as unanswered the same way (the eval's not-in-KB items rely on it).
+8. **Citations:** the prompt asks for one number per bracket; server and widget still accept `[1, 2]` and drop
+   numbers that match no source (seen live: `[1, 2, 3, 4]` with three sources).
+9. **The threshold lives on `ChatRuntime.minSimilarity`** (server passes `CHAT_MIN_SIMILARITY`) so tests can use a
+   lower value for fake embeddings. `createApp` without `chat` gets a disabled runtime (503 `CHAT_DISABLED`, no
+   background indexing), like the notifier's no-op events.
+10. **`GET /admin/chatbot/stats`** was added in 10.4 (model state + KB counts for the no-key banner) and extended in
+    10.8 with the chat numbers (`?days=7|30`).
+11. **"Add to knowledge base" became "Update knowledge base"** on unanswered chat logs: with one active KB document
+    (human requirement) an upload replaces the whole knowledge base, so the button opens the Knowledge base tab with
+    the upload dialog, which says the file replaces the current one.
+12. **`/help` splits Q&A documents** (`Q:`/`A:` lines, like the PDF) into one accordion item per question under its
+    section headings; other documents render whole. A single 45-question accordion item would be unusable.
+13. **Error codes:** the jobs route keeps the existing `CRON_UNAUTHORIZED` (spec said `INVALID_CRON_SECRET`); added
+    `KB_NOT_FOUND` for unknown KB ids. `reindexDue({ onlyShopIds })` scopes tests so they never index the dev
+    database's real shops.
+14. **Widget mount:** `<ChatWidget/>` sits in `<Suspense>` in the root layout: it reads `usePathname()`, which under
+    Cache Components must not block the prerendered shell (caught in the live check).
+15. **Eval runner** paces questions (`EVAL_DELAY_MS`, default 15 s) and retries once after 65 s with a fresh breaker:
+    the first unpaced run hit Gemini's per-minute limit and then Groq's quota, and the breaker (correctly) failed the
+    rest as "chatbot is down".
+16. **Live checks (dev, real keys, Chrome):** SSE streams through the Next.js rewrite frame by frame (§6 Q4 OK); KB
+    question, shop question with city, Sunday-hours question and an injection attempt all behaved; admin upload of
+    the PDF → indexed (11 chunks); chat logs tab lists real rows. First token arrived at ~3.3 s on the local stack
+    against the remote Neon dev database (rewrite call + DB round trips); NFR-07 (< 3 s) is re-measured on the
+    deployed stack in Phase 12. The browser window could not be resized, so the **360 px visual check is left to the
+    human**; the phone Sheet path is covered by the widget tests (jsdom has no `matchMedia`).
+17. **Found, not fixed (pre-existing):** a hydration mismatch in the Phase 7 `ReportReviewButton` on `/shops/[slug]`
+    (server renders a disabled button, the client a login link). Logged in MEMORY known issues for Phase 11.
+18. **Eval result (10.9), 2026-11-26:** `npm run eval -w @barber/api` on the seeded dev database after
+    `npm run chat:index`: **100 % (30/30), 0 invented**, threshold 0.55, `gemini-3.5-flash-lite`, paced 15 s per
+    question. Run by Claude with the human's keys (the spec planned a human run).
