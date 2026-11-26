@@ -11,6 +11,7 @@ import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { StickyBarMarker } from '@/components/chat/sticky-bar-marker';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError } from '@/lib/api';
 import {
@@ -384,6 +385,7 @@ function Flow({ shop }: { shop: PublicShop }) {
 
           {/* One action bar: fixed at the bottom on phones, inline under the step from 1024 px. */}
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card shadow-md lg:static lg:border-0 lg:bg-transparent lg:shadow-none">
+            <StickyBarMarker />
             <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:px-0 lg:pt-2 lg:pb-0">
               <Sheet open={summaryOpen} onOpenChange={setSummaryOpen}>
                 <SheetTrigger asChild>

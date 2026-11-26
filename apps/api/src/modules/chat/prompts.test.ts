@@ -75,6 +75,7 @@ describe('prompts', () => {
     expect(citedSources('Yes [2].', sources).map((s) => s.title)).toEqual(['B']);
     expect(citedSources('No citation.', sources).map((s) => s.title)).toEqual(['A', 'B']);
     expect(citedSources('Bad [9].', sources)).toHaveLength(2);
+    expect(citedSources('Both [1, 2, 4].', sources).map((s) => s.title)).toEqual(['A', 'B']);
   });
 
   it('hasFilters is true only when a filter is present', () => {

@@ -5,8 +5,11 @@ import { createIngestService, type IngestService } from './ingest-service';
 import { createJobQueue } from './queue';
 import { createShopIndexer, noopShopIndexer, type ShopIndexer } from './shop-indexer';
 
-/** Default of `CHAT_MIN_SIMILARITY` (ARCHITECTURE §11). */
-export const DEFAULT_MIN_SIMILARITY = 0.75;
+/**
+ * Default of `CHAT_MIN_SIMILARITY` (ARCHITECTURE §11). Calibrated on gemini-embedding-001 at 768 dims: on-topic
+ * questions scored 0.60–0.71 and off-topic ones 0.47–0.63; the NO_ANSWER rule covers the overlap.
+ */
+export const DEFAULT_MIN_SIMILARITY = 0.55;
 
 /** Everything the chatbot needs at runtime: models, ingestion, the shop indexer with its queue, the threshold. */
 export type ChatRuntime = {

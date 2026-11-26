@@ -74,7 +74,7 @@ const envObject = z.object({
   /** Must match the `document_chunks.embedding` column (vector(768)). */
   EMBEDDING_DIM: z.coerce.number().int().default(EMBEDDING_DIMENSIONS),
   /** Best cosine similarity below this answers "I don't know" (ARCHITECTURE §11). */
-  CHAT_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.75),
+  CHAT_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.55),
 });
 
 const SMTP_KEYS = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'] as const;

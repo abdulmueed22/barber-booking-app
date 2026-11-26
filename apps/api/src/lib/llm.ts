@@ -244,7 +244,16 @@ export function composeLlm(options: ComposeOptions): LlmClients {
   const fail = (provider: string, error: unknown): LlmUnavailableError => {
     const reason = classifyError(error);
     breaker.trip(provider, reason);
-    options.logger?.warn({ provider, reason }, 'llm_provider_failed');
+    // Status and error class only: never the provider's message, the prompt or the key.
+    options.logger?.warn(
+      {
+        provider,
+        reason,
+        status: statusOf(error),
+        errName: error instanceof Error ? error.name : typeof error,
+      },
+      'llm_provider_failed',
+    );
     return error instanceof LlmUnavailableError ? error : new LlmUnavailableError(reason, provider);
   };
 

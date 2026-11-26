@@ -1,5 +1,6 @@
 import { CalendarPlus } from 'lucide-react';
 import Link from 'next/link';
+import { StickyBarMarker } from '@/components/chat/sticky-bar-marker';
 import { formatPrice } from '@/lib/format';
 
 const bookButton =
@@ -27,6 +28,7 @@ export function BookNowCard({ slug, minPrice }: { slug: string; minPrice: number
 export function BookNowBar({ slug, minPrice }: { slug: string; minPrice: number | null }) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card shadow-md lg:hidden">
+      <StickyBarMarker />
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         {minPrice !== null ? (
           <p className="text-sm tabular-nums">

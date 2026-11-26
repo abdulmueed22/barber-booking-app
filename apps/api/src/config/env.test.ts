@@ -28,7 +28,7 @@ describe('parseEnv', () => {
       LLM_PROVIDER: 'gemini',
       EMBEDDING_MODEL: 'gemini-embedding-001',
       EMBEDDING_DIM: 768,
-      CHAT_MIN_SIMILARITY: 0.75,
+      CHAT_MIN_SIMILARITY: 0.55,
     });
     expect(Object.isFrozen(env)).toBe(true);
   });
