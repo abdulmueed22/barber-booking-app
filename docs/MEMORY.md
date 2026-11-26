@@ -44,7 +44,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
-| 10 RAG chatbot (M4) | Draft | ⬜ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
+| 10 RAG chatbot (M4) | Approved | ⬜ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
@@ -167,7 +167,7 @@ Record only **whether** each is set up, never the secret values.
 
 | Service | Purpose | Set up? | Env vars |
 |---|---|---|---|
-| Cloudinary | Images | ⬜ | CLOUDINARY_* , NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME |
+| Cloudinary | Images | ✅ (2026-11-25, verified with Cloudinary ping; web var not needed) | CLOUDINARY_* , NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME |
 | Google AI Studio (Gemini) | LLM + embeddings | ⬜ | GOOGLE_API_KEY, LLM_MODEL |
 | Groq (optional) | Backup LLM | ⬜ | GROQ_API_KEY |
 | Resend / Brevo / Gmail SMTP | Email | ⬜ | EMAIL_PROVIDER, RESEND_API_KEY or SMTP_* |
@@ -182,6 +182,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-11-26: Phase 10 spec approved with §6 answers as proposed: KB text stored in Postgres (no Cloudinary), one rewrite+filters LLM call, widget everywhere except /barber and /admin, relax filters once when no shop matches, guest chat logs kept, threshold tuned by eval; KB holds one active file and a new upload replaces all earlier documents after it indexes; Gemini `gemini-3.5-flash-lite` primary with Groq `openai/gpt-oss-20b` fallback, breaker + 503 `CHAT_UNAVAILABLE` "chatbot is down". ARCHITECTURE.md updated? no (in the build, §7/§11/§13)
 - 2026-11-24: Phase 9 build rules: one `/api/v1/admin` router (authenticate + admin + no-store); every admin write is a guarded update plus one `admin_logs` row in the same transaction (`details.label` snapshot); `cities` table drives `GET /shops/cities` (active cities with public shops, case-insensitive match on free-text `shops.city`), city rename renames matching shops; moderation queue = reports newer than `reviews.moderated_at`; `ShopEvents.suspended/reactivated`; platform zone `Asia/Karachi` for admin stats and date filters; bookings chart plots one series (dataviz validator rejected gold + grey). ARCHITECTURE.md updated? yes (§5, §7, §8, §10)
 - 2026-11-24: Phase 9 spec approved with §6 answers as proposed: `cities` table drives the filter list while the barber city stays free text with suggestions; `ShopEvents` gains `suspended`/`reactivated`; no auto-cancel of bookings on suspend or deactivate; no photo reports (Photos tab lists every upload); "remove user" = deactivate; migration renumbered to `0007_admin`. ARCHITECTURE.md updated? no (in the build, §5/§7/§8)
 - 2026-11-24: Phase 8 build rules recorded: one `EmailSender` (console/resend via fetch/smtp pooled Nodemailer), templates pure with escaped values and `EMAIL_COLORS` as the only copied hex; background notifier (`setImmediate` queue + `drain()`, ids-only failure logs, bell rows then emails); bell polls `GET /notifications?limit=10` every 60 s with `meta.unreadCount`; reminders claim-then-send with `FOR UPDATE SKIP LOCKED`, at most once, partial index `bookings_reminder_due_idx`; `ENABLE_LOCAL_CRON` dev-only; email verification required only for `POST /bookings`. ARCHITECTURE.md updated? yes (§6, §10, §13)
@@ -304,6 +305,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-26 — Phase 10 spec updated (human requirements)
+- Models tested with the human's keys: `gemini-2.5-flash` closed to new keys, `gemini-3.8-flash` overloaded; set `LLM_MODEL=gemini-3.5-flash-lite` (free tier, answers) and new `GROQ_MODEL=openai/gpt-oss-20b` as fallback in `.env` and `.env.example`; `gemini-embedding-001` returns 768 dims
+- Spec 10: Groq fallback on Gemini quota/overload, classified `LlmUnavailableError`, circuit breaker, 503 `CHAT_UNAVAILABLE` "The chatbot is down", `GET /chat/status`, widget error boundary (site never crashes); KB holds one active file and a new upload replaces the old rows and chunks after it indexes; vector store = pgvector in the same Postgres
+- Created `barber-booking-qna.pdf` at the repo root (45 Q&As); seed and eval use it
+- Next: human approves spec 10 (§6 Q13 replace-all), then `/build-phase 10`
 
 ### 2026-11-24 — Phase 10 spec (written early)
 - Step: `/spec-phase 10` while Phase 9 is still being built (human request). Gate not met on purpose: `/build-phase 10` waits until Phase 9 is `Reviewed`, then re-checks the Phase 9 names listed in the spec header

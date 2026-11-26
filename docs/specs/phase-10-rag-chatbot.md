@@ -3,18 +3,19 @@
 | Field | Value |
 |---|---|
 | Phase | 10 — RAG chatbot (BUILDPLAN) |
-| Status | Draft  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | M4 (RAG chatbot live) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |
-| Approved | — |
+| Approved | 2026-11-26 (human, in chat; §6 answers as proposed, Q13 = replace all earlier KB documents) |
 | Base commit | — <!-- filled by /build-phase before the first change --> |
 
-> **Written early.** This spec was written on 2026-11-24 while Phase 9 was still being built (user request), so the
-> pipeline gate "previous phase Reviewed" was not met. Before `/build-phase 10`: Phase 9 must be `Reviewed`, and the
-> builder re-checks the names this spec relies on from Phase 9: `adminRoutes`, `logAdminAction`, `ADMIN_ACTIONS`,
-> `ADMIN_TARGET_TYPES`, the admin shop service (approve / reject / suspend / reactivate), the admin user deactivate
-> service, `admin-sidebar.tsx` `ADMIN_NAV`, and that the last migration is `0007_admin` (so this phase adds `0008`).
+> **Written early.** This spec was written on 2026-11-24 while Phase 9 was being built, and updated on 2026-11-26
+> with the human's requirements (models, fallback and "chatbot is down", one replaceable KB file, the Q&A PDF).
+> Phase 9 is now `Reviewed`. Before the first commit, `/build-phase 10` re-checks the Phase 9 names this spec relies
+> on: `adminRoutes`, `logAdminAction`, `ADMIN_ACTIONS`, `ADMIN_TARGET_TYPES`, the admin shop service (approve /
+> reject / suspend / reactivate), the admin user deactivate service, `admin-sidebar.tsx` `ADMIN_NAV`, and that the
+> last migration is `0007_admin` (so this phase adds `0008`).
 
 ## 1. Goal
 
@@ -68,9 +69,16 @@ No task is deferred.
 | Var | Rule | Example |
 |---|---|---|
 | `LLM_PROVIDER` | `gemini` \| `groq` \| `fake`; default `gemini`; `fake` refused in production | `gemini` |
-| `LLM_MODEL` | optional string; required when the provider's key is set | `gemini-2.5-flash` |
+| `LLM_MODEL` | optional string; required when the provider's key is set | `gemini-3.5-flash-lite` |
 | `GOOGLE_API_KEY` | optional; needed for embeddings with every real provider (Groq has no embeddings) | — |
-| `GROQ_API_KEY` | required when `LLM_PROVIDER=groq` | — |
+| `GROQ_API_KEY` | required when `LLM_PROVIDER=groq`; optional otherwise (enables the fallback) | — |
+| `GROQ_MODEL` | **new**, optional; the Groq chat model used as fallback (or as primary when `LLM_PROVIDER=groq`) | `openai/gpt-oss-20b` |
+
+**Models (checked against the human's keys on 2026-11-26):** primary chat `gemini-3.5-flash-lite` (free tier, answered
+a test call); `gemini-2.5-flash`/`-lite` are closed to new keys and `gemini-3.8-flash`/`gemini-flash-latest` returned
+503 "high demand", so they are not used. Embeddings `gemini-embedding-001` at 768 dims (test call returned 768
+values). Fallback chat `openai/gpt-oss-20b` on Groq (key accepted). The keys are in the git-ignored `.env`;
+`LLM_MODEL` and `GROQ_MODEL` are set there and in `.env.example`. Model names stay env values, never code.
 | `EMBEDDING_MODEL` | default `gemini-embedding-001` | |
 | `EMBEDDING_DIM` | default `768`; startup fails unless it equals `EMBEDDING_DIMENSIONS` (DB column) | `768` |
 | `CHAT_MIN_SIMILARITY` | number 0–1, default `0.75` (tuned with 10.9, see §6 Q1) | `0.75` |
@@ -82,6 +90,11 @@ until re-indexed, and the API still starts (no key is required in production, NF
 ## 4. Task specifications
 
 ### Shared contracts
+
+**Vector store.** No separate vector database. Embeddings live in the app's own PostgreSQL database through the
+**pgvector** extension (created in migration `0000`): table `document_chunks`, column `embedding vector(768)`,
+HNSW index `document_chunks_embedding_hnsw_idx` with `vector_cosine_ops`, queried with the `<=>` cosine-distance
+operator. Locally that is the Docker `pgvector/pgvector:pg16` database; in production Neon (Phase 12).
 
 **Module layout** (`apps/api/src/modules/chat/`):
 
@@ -121,7 +134,8 @@ Values: `sourceType`, `sourceId`, `title`, `url` (shop: `/shops/<slug>`; KB: `/h
 `/help`, else absent), and for shops `city`, `area` (both lower-cased, trimmed), `serviceTags[]` (lower-cased service
 names + category slugs, deduped), `minPrice`, `maxPrice` (numbers, active services only).
 
-**Admin audit.** `ADMIN_ACTIONS` gains `'kb.upload','kb.update','kb.reindex','kb.delete','chatbot.reindex_shops'`;
+**Admin audit.** `ADMIN_ACTIONS` gains `'kb.upload','kb.replace','kb.update','kb.reindex','kb.delete','chatbot.reindex_shops'`
+("Replaced KB document");
 `ADMIN_TARGET_TYPES` gains `'kb_document'` (reindex-all logs `targetType: 'kb_document'`, `targetId: null`,
 `label: 'All shops'`). Labels: "Uploaded KB document", "Updated KB document", "Re-indexed KB document",
 "Deleted KB document", "Re-indexed all shops". The 9.1 audit-coverage test must include the new routes.
@@ -134,7 +148,7 @@ names + category slugs, deduped), `minPrice`, `maxPrice` (numbers, active servic
 4. `kb_documents.show_in_help boolean not null default true` — whether the doc appears on `/help` (10.7)
 5. Index `kb_documents_status_idx` on `kb_documents(status)`
 
-**Errors added:** 503 `CHAT_DISABLED`, 503 `CHAT_UNAVAILABLE` (LLM call failed before streaming), 400
+**Errors added:** 503 `CHAT_DISABLED`, 503 `CHAT_UNAVAILABLE` ("The chatbot is down right now"; provider down, out of quota or breaker open), 400
 `KB_FILE_TYPE`, 413 `KB_FILE_TOO_LARGE`, 400 `KB_EMPTY` (no text extracted), 409 `KB_BUSY` (re-index while
 `processing`), 404 `MESSAGE_NOT_FOUND`, 400 `NOT_RATABLE` (user row or fallback-less error row).
 
@@ -156,12 +170,14 @@ a provider package.
 ```ts
 export type LlmClients = {
   enabled: boolean;                 // false → /chat answers 503 CHAT_DISABLED, indexing marks docs failed
-  modelName: string;                // stored in chat_messages.model ("fake" for the fake)
+  modelName: string;                // primary model; the model that answered is returned per call
+  status(): { available: boolean; reason?: LlmUnavailableError['reason'] };  // circuit breaker (rule 9)
   embedDocuments(texts: string[]): Promise<number[][]>;   // task type RETRIEVAL_DOCUMENT
   embedQuery(text: string): Promise<number[]>;            // task type RETRIEVAL_QUERY
   rewrite(input: { question: string; history: ChatTurn[] }, signal?: AbortSignal):
     Promise<{ standaloneQuestion: string; filters: ChatFilters }>;   // structured output (Zod)
-  streamAnswer(input: { system: string; prompt: string }, signal?: AbortSignal): AsyncIterable<string>;
+  streamAnswer(input: { system: string; prompt: string }, signal?: AbortSignal):
+    Promise<{ model: string; tokens: AsyncIterable<string> }>;   // resolves after the first token (fallback point)
 };
 export type ChatFilters = { city?: string; area?: string; service?: string; maxPrice?: number };
 export function createLlm(env: Env, logger: Logger): LlmClients;
@@ -184,12 +200,27 @@ export function createFakeLlm(overrides?: Partial<LlmClients>): LlmClients;
      such as "it"/"they"/"there"), and filters parsed by a tiny regex (`in <City>`, `under Rs <n>`) for tests
    - `streamAnswer`: yields `"Based on the sources [1]."` word by word; overridable per test
 6. `LLM_PROVIDER=fake` is refused in production by the env schema. Keys are never logged
+7. **Fallback chat model.** When `GROQ_API_KEY` and `GROQ_MODEL` are set and the primary is Gemini, `rewrite` and
+   `streamAnswer` fall back to Groq if the Gemini call fails with an *availability* error **before the first token**
+   (HTTP 429 / `RESOURCE_EXHAUSTED` quota, 503 / `UNAVAILABLE`, 500, timeout, network error). Bad-request errors
+   (400) do not fall back. `modelName` reports the model that actually answered. Embeddings have no fallback (Groq has
+   none), so an embedding failure means the chatbot is down
+8. **Errors are classified, never thrown raw.** `lib/llm.ts` wraps every provider error in
+   `LlmUnavailableError { reason: 'quota' | 'overloaded' | 'timeout' | 'network' | 'config' | 'unknown', provider }`.
+   The message never includes the key, the prompt or the provider's raw body
+9. **Circuit breaker.** After a `quota` error from a provider, that provider is skipped for 5 minutes (other
+   reasons: 30 s), so a used-up free tier is not hammered on every message. When every chat provider (or the
+   embedding provider) is in its cool-down, `LlmClients.status()` returns `{ available: false, reason }` and the
+   chat route answers at once with the "chatbot is down" response (10.5 rule 13) without calling any provider.
+   A later successful call clears the breaker. State is in-process memory (fine for one Render instance)
 
 **Tests (unit):** `createLlm picks gemini/groq/fake from LLM_PROVIDER`, `disabled when key or model missing`,
 `groq still embeds with Gemini`, `rejects EMBEDDING_DIM other than 768`, `refuses fake in production`,
 `fake embeddings: same text → similarity 1, shared words > unrelated`, `fake vectors have length 768 and unit norm`,
 `wrong-size embedding throws EmbeddingDimensionError`, `embedDocuments batches 250 texts as 100+100+50`,
-`retries 429 then succeeds` (stubbed fetch).
+`retries 429 then succeeds` (stubbed fetch), `Gemini 429 before first token → Groq answers, modelName is the Groq
+model`, `Gemini 400 does not fall back`, `no Groq key → LlmUnavailableError(quota)`, `quota error opens the breaker
+for 5 min and status() is unavailable`, `success closes the breaker`, `error message never contains the key`.
 
 **Acceptance criteria:**
 - [ ] BUILDPLAN *Done when*: swapping `LLM_PROVIDER` works (unit test proves the three providers build)
@@ -335,8 +366,19 @@ Same middleware as `/jobs/reminders` (`noStore`, 10/min per IP, `cronSecret`).
 **Requirements:** BUILDPLAN 10.4 · FR-ADM-07 · SRS page `/admin/chatbot`
 
 **Storage decision:** files are **not** sent to Cloudinary. The API extracts the text and stores it in
-`kb_documents.content` (`file_url` stays null, `mime_type` and title are kept). Re-index reads `content`. This keeps
-one storage place, works without Cloudinary, and is what `/help` renders.
+`kb_documents.content` in the main PostgreSQL database (`file_url` stays null, `mime_type` and title are kept).
+Re-index reads `content`. This keeps one storage place, works without Cloudinary, and is what `/help` renders.
+
+**One active knowledge-base file (human requirement 2026-11-26).** The knowledge base holds **one** document at a
+time. When an admin uploads a new file, its data **replaces** the previous file's data in the database:
+- The new file is stored and indexed first (`status='processing'`). The old document keeps answering meanwhile
+- When the new document reaches `indexed`, **one transaction** deletes every other `kb_documents` row and all their
+  `document_chunks`, sets the new row `indexed`, and writes the audit row `kb.replace` (details: old titles). The
+  bot never has zero or two knowledge bases, and never mixes old and new answers
+- If indexing the new file fails, it is marked `failed` and the previous document stays live. The admin sees the
+  error and can re-upload; a failed row is removed by the next successful upload
+- A second upload while one is still `processing` → 409 `KB_BUSY`
+- The first upload on an empty knowledge base simply becomes the active document
 
 **Files:**
 - API: `modules/admin/chatbot/{routes,controller,service,repository}.ts`, `kb.db.test.ts`
@@ -349,7 +391,7 @@ one storage place, works without Cloudinary, and is what `/help` renders.
 | Method & path | Request | Success | Errors |
 |---|---|---|---|
 | `GET /kb` | query `status?`, `q?` (title), `page`, `limit≤50` | 200 `{ data: AdminKbDocument[], meta }` | 400 |
-| `POST /kb` | `multipart/form-data`: `file` (1 file), `title?` (3–200 chars; default file name without extension), `showInHelp?` (`true`/`false`, default true) | 202 `AdminKbDocument` (`status: 'processing'`) | 400 `VALIDATION`, 400 `KB_FILE_TYPE`, 413 `KB_FILE_TOO_LARGE`, 400 `KB_EMPTY` |
+| `POST /kb` | `multipart/form-data`: `file` (1 file), `title?` (3–200 chars; default file name without extension), `showInHelp?` (`true`/`false`, default true) | 202 `AdminKbDocument` (`status: 'processing'`); replaces the active document once indexed | 400 `VALIDATION`, 400 `KB_FILE_TYPE`, 413 `KB_FILE_TOO_LARGE`, 400 `KB_EMPTY`, 409 `KB_BUSY` |
 | `GET /kb/:id` | — | 200 `AdminKbDocument & { contentPreview: string }` (first 2 000 chars) | 404 |
 | `PATCH /kb/:id` | `{ title?, showInHelp? }` (at least one) | 200 `AdminKbDocument` | 400, 404 |
 | `POST /kb/:id/reindex` | — | 202 `AdminKbDocument` | 404, 409 `KB_BUSY`, 503 `CHAT_DISABLED` |
@@ -362,9 +404,11 @@ createdAt, updatedAt }`.
 **Business rules:**
 1. `multer` memory storage on this route only: `limits: { fileSize: KB_MAX_BYTES, files: 1 }`; the type is checked by
    extension **and** by content (`%PDF-` magic for PDF; valid UTF-8 for md/txt). A multer size error maps to 413
-2. Upload: extract text synchronously (so `KB_EMPTY`/type errors answer at once) → transaction: insert row
-   (`status='processing'`, `content`, `uploaded_by`) + `logAdminAction('kb.upload', { label: title, mimeType })` →
-   commit → queue `ingest.indexKbDocument(id)` (`setImmediate`, same queue as shops) → 202
+2. Upload: extract text synchronously (so `KB_EMPTY`/type errors answer at once) → transaction: check no row is
+   `processing` (409 `KB_BUSY`, under `pg_advisory_xact_lock` on a fixed key so two parallel uploads cannot both
+   pass) → insert row (`status='processing'`, `content`, `uploaded_by`) + `logAdminAction('kb.upload',
+   { label: title, mimeType })` → commit → queue `ingest.indexKbDocument(id, { replaceOthers: true })`
+   (`setImmediate`, same queue as shops) → 202. On success the replace transaction above runs
 3. If the chatbot is disabled the upload still saves (status stays `processing`, admin sees "Waiting for AI key")
 4. Re-index: guarded `UPDATE … SET status='processing' WHERE id = $1 AND status <> 'processing'` (0 rows on an
    existing doc → 409 `KB_BUSY`) + audit row, then queue. A doc stuck in `processing` for over 10 minutes may be
@@ -376,8 +420,10 @@ createdAt, updatedAt }`.
 7. Never log file contents
 
 **UI** (`/admin/chatbot`, tab "Knowledge base"):
-- Header: title "Chatbot", description, buttons **Upload document** (primary) and **Re-index all shops** (secondary,
+- Header: title "Chatbot", description, buttons **Upload new file** (primary) and **Re-index all shops** (secondary,
   confirm dialog from 9.1 `ConfirmActionDialog`)
+- "Current knowledge base" card above the table: active document title, chunk count, last indexed time. The upload
+  dialog states "This file replaces the current knowledge base once it is indexed" when a document already exists
 - Upload dialog: file input (`accept=".md,.txt,.pdf"`, a real `<input type="file">` styled as a drop area with a
   click alternative; drag-and-drop is optional sugar, never the only path), title field (prefilled from file name),
   "Show on help page" switch, helper text "Markdown, text or PDF, up to 2 MB". Submit shows a spinner and disables;
@@ -393,7 +439,10 @@ createdAt, updatedAt }`.
 - 360 px: table collapses to cards (as other admin tables do)
 
 **Tests:**
-- API: `upload md → 202 processing, then indexed with chunks (fake llm)`, `upload pdf fixture`, `exe renamed to .pdf
+- API: `upload md → 202 processing, then indexed with chunks (fake llm)`, `upload pdf fixture`,
+  `second upload replaces the first: old row and old chunks gone, retriever returns only new content`,
+  `failed second upload keeps the first document live`, `upload while processing → 409 KB_BUSY`,
+  `two parallel uploads → one 202 one 409`, `replace writes one kb.replace audit row`, `exe renamed to .pdf
   → KB_FILE_TYPE`, `3 MB → 413`, `empty txt → KB_EMPTY`, `reindex while processing → 409 KB_BUSY`, `delete removes
   chunks and row`, `patch title`, `list filters by status`, `every mutation writes one admin_logs row`,
   `401 guest`, `403 customer`, `403 barber` (each route)
@@ -413,7 +462,8 @@ createdAt, updatedAt }`.
 
 | Method & path | Auth | Request | Success | Errors (JSON, before the stream starts) |
 |---|---|---|---|---|
-| `POST /api/v1/chat` | `optionalAuth` (guest, customer, barber, admin) | `chatRequestSchema` | 200 `text/event-stream` | 400 `VALIDATION`, 429 `RATE_LIMITED`, 503 `CHAT_DISABLED` |
+| `POST /api/v1/chat` | `optionalAuth` (guest, customer, barber, admin) | `chatRequestSchema` | 200 `text/event-stream` | 400 `VALIDATION`, 429 `RATE_LIMITED`, 503 `CHAT_DISABLED`, 503 `CHAT_UNAVAILABLE` |
+| `GET /api/v1/chat/status` | none | — | 200 `{ enabled, available }`, `no-store` | 429 |
 | `POST /api/v1/chat/messages/:id/rating` | `optionalAuth` | `chatRatingSchema` | 200 `{ id, rating }` | 400, 400 `NOT_RATABLE`, 404 `MESSAGE_NOT_FOUND`, 429 |
 | `GET /api/v1/kb/help` | none | — | 200 `{ data: { id, title, content, updatedAt }[] }`, `Cache-Control: public, max-age=60` | — |
 
@@ -479,10 +529,21 @@ comment every 15 s while waiting.
     `user_id IS NOT DISTINCT FROM <caller>`; otherwise 404 `MESSAGE_NOT_FOUND`. `rating: null` clears it. Idempotent
 12. **Client disconnect** (`req.on('close')`): abort the LLM call (`AbortController`), do not save an assistant row.
     The user row stays (the question is still useful in logs)
-13. **Failures:** LLM/embedding error before any token → `error` event `CHAT_UNAVAILABLE` ("The assistant is not
-    available right now. Please try again later."), no assistant row. After tokens → `error` event, partial answer
-    is not saved. Logs: `{ sessionId, questionId, stage, err: err.name }`, never the question text or answer
-    (ARCHITECTURE §5)
+13. **Chatbot down, site up** (human requirement 2026-11-26: when the free tier runs out, say the chatbot is down,
+    never crash the website):
+    - If `llm.status()` is unavailable (breaker open) the route answers **503 `CHAT_UNAVAILABLE`** JSON at once:
+      `{ error: { code: 'CHAT_UNAVAILABLE', message: 'The chatbot is down right now. Please try again later.',
+      details: { reason } } }` (`reason` is `quota` / `overloaded` / …, never provider text)
+    - An `LlmUnavailableError` after the stream started (from embeddings, rewrite or answer, after the Groq fallback
+      also failed) → one `error` event with the same code and message, then the stream ends. No assistant row; a
+      partial answer is not saved. The user row stays
+    - Every chat code path is wrapped (`try/catch` around the whole SSE handler, plus `res.on('error')`), so no
+      provider error becomes an unhandled rejection. A test proves the process and other routes keep working after
+      repeated provider failures
+    - Logs: `{ sessionId, questionId, stage, provider, reason }` at `warn`, never the question text, answer or key
+      (ARCHITECTURE §5)
+    - `GET /api/v1/chat/status` (no auth, `no-store`, 60/min per IP) → `{ enabled, available }` so the widget can show
+      "Chatbot is down" before anyone types
 14. `GET /kb/help`: `kb_documents` with `status = 'indexed' AND show_in_help`, ordered by title
 
 **Express wiring:** `v1.use('/chat', chatRoutes({ llm, ... }))` with `noStore`; `v1.use('/kb', kbPublicRoutes())`.
@@ -499,7 +560,9 @@ rewrite streams (see §6 Q4).
   returned`, `history: follow-up uses the previous turn`, `foreign sessionId gets no history`, `saves user + assistant
   rows with question_id, source_ids, latency, model`, `question > 500 chars → 400`, `21st message in a minute → 429`,
   `limit counts per user when logged in`, `disabled llm → 503 CHAT_DISABLED`, `LLM throws → error event
-  CHAT_UNAVAILABLE and no assistant row`, `client abort saves no assistant row`, `rating: own message 200`,
+  CHAT_UNAVAILABLE "The chatbot is down" and no assistant row`, `quota error on Gemini → Groq answers (fallback)`,
+  `breaker open → 503 CHAT_UNAVAILABLE without calling the provider`, `after 5 failing chats GET /health and
+  GET /shops still answer 200`, `GET /chat/status reflects the breaker`, `client abort saves no assistant row`, `rating: own message 200`,
   `rating: other session → 404`, `rating a user row → 400 NOT_RATABLE`, `rating null clears`,
   `GET /kb/help lists indexed show_in_help docs only`, `no log line contains the question text` (logger spy)
 
@@ -530,10 +593,16 @@ rewrite streams (see §6 Q4).
    try/catch. Logging in or out starts a new session (the history rule of 10.5 would hide it anyway)
 3. Sending: input disabled while streaming; a **Stop** button aborts. Errors (429, 503, network, `error` event) show
    an inline message under the last bubble with **Try again**; 429 says "You're sending messages quickly. Wait a
-   minute and try again."; 503 says "The assistant is offline right now."
-4. Thumbs up/down on finished assistant messages (not on errors): optimistic, `aria-pressed`, a second click on the
+   minute and try again."; 503 / `CHAT_UNAVAILABLE` says "The chatbot is down right now. Please try again later."
+   On open, the panel calls `GET /chat/status`; when unavailable it shows a warning banner ("The chatbot is down
+   right now. You can still browse the Help centre.") with a `/help` link, and the input is disabled with a
+   **Check again** button
+4. **Isolation:** the launcher and panel sit inside their own React error boundary (`chat-error-boundary.tsx`); a
+   render or stream error shows "The chatbot is down right now" inside the panel and never breaks the page around
+   it. The widget never blocks page rendering (lazy-loaded, rule above)
+5. Thumbs up/down on finished assistant messages (not on errors): optimistic, `aria-pressed`, a second click on the
    same thumb clears (`rating: null`); failure reverts with a toast
-5. "New chat" clears messages and session
+6. "New chat" clears messages and session
 
 **UI** (ui-ux-pro-max guidance, §5 tokens only):
 - Launcher: fixed `bottom-4 right-4`, 56 px round button, `bg-brand text-brand-foreground shadow-md`,
@@ -564,7 +633,9 @@ rewrite streams (see §6 Q4).
 
 **Tests (Vitest + RTL):** `sse parser handles split frames and multiple events`, `streams tokens into the last
 bubble`, `renders source chips with links`, `thumbs toggles and posts rating, second click clears`, `stop aborts the
-request`, `429 shows the slow-down message`, `hidden on /admin and /barber`, `Enter sends, Shift+Enter does not`,
+request`, `429 shows the slow-down message`, `CHAT_UNAVAILABLE shows "The chatbot is down"`, `status unavailable
+disables the input and links /help`, `a throwing panel is caught by the boundary and the page still renders`,
+`hidden on /admin and /barber`, `Enter sends, Shift+Enter does not`,
 `keeps the last 10 messages in sessionStorage`.
 
 **Acceptance criteria:**
@@ -647,10 +718,12 @@ update the URL`, `row opens the sheet`.
 **Requirements:** BUILDPLAN 10.9 · SRS §4.4
 
 **Files:**
-- `apps/api/src/db/seed-data/kb/*.md`: 6 demo KB docs written in this task and loaded by `db:seed` as
-  `kb_documents` rows (`status='processing'`, `show_in_help = true`): `how-to-book.md`, `cancel-and-reschedule.md`,
-  `reviews.md`, `accounts-and-verification.md`, `for-barbers.md`, `payments-and-pricing.md` (states that payment is
-  at the shop; v1 has no online payments)
+- **`barber-booking-qna.pdf` at the repo root** (created 2026-11-26, 45 Q&As in 9 sections: platform, accounts,
+  booking, cancel/reschedule, reminders, reviews, finding shops, for barbers, privacy; checked against ARCHITECTURE §6,
+  §8 and the built pages). It is the file the admin uploads in `/admin/chatbot`, and `db:seed` loads its text
+  through the same `loadText` loader as the single `kb_documents` row (title "Barber Booking - Questions and
+  Answers", `status='processing'`, `show_in_help = true`), so `npm run chat:index` indexes it. If the app's rules
+  change, regenerate or edit the PDF too
 - `apps/api/eval/questions.json`, `apps/api/eval/run-eval.ts`, script `"eval": "tsx eval/run-eval.ts"`
 
 **Question set (30):** 12 platform questions from the KB docs, 12 shop questions from seed shops (city/area,
@@ -691,7 +764,9 @@ It refuses to run with `LLM_PROVIDER=fake` or `NODE_ENV=production`, and it does
 | # | Question or risk | Proposed answer | Needs human? |
 |---|---|---|---|
 | 1 | `CHAT_MIN_SIMILARITY = 0.75` was chosen for other embedding models; Gemini `gemini-embedding-001` scores at 768 dims may sit lower or higher, causing too many or too few fallbacks | Keep 0.75 as the default, print top scores in the eval, and tune the env value once with the real model; record the chosen value in MEMORY.md | Yes (approve tuning by eval) |
-| 2 | Store KB files in Cloudinary (BUILDPLAN mentions it) or only as extracted text? | Extracted text in `kb_documents.content`, no Cloudinary; the original file is not kept (re-upload to change) | **Yes** |
+| 2 | Store KB files in Cloudinary (BUILDPLAN mentions it) or only as extracted text? | Extracted text in `kb_documents.content` (main PostgreSQL DB), no Cloudinary; the original file is not kept (re-upload to change) | **Yes** |
+| 13 | "A new upload replaces the previous file" (human, 2026-11-26): replace **all** earlier KB documents, or only one with the same title? | Replace all: the knowledge base is one active document; the swap happens only after the new file indexes, so a bad upload never empties the bot | Confirm |
+| 14 | Free-tier model names change (2.5 Flash already closed to new keys) | Model names are env values; the breaker + Groq fallback keep the site up, and a model change is an `.env` edit only | No |
 | 3 | Rewrite and filter extraction as one structured LLM call instead of two (ARCHITECTURE §11 lists two steps) | One call, to keep first words under 3 s on the free tier; update ARCHITECTURE §11 in the build | **Yes** |
 | 4 | Next.js rewrites might buffer the SSE response (compression or dev proxy), breaking word-by-word streaming | Check streaming through `localhost:3000/api/v1/chat` in task 10.6; if buffered, set `compress: false` for that path via headers (`Content-Encoding: identity`) or document the fix; never call Express directly from the browser | No |
 | 5 | Conversation context: SRS FR-BOT-06 says the conversation keeps the last 10 messages, ARCHITECTURE §11 uses the last 6 for rewriting | Widget shows and stores 10; the server uses the last 6 for the rewrite (ARCHITECTURE wins on the pipeline) | No |
