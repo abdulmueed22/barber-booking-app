@@ -1,6 +1,7 @@
 import type {
   Category,
   CityOption,
+  HelpDocument,
   ListResponse,
   Paginated,
   PublicReview,
@@ -73,4 +74,12 @@ export async function getShopReviews(
   return orNull(
     apiFetch<Paginated<PublicReview>>(`/api/v1/shops/${shopId}/reviews?page=${page}&limit=10`),
   );
+}
+
+/** Knowledge-base documents for /help (task 10.7): the same content the chatbot answers from. */
+export async function getHelpDocs(): Promise<HelpDocument[]> {
+  'use cache';
+  cacheLife('minutes');
+  cacheTag('help');
+  return (await apiFetch<{ data: HelpDocument[] }>('/api/v1/kb/help')).data;
 }
