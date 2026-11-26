@@ -1,4 +1,6 @@
 import {
+  adminChatLogQuerySchema,
+  adminChatStatsQuerySchema,
   adminIdParamsSchema,
   adminKbListQuerySchema,
   KB_MAX_BYTES,
@@ -39,8 +41,16 @@ function singleKbFile(): RequestHandler {
 }
 
 /** Mounted at /api/v1/admin/chatbot (tasks 10.4, 10.8). The admin router already checked the session and role. */
-export function adminChatbotRoutes({ chat }: { chat: ChatRuntime }): Router {
-  const controller = createAdminChatbotController(createAdminChatbotService({ db, chat }));
+export function adminChatbotRoutes({
+  chat,
+  now,
+}: {
+  chat: ChatRuntime;
+  now?: (() => Date) | undefined;
+}): Router {
+  const controller = createAdminChatbotController(
+    createAdminChatbotService({ db, chat, ...(now ? { now } : {}) }),
+  );
   const params = validate({ params: adminIdParamsSchema });
   const router = Router();
   router.get('/kb', validate({ query: adminKbListQuerySchema }), controller.list);
@@ -54,6 +64,8 @@ export function adminChatbotRoutes({ chat }: { chat: ChatRuntime }): Router {
   router.post('/kb/:id/reindex', params, controller.reindex);
   router.delete('/kb/:id', params, controller.remove);
   router.post('/reindex-shops', controller.reindexShops);
-  router.get('/stats', controller.stats);
+  router.get('/stats', validate({ query: adminChatStatsQuerySchema }), controller.stats);
+  router.get('/logs', validate({ query: adminChatLogQuerySchema }), controller.logs);
+  router.get('/logs/:id', params, controller.log);
   return router;
 }

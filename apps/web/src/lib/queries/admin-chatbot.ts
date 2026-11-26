@@ -1,7 +1,11 @@
 'use client';
 
 import type {
+  AdminChatLogDetail,
+  AdminChatLogList,
+  AdminChatStats,
   AdminChatbotOverview,
+  ChatLogFilter,
   AdminKbDocument,
   AdminKbList,
   KbDocumentStatus,
@@ -102,5 +106,39 @@ export function useReindexShops() {
   return useMutation({
     mutationFn: () => api.post<{ queued: number }>('/api/v1/admin/chatbot/reindex-shops'),
     onSettled: invalidate,
+  });
+}
+
+// ---- 10.8 chat logs ----
+
+export type ChatLogParams = {
+  filter: ChatLogFilter;
+  q?: string | undefined;
+  from?: string | undefined;
+  to?: string | undefined;
+  page: number;
+};
+
+export function useChatLogs(params: ChatLogParams) {
+  return useQuery({
+    queryKey: [...chatbotKeys.logs, params],
+    queryFn: () => api.get<AdminChatLogList>(`/api/v1/admin/chatbot/logs${toQuery(params)}`),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useChatLog(id: string | null) {
+  return useQuery({
+    queryKey: [...chatbotKeys.logs, 'detail', id],
+    queryFn: () =>
+      api.get<AdminChatLogDetail>(`/api/v1/admin/chatbot/logs/${encodeURIComponent(id!)}`),
+    enabled: id !== null,
+  });
+}
+
+export function useChatStats(days: 7 | 30) {
+  return useQuery({
+    queryKey: [...chatbotKeys.stats, days],
+    queryFn: () => api.get<AdminChatStats>(`/api/v1/admin/chatbot/stats?days=${days}`),
   });
 }

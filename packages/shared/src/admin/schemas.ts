@@ -228,3 +228,27 @@ export const updateKbDocumentSchema = z
     message: 'Send at least one field',
   });
 export type UpdateKbDocumentBody = z.output<typeof updateKbDocumentSchema>;
+
+// ---- 10.8 chat logs ----
+
+export const CHAT_LOG_FILTERS = ['all', 'unanswered', 'up', 'down', 'unrated'] as const;
+export type ChatLogFilter = (typeof CHAT_LOG_FILTERS)[number];
+
+export const adminChatLogQuerySchema = dateRange({
+  filter: z.enum(CHAT_LOG_FILTERS).default('all'),
+  q: searchSchema,
+  page,
+  limit: limit(25),
+});
+export type AdminChatLogQuery = z.output<typeof adminChatLogQuerySchema>;
+
+export const CHAT_STATS_DAYS = [7, 30] as const;
+export const adminChatStatsQuerySchema = z
+  .object({
+    days: z.coerce
+      .number()
+      .pipe(z.union([z.literal(7), z.literal(30)]))
+      .default(7),
+  })
+  .strict();
+export type AdminChatStatsQuery = z.output<typeof adminChatStatsQuerySchema>;

@@ -38,6 +38,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use(catalogRoutes());
   router.use('/bookings', adminBookingRoutes());
   router.use('/logs', adminLogRoutes());
-  if (deps.chat) router.use('/chatbot', adminChatbotRoutes({ chat: deps.chat }));
+  if (deps.chat) router.use('/chatbot', adminChatbotRoutes({ chat: deps.chat, now: deps.now }));
   return router;
 }

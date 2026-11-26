@@ -1,5 +1,7 @@
 import {
   kbUploadFieldsSchema,
+  type AdminChatLogQuery,
+  type AdminChatStatsQuery,
   type AdminKbListQuery,
   type UpdateKbDocumentBody,
 } from '@barber/shared';
@@ -44,8 +46,15 @@ export function createAdminChatbotController(service: AdminChatbotService) {
   const reindexShops: RequestHandler = async (req, res) => {
     res.status(202).json(await service.reindexShops(req.user!.id));
   };
-  const stats: RequestHandler = async (_req, res) => {
-    res.json(await service.overview());
+  const stats: RequestHandler = async (req, res) => {
+    const { days } = req.validated!.query as AdminChatStatsQuery;
+    res.json(await service.stats(days));
   };
-  return { list, detail, upload, update, reindex, remove, reindexShops, stats };
+  const logs: RequestHandler = async (req, res) => {
+    res.json(await service.logs(req.validated!.query as AdminChatLogQuery));
+  };
+  const log: RequestHandler = async (req, res) => {
+    res.json(await service.log(idOf(req)));
+  };
+  return { list, detail, upload, update, reindex, remove, reindexShops, stats, logs, log };
 }

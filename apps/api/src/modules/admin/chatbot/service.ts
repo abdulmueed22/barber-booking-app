@@ -1,4 +1,8 @@
 import type {
+  AdminChatLogDetail,
+  AdminChatLogList,
+  AdminChatLogQuery,
+  AdminChatStats,
   AdminChatbotOverview,
   AdminKbDocument,
   AdminKbDocumentDetail,
@@ -38,7 +42,15 @@ function titleFromFilename(filename: string): string {
  * Admin knowledge base (task 10.4). Text is extracted and stored in `kb_documents.content` (no Cloudinary). The
  * knowledge base holds one active document: a new upload replaces the previous one once it has been indexed.
  */
-export function createAdminChatbotService({ db, chat }: { db: Db; chat: ChatRuntime }) {
+export function createAdminChatbotService({
+  db,
+  chat,
+  now = () => new Date(),
+}: {
+  db: Db;
+  chat: ChatRuntime;
+  now?: () => Date;
+}) {
   const { llm, ingest, indexer } = chat;
 
   /** Runs inside the indexing transaction: the new document replaces every other one. */
@@ -195,7 +207,43 @@ export function createAdminChatbotService({ db, chat }: { db: Db; chat: ChatRunt
     return { enabled: llm.enabled, available: llm.status().available, kbDocuments, shopsIndexed };
   }
 
-  return { list, detail, upload, reindex, update, remove, reindexShops, overview };
+  /** Overview + chat numbers of the last 7 or 30 days (task 10.8). */
+  async function stats(days: 7 | 30): Promise<AdminChatStats> {
+    const since = new Date(now().getTime() - days * 86_400_000);
+    const [base, numbers] = await Promise.all([overview(), repo.chatStats(db, since)]);
+    // The rate is over answers given; a question whose answer failed has no assistant row.
+    return {
+      ...base,
+      days,
+      ...numbers,
+      unansweredRate: numbers.questions > 0 ? numbers.unanswered / numbers.questions : 0,
+    };
+  }
+
+  async function logs(q: AdminChatLogQuery): Promise<AdminChatLogList> {
+    const { rows, total } = await repo.listChatLogs(db, q);
+    return { data: rows, meta: { page: q.page, limit: q.limit, total } };
+  }
+
+  async function log(id: string): Promise<AdminChatLogDetail> {
+    const found = await repo.findChatLog(db, id);
+    if (!found) throw new AppError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+    return found;
+  }
+
+  return {
+    list,
+    detail,
+    upload,
+    reindex,
+    update,
+    remove,
+    reindexShops,
+    overview,
+    stats,
+    logs,
+    log,
+  };
 }
 
 export type AdminChatbotService = ReturnType<typeof createAdminChatbotService>;

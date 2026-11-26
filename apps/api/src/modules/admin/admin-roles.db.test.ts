@@ -48,6 +48,8 @@ const ADMIN_ROUTES: readonly [Method, string][] = [
   ['delete', `/api/v1/admin/chatbot/kb/${ID}`],
   ['post', '/api/v1/admin/chatbot/reindex-shops'],
   ['get', '/api/v1/admin/chatbot/stats'],
+  ['get', '/api/v1/admin/chatbot/logs'],
+  ['get', `/api/v1/admin/chatbot/logs/${ID}`],
 ];
 
 describe.skipIf(!runDbTests)('admin routes: roles (real database)', () => {

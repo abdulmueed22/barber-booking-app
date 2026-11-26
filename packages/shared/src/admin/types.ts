@@ -241,3 +241,43 @@ export type AdminChatbotOverview = {
   kbDocuments: { indexed: number; processing: number; failed: number };
   shopsIndexed: number;
 };
+
+// ---- 10.8 chat logs ----
+
+/** An assistant message with the question it answers. Name and role only, never contact details. */
+export type AdminChatLogItem = {
+  id: string;
+  createdAt: string;
+  question: string;
+  answer: string;
+  isUnanswered: boolean;
+  rating: 1 | -1 | null;
+  topScore: number | null;
+  latencyMs: number | null;
+  model: string | null;
+  user: { id: string; name: string; role: UserRole } | null;
+};
+
+export type AdminChatLogDetail = AdminChatLogItem & {
+  sources: {
+    chunkId: string;
+    title: string;
+    url: string | null;
+    type: 'kb' | 'shop';
+    deleted: boolean;
+  }[];
+};
+
+export type AdminChatLogList = Paginated<AdminChatLogItem>;
+
+/** `GET /admin/chatbot/stats?days=7|30`. */
+export type AdminChatStats = AdminChatbotOverview & {
+  days: 7 | 30;
+  questions: number;
+  unanswered: number;
+  /** 0–1. */
+  unansweredRate: number;
+  thumbsUp: number;
+  thumbsDown: number;
+  medianLatencyMs: number | null;
+};

@@ -57,7 +57,7 @@ type Pending =
   | null;
 
 /** The "Knowledge base" tab of `/admin/chatbot` (task 10.4). */
-export function KbPanel({ uploadTitle }: { uploadTitle?: string }) {
+export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
   const url = useUrlState();
   const statusParam = url.get('status');
   const status = (KB_DOCUMENT_STATUSES as readonly string[]).includes(statusParam ?? '')
@@ -69,7 +69,7 @@ export function KbPanel({ uploadTitle }: { uploadTitle?: string }) {
   const reindex = useReindexKb();
   const remove = useDeleteKb();
   const reindexShops = useReindexShops();
-  const [uploading, setUploading] = useState(uploadTitle !== undefined);
+  const [uploading, setUploading] = useState(openUpload);
   const [editing, setEditing] = useState<AdminKbDocument | null>(null);
   const [pending, setPending] = useState<Pending>(null);
 
@@ -242,12 +242,7 @@ export function KbPanel({ uploadTitle }: { uploadTitle?: string }) {
       ) : null}
 
       {uploading ? (
-        <KbUploadDialog
-          open
-          onOpenChange={setUploading}
-          replacesCurrent={hasDocs}
-          initialTitle={uploadTitle ?? ''}
-        />
+        <KbUploadDialog open onOpenChange={setUploading} replacesCurrent={hasDocs} />
       ) : null}
       {editing ? <KbEditDialog doc={editing} onOpenChange={() => setEditing(null)} /> : null}
 

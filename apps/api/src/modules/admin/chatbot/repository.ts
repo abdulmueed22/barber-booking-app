@@ -1,8 +1,29 @@
-import type { AdminKbDocument, AdminKbListQuery } from '@barber/shared';
-import { and, count, desc, eq, ilike, ne, sql, type SQL } from 'drizzle-orm';
+import type {
+  AdminChatLogDetail,
+  AdminChatLogItem,
+  AdminChatLogQuery,
+  AdminKbDocument,
+  AdminKbListQuery,
+} from '@barber/shared';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import type { DbOrTx } from '../../../db/client';
-import { documentChunks, kbDocuments, users } from '../../../db/schema';
+import { chatMessages, documentChunks, kbDocuments, users } from '../../../db/schema';
 import { containsPattern } from '../search';
+import { platformDayStart } from '../time';
 
 /** Admin knowledge-base queries (task 10.4). */
 
@@ -209,4 +230,167 @@ export async function countIndexedShops(db: DbOrTx): Promise<number> {
     sql`SELECT count(DISTINCT source_id)::int AS n FROM document_chunks WHERE source_type = 'shop'`,
   );
   return result.rows[0]?.n ?? 0;
+}
+
+/* ---------- Chat logs (task 10.8) ---------- */
+
+const question = alias(chatMessages, 'question');
+
+const logColumns = {
+  id: chatMessages.id,
+  createdAt: chatMessages.createdAt,
+  question: question.content,
+  answer: chatMessages.content,
+  isUnanswered: chatMessages.isUnanswered,
+  rating: chatMessages.rating,
+  topScore: chatMessages.topScore,
+  latencyMs: chatMessages.latencyMs,
+  model: chatMessages.model,
+  sourceIds: chatMessages.sourceIds,
+  userId: users.id,
+  userName: users.name,
+  userRole: users.role,
+};
+
+type LogRow = {
+  id: string;
+  createdAt: Date;
+  question: string | null;
+  answer: string;
+  isUnanswered: boolean;
+  rating: number | null;
+  topScore: number | null;
+  latencyMs: number | null;
+  model: string | null;
+  sourceIds: string[];
+  userId: string | null;
+  userName: string | null;
+  userRole: NonNullable<AdminChatLogItem['user']>['role'] | null;
+};
+
+const toLog = (r: LogRow): AdminChatLogItem => ({
+  id: r.id,
+  createdAt: r.createdAt.toISOString(),
+  question: r.question ?? '',
+  answer: r.answer,
+  isUnanswered: r.isUnanswered,
+  rating: r.rating === 1 || r.rating === -1 ? r.rating : null,
+  topScore: r.topScore,
+  latencyMs: r.latencyMs,
+  model: r.model,
+  user:
+    r.userId && r.userName && r.userRole
+      ? { id: r.userId, name: r.userName, role: r.userRole }
+      : null,
+});
+
+function logFilters(q: Pick<AdminChatLogQuery, 'filter' | 'from' | 'to' | 'q'>): SQL | undefined {
+  const parts: (SQL | undefined)[] = [eq(chatMessages.role, 'assistant')];
+  if (q.filter === 'unanswered') parts.push(eq(chatMessages.isUnanswered, true));
+  if (q.filter === 'up') parts.push(eq(chatMessages.rating, 1));
+  if (q.filter === 'down') parts.push(eq(chatMessages.rating, -1));
+  if (q.filter === 'unrated') parts.push(isNull(chatMessages.rating));
+  if (q.from) parts.push(gte(chatMessages.createdAt, platformDayStart(q.from)));
+  if (q.to) parts.push(lt(chatMessages.createdAt, platformDayStart(q.to, 1)));
+  if (q.q) parts.push(ilike(question.content, containsPattern(q.q)));
+  return and(...parts);
+}
+
+export async function listChatLogs(
+  db: DbOrTx,
+  q: AdminChatLogQuery,
+): Promise<{ rows: AdminChatLogItem[]; total: number }> {
+  const where = logFilters(q);
+  const base = () =>
+    db
+      .select(logColumns)
+      .from(chatMessages)
+      .leftJoin(question, eq(question.id, chatMessages.questionId))
+      .leftJoin(users, eq(users.id, chatMessages.userId));
+  const [rows, [totalRow]] = await Promise.all([
+    base()
+      .where(where)
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(q.limit)
+      .offset((q.page - 1) * q.limit),
+    db
+      .select({ total: count() })
+      .from(chatMessages)
+      .leftJoin(question, eq(question.id, chatMessages.questionId))
+      .where(where),
+  ]);
+  return { rows: rows.map((r) => toLog(r)), total: totalRow?.total ?? 0 };
+}
+
+export async function findChatLog(db: DbOrTx, id: string): Promise<AdminChatLogDetail | undefined> {
+  const [row] = await db
+    .select(logColumns)
+    .from(chatMessages)
+    .leftJoin(question, eq(question.id, chatMessages.questionId))
+    .leftJoin(users, eq(users.id, chatMessages.userId))
+    .where(and(eq(chatMessages.id, id), eq(chatMessages.role, 'assistant')));
+  if (!row) return undefined;
+  const ids = row.sourceIds;
+  const chunks = ids.length
+    ? await db
+        .select({
+          id: documentChunks.id,
+          sourceType: documentChunks.sourceType,
+          metadata: documentChunks.metadata,
+        })
+        .from(documentChunks)
+        .where(inArray(documentChunks.id, ids))
+    : [];
+  const byId = new Map(chunks.map((c) => [c.id, c]));
+  return {
+    ...toLog(row),
+    sources: ids.map((chunkId) => {
+      const c = byId.get(chunkId);
+      return c
+        ? {
+            chunkId,
+            title: c.metadata.title ?? 'Untitled',
+            url: c.metadata.url ?? null,
+            type: c.sourceType,
+            deleted: false,
+          }
+        : { chunkId, title: 'Deleted source', url: null, type: 'kb' as const, deleted: true };
+    }),
+  };
+}
+
+/** Numbers for the chat-log tiles over the last `days` days. */
+export async function chatStats(
+  db: DbOrTx,
+  since: Date,
+): Promise<{
+  questions: number;
+  unanswered: number;
+  thumbsUp: number;
+  thumbsDown: number;
+  medianLatencyMs: number | null;
+}> {
+  const result = await db.execute<{
+    questions: number;
+    unanswered: number;
+    up: number;
+    down: number;
+    median: number | null;
+  }>(sql`
+    SELECT
+      count(*) FILTER (WHERE role = 'user')::int AS questions,
+      count(*) FILTER (WHERE role = 'assistant' AND is_unanswered)::int AS unanswered,
+      count(*) FILTER (WHERE role = 'assistant' AND rating = 1)::int AS up,
+      count(*) FILTER (WHERE role = 'assistant' AND rating = -1)::int AS down,
+      (percentile_cont(0.5) WITHIN GROUP (ORDER BY latency_ms)
+        FILTER (WHERE role = 'assistant' AND latency_ms IS NOT NULL))::int AS median
+    FROM chat_messages WHERE created_at >= ${since.toISOString()}::timestamptz`);
+  const r = result.rows[0];
+  return {
+    questions: r?.questions ?? 0,
+    unanswered: r?.unanswered ?? 0,
+    thumbsUp: r?.up ?? 0,
+    thumbsDown: r?.down ?? 0,
+    medianLatencyMs: r?.median ?? null,
+  };
 }
