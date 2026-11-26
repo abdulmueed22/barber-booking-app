@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EMBEDDING_DIMENSIONS } from '../db/schema/embedding';
 import { loadDotenvFile } from './dotenv';
 
 export { loadDotenvFile };
@@ -60,6 +61,20 @@ const envObject = z.object({
   CRON_SECRET: optionalString,
   /** 1 runs the reminder job every 15 minutes in-process (development only). */
   ENABLE_LOCAL_CRON: z.enum(['0', '1']).default('0'),
+  /** RAG chatbot (Phase 10). `fake` = deterministic local models, refused in production. */
+  LLM_PROVIDER: z.enum(['gemini', 'groq', 'fake']).default('gemini'),
+  /** Primary chat model name (never hard-coded in code). */
+  LLM_MODEL: optionalString,
+  /** Gemini key: chat when the provider is gemini, and embeddings for every real provider. */
+  GOOGLE_API_KEY: optionalString,
+  GROQ_API_KEY: optionalString,
+  /** Groq chat model: the fallback when Gemini is down or out of quota, or the primary when LLM_PROVIDER=groq. */
+  GROQ_MODEL: optionalString,
+  EMBEDDING_MODEL: z.string().trim().min(1).default('gemini-embedding-001'),
+  /** Must match the `document_chunks.embedding` column (vector(768)). */
+  EMBEDDING_DIM: z.coerce.number().int().default(EMBEDDING_DIMENSIONS),
+  /** Best cosine similarity below this answers "I don't know" (ARCHITECTURE §11). */
+  CHAT_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.75),
 });
 
 const SMTP_KEYS = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'] as const;
@@ -106,6 +121,27 @@ export const envSchema = envObject.superRefine((value, ctx) => {
         message: 'Required when EMAIL_PROVIDER is smtp',
       });
     }
+  }
+  if (value.EMBEDDING_DIM !== EMBEDDING_DIMENSIONS) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['EMBEDDING_DIM'],
+      message: `Must be ${EMBEDDING_DIMENSIONS}, the size of the document_chunks.embedding column`,
+    });
+  }
+  if (value.NODE_ENV === 'production' && value.LLM_PROVIDER === 'fake') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['LLM_PROVIDER'],
+      message: 'fake is not allowed in production',
+    });
+  }
+  if (value.LLM_PROVIDER === 'groq' && value.GROQ_API_KEY === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['GROQ_API_KEY'],
+      message: 'Required when LLM_PROVIDER is groq',
+    });
   }
   const cron = value.CRON_SECRET;
   if (value.NODE_ENV === 'production') {

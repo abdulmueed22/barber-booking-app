@@ -25,6 +25,10 @@ describe('parseEnv', () => {
       EMAIL_PROVIDER: 'console',
       EMAIL_FROM: 'Barber Booking <no-reply@example.com>',
       ENABLE_LOCAL_CRON: '0',
+      LLM_PROVIDER: 'gemini',
+      EMBEDDING_MODEL: 'gemini-embedding-001',
+      EMBEDDING_DIM: 768,
+      CHAT_MIN_SIMILARITY: 0.75,
     });
     expect(Object.isFrozen(env)).toBe(true);
   });

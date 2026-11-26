@@ -13,11 +13,11 @@ import {
   vector,
 } from 'drizzle-orm/pg-core';
 import { id, timestamps } from './columns';
+import { EMBEDDING_DIMENSIONS } from './embedding';
 import { chatRole, chunkSourceType, kbDocumentStatus } from './enums';
 import { users } from './users';
 
-/** Embedding size of the Gemini embedding model (ARCHITECTURE §11). */
-export const EMBEDDING_DIMENSIONS = 768;
+export { EMBEDDING_DIMENSIONS };
 
 /** Metadata stored with every chunk and used for SQL filters before vector search. */
 export type ChunkMetadata = {
