@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
+import type { ShopIndexer } from '../chat/shop-indexer';
 import type { ShopEvents } from '../shops/events';
 import { adminBookingRoutes } from './bookings/routes';
 import { catalogRoutes } from './catalog/routes';
@@ -15,6 +16,8 @@ export type AdminDeps = {
   shopEvents?: ShopEvents | undefined;
   /** Clock for stats and date filters. Tests pin it. */
   now?: (() => Date) | undefined;
+  /** Phase 10: index or remove a shop's chatbot chunks after status changes. Default is a no-op. */
+  shopIndexer?: ShopIndexer | undefined;
 };
 
 /**
@@ -24,8 +27,8 @@ export type AdminDeps = {
 export function adminRoutes(deps: AdminDeps = {}): Router {
   const router = Router();
   router.use(authenticate, authorize('admin'), noStore);
-  router.use('/shops', adminShopRoutes({ events: deps.shopEvents }));
-  router.use('/users', adminUserRoutes());
+  router.use('/shops', adminShopRoutes({ events: deps.shopEvents, indexer: deps.shopIndexer }));
+  router.use('/users', adminUserRoutes({ indexer: deps.shopIndexer }));
   router.use(moderationRoutes());
   router.use('/stats', adminStatsRoutes({ now: deps.now }));
   router.use(catalogRoutes());

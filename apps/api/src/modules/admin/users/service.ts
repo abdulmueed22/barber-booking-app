@@ -7,6 +7,8 @@ import type {
 import type { Db } from '../../../db/client';
 import { AppError } from '../../../lib/errors';
 import { revokeAllForUser } from '../../auth/repository';
+import { findShopIdOfOwner } from '../../chat/repository';
+import { noopShopIndexer, type ShopIndexer } from '../../chat/shop-indexer';
 import { logAdminAction } from '../audit';
 import { historyOf } from '../logs/repository';
 import * as repo from './repository';
@@ -14,7 +16,13 @@ import * as repo from './repository';
 const userNotFound = () => new AppError(404, 'USER_NOT_FOUND', 'User not found');
 
 /** Admin user management (task 9.3). "Remove" is a deactivation: users own bookings and reviews we keep. */
-export function createAdminUserService({ db }: { db: Db }) {
+export function createAdminUserService({
+  db,
+  indexer = noopShopIndexer,
+}: {
+  db: Db;
+  indexer?: ShopIndexer;
+}) {
   async function list(q: AdminUserListQuery): Promise<AdminUserList> {
     const { rows, total } = await repo.listUsers(db, q);
     return { data: rows, meta: { page: q.page, limit: q.limit, total } };
@@ -66,6 +74,13 @@ export function createAdminUserService({ db }: { db: Db }) {
         details: { role: changed.role, ...(body.reason ? { reason: body.reason } : {}) },
       });
     });
+    // Phase 10: a barber's shop leaves the chatbot index with its owner, and comes back on reactivation
+    // (`schedule` indexes only a public shop). Queued; never fails the request.
+    const shopId = await findShopIdOfOwner(db, id);
+    if (shopId) {
+      if (body.isActive) indexer.schedule(shopId);
+      else indexer.remove(shopId);
+    }
     return detail(id);
   }
 

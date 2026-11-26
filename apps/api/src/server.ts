@@ -5,6 +5,8 @@ import { logger } from './lib/logger';
 import cron from 'node-cron';
 import { createReminderService } from './modules/jobs/reminders-service';
 import { createNotifier } from './modules/notifications/notifier';
+import { createLlm } from './lib/llm';
+import { createChatRuntime } from './modules/chat/runtime';
 
 const DRAIN_TIMEOUT_MS = 5_000;
 
@@ -16,8 +18,12 @@ if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER === 'console') {
 // Phase 8: real notification side effects. Tests build apps without them (no-op events).
 const notifier = createNotifier({ db, email: envEmailSender(), appUrl: env.APP_URL, logger });
 
+// Phase 10: the chatbot. Missing keys give a disabled chatbot (503), never a failed start (NFR-12).
+const chat = createChatRuntime({ db, llm: createLlm(env, logger), logger });
+
 const server = createApp({
   pingDb,
+  chat,
   bookingEvents: notifier.bookingEvents,
   reviewEvents: notifier.reviewEvents,
   shopEvents: notifier.shopEvents,
@@ -57,7 +63,7 @@ function shutdown(signal: string): void {
   server.close(() => {
     // Let queued emails finish (max 5 s) before the pool closes.
     Promise.race([
-      notifier.drain(),
+      Promise.all([notifier.drain(), chat.indexer.drain(DRAIN_TIMEOUT_MS)]),
       new Promise((resolve) => setTimeout(resolve, DRAIN_TIMEOUT_MS)),
     ])
       .then(() => pool.end())

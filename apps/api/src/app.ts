@@ -37,6 +37,8 @@ import { barberReviewRoutes } from './modules/reviews/barber-routes';
 import type { ReviewEvents } from './modules/reviews/events';
 import { reviewRouters } from './modules/reviews/routes';
 import type { ShopEvents } from './modules/shops/events';
+import { reindexOnShopChange } from './modules/chat/barber-hook';
+import { disabledChatRuntime, type ChatRuntime } from './modules/chat/runtime';
 import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
@@ -62,6 +64,8 @@ export type AppDeps = {
   cronSecret?: string | null;
   /** Auth emails (reset and verify links). Defaults to the `EMAIL_PROVIDER` sender; tests pass a memory sender. */
   emailSender?: EmailSender;
+  /** Phase 10 chatbot: models, ingestion and shop indexer. Default: disabled (tests opt in); server.ts passes it. */
+  chat?: ChatRuntime;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -100,6 +104,7 @@ const defaultDeps: AppDeps = { pingDb };
 export function createApp(deps: AppDeps = defaultDeps): Express {
   const app = express();
   const imageStore = deps.imageStore ?? envImageStore();
+  const chat = deps.chat ?? disabledChatRuntime(db, logger);
   // Proxy hops in front of the API (1 = the Next.js rewrite locally), so req.ip is the browser's IP.
   app.set('trust proxy', env.TRUST_PROXY_HOPS);
 
@@ -142,6 +147,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   // Phase 3: the barber's own shop. Every route needs a barber session (admins act from /admin).
   const barber = Router();
   barber.use(authenticate, authorize('barber'), noStore);
+  // Phase 10: re-index the shop for the chatbot after profile, hours, services or staff changes.
+  barber.use(reindexOnShopChange({ db, indexer: chat.indexer }));
   barber.use('/shop', shopRoutes());
   barber.use('/shop', photoRoutes({ imageStore }));
   barber.use(availabilityRoutes());
@@ -152,7 +159,10 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   barber.use('/reviews', barberReviewRoutes({ events: deps.reviewEvents, now: deps.now }));
   v1.use('/barber', barber);
   // Phase 9: the admin panel. Every route needs an admin session.
-  v1.use('/admin', adminRoutes({ shopEvents: deps.shopEvents, now: deps.now }));
+  v1.use(
+    '/admin',
+    adminRoutes({ shopEvents: deps.shopEvents, now: deps.now, shopIndexer: chat.indexer }),
+  );
   // Phase 8: scheduled jobs (no user session; x-cron-secret).
   v1.use(
     '/jobs',
@@ -161,6 +171,8 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
       email: deps.emailSender ?? envEmailSender(),
       appUrl: env.APP_URL,
       logger,
+      shopIndexer: chat.indexer,
+      chatEnabled: chat.llm.enabled,
       ...(deps.now ? { now: deps.now } : {}),
     }),
   );

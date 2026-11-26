@@ -1,6 +1,7 @@
 import type { AdminShopDetail, AdminShopList, AdminShopListQuery } from '@barber/shared';
 import type { Db } from '../../../db/client';
 import { AppError } from '../../../lib/errors';
+import { noopShopIndexer, type ShopIndexer } from '../../chat/shop-indexer';
 import { emitShopSafely, noopShopEvents, type ShopEvents } from '../../shops/events';
 import { logAdminAction } from '../audit';
 import { historyOf } from '../logs/repository';
@@ -13,9 +14,11 @@ const shopNotFound = () => new AppError(404, 'SHOP_NOT_FOUND', 'Shop not found')
 export function createAdminShopService({
   db,
   events = noopShopEvents,
+  indexer = noopShopIndexer,
 }: {
   db: Db;
   events?: ShopEvents;
+  indexer?: ShopIndexer;
 }) {
   async function list(q: AdminShopListQuery): Promise<AdminShopList> {
     const [{ rows, total }, counts] = await Promise.all([
@@ -83,6 +86,10 @@ export function createAdminShopService({
         details: { from: rule.from, to: rule.to, ...(reason ? { reason } : {}) },
       });
     });
+
+    // Phase 10: the chatbot index follows the status (queued, never fails the request).
+    if (action === 'approve' || action === 'reactivate') indexer.schedule(id);
+    else indexer.remove(id);
 
     switch (action) {
       case 'approve':

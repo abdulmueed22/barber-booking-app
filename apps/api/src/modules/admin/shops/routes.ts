@@ -6,14 +6,21 @@ import {
 import { Router } from 'express';
 import { db } from '../../../db/client';
 import { validate } from '../../../middleware/validate';
+import type { ShopIndexer } from '../../chat/shop-indexer';
 import type { ShopEvents } from '../../shops/events';
 import { createAdminShopController } from './controller';
 import { createAdminShopService } from './service';
 
 /** Mounted at /api/v1/admin/shops (task 9.2). The admin router already checked the session and role. */
-export function adminShopRoutes({ events }: { events?: ShopEvents | undefined }): Router {
+export function adminShopRoutes({
+  events,
+  indexer,
+}: {
+  events?: ShopEvents | undefined;
+  indexer?: ShopIndexer | undefined;
+}): Router {
   const controller = createAdminShopController(
-    createAdminShopService({ db, ...(events ? { events } : {}) }),
+    createAdminShopService({ db, ...(events ? { events } : {}), ...(indexer ? { indexer } : {}) }),
   );
   const params = validate({ params: adminIdParamsSchema });
   const router = Router();
