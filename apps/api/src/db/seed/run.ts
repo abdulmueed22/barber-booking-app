@@ -39,6 +39,7 @@ import {
   type SeedUser,
 } from './data';
 import { COVER_IMAGES, GALLERY_IMAGES, STAFF_IMAGES } from './images';
+import { seedKnowledgeBase } from './knowledge-base';
 import {
   APPROVED_SHOPS,
   DEFAULT_SEED,
@@ -412,6 +413,8 @@ async function insertAll(tx: DbTx, passwordHash: string, options: RunSeedOptions
       details: { label: shop.name, from: 'pending', to: 'approved' },
     })),
   );
+  // Phase 10: the chatbot knowledge base (indexed later by `npm run chat:index`).
+  await seedKnowledgeBase(tx, adminId);
 }
 
 function byEmail(rows: { id: string; email: string }[], email: string): string {

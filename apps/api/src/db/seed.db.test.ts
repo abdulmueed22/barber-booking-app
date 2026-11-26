@@ -45,6 +45,8 @@ describe.skipIf(!runDbTests)('db:seed (real database)', () => {
     expect(first.notifications).toBe(4);
     expect(first.admin_logs).toBe(6);
     expect(first.document_chunks).toBe(0);
+    // The Q&A PDF, waiting for `npm run chat:index` (the seed never calls Gemini).
+    expect(first.kb_documents).toBe(1);
   });
 
   it('re-running the seed resets the data to the same counts', async () => {
