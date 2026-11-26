@@ -44,18 +44,18 @@ export type LlmClients = {
   enabled: boolean;
   /** The primary chat model. */
   modelName: string;
-  status(): LlmStatus;
-  embedDocuments(texts: string[]): Promise<number[][]>;
-  embedQuery(text: string, signal?: AbortSignal): Promise<number[]>;
-  rewrite(
+  status: () => LlmStatus;
+  embedDocuments: (texts: string[]) => Promise<number[][]>;
+  embedQuery: (text: string, signal?: AbortSignal) => Promise<number[]>;
+  rewrite: (
     input: { question: string; history: ChatTurn[] },
     signal?: AbortSignal,
-  ): Promise<RewriteResult>;
+  ) => Promise<RewriteResult>;
   /** Resolves after the first token (the fallback point) with the model that is answering. */
-  streamAnswer(
+  streamAnswer: (
     input: { system: string; prompt: string },
     signal?: AbortSignal,
-  ): Promise<{ model: string; tokens: AsyncIterable<string> }>;
+  ) => Promise<{ model: string; tokens: AsyncIterable<string> }>;
 };
 
 /** One chat backend. Real ones wrap LangChain models; tests pass stubs. */

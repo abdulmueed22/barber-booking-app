@@ -19,6 +19,7 @@ function runtime(enabled: boolean) {
     llm,
     ingest: createIngestService({ db, llm, logger }),
     indexer: { ...noopShopIndexer, reindexDue },
+    minSimilarity: 0.75,
   };
   return { chat, reindexDue };
 }

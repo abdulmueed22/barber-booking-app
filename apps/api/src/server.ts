@@ -19,7 +19,12 @@ if (env.NODE_ENV === 'production' && env.EMAIL_PROVIDER === 'console') {
 const notifier = createNotifier({ db, email: envEmailSender(), appUrl: env.APP_URL, logger });
 
 // Phase 10: the chatbot. Missing keys give a disabled chatbot (503), never a failed start (NFR-12).
-const chat = createChatRuntime({ db, llm: createLlm(env, logger), logger });
+const chat = createChatRuntime({
+  db,
+  llm: createLlm(env, logger),
+  logger,
+  minSimilarity: env.CHAT_MIN_SIMILARITY,
+});
 
 const server = createApp({
   pingDb,

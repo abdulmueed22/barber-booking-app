@@ -5,21 +5,37 @@ import { createIngestService, type IngestService } from './ingest-service';
 import { createJobQueue } from './queue';
 import { createShopIndexer, noopShopIndexer, type ShopIndexer } from './shop-indexer';
 
-/** Everything the chatbot needs at runtime: models, ingestion and the shop indexer with its queue (Phase 10). */
-export type ChatRuntime = { llm: LlmClients; ingest: IngestService; indexer: ShopIndexer };
+/** Default of `CHAT_MIN_SIMILARITY` (ARCHITECTURE §11). */
+export const DEFAULT_MIN_SIMILARITY = 0.75;
+
+/** Everything the chatbot needs at runtime: models, ingestion, the shop indexer with its queue, the threshold. */
+export type ChatRuntime = {
+  llm: LlmClients;
+  ingest: IngestService;
+  indexer: ShopIndexer;
+  /** Best similarity below this answers "I don't know". */
+  minSimilarity: number;
+};
 
 export function createChatRuntime({
   db,
   llm,
   logger,
+  minSimilarity = DEFAULT_MIN_SIMILARITY,
 }: {
   db: Db;
   llm: LlmClients;
   logger: Logger;
+  minSimilarity?: number;
 }): ChatRuntime {
   const ingest = createIngestService({ db, llm, logger });
   const queue = createJobQueue({ logger });
-  return { llm, ingest, indexer: createShopIndexer({ db, ingest, llm, queue, logger }) };
+  return {
+    llm,
+    ingest,
+    indexer: createShopIndexer({ db, ingest, llm, queue, logger }),
+    minSimilarity,
+  };
 }
 
 /**
@@ -28,5 +44,10 @@ export function createChatRuntime({
  */
 export function disabledChatRuntime(db: Db, logger: Logger): ChatRuntime {
   const llm = composeLlm({ enabled: false, chat: [], embed: null });
-  return { llm, ingest: createIngestService({ db, llm, logger }), indexer: noopShopIndexer };
+  return {
+    llm,
+    ingest: createIngestService({ db, llm, logger }),
+    indexer: noopShopIndexer,
+    minSimilarity: DEFAULT_MIN_SIMILARITY,
+  };
 }

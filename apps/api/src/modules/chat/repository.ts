@@ -1,7 +1,8 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
 import {
   categories,
+  chatMessages,
   documentChunks,
   kbDocuments,
   services,
@@ -205,4 +206,101 @@ export async function touchShopOfOwner(db: DbOrTx, ownerId: string): Promise<str
 export async function findShopIdOfOwner(db: DbOrTx, ownerId: string): Promise<string | undefined> {
   const [row] = await db.select({ id: shops.id }).from(shops).where(eq(shops.ownerId, ownerId));
   return row?.id;
+}
+
+/* ---------- Chat messages (task 10.5) ---------- */
+
+/** Last `turns` messages of a session, oldest first. Only the caller's own rows (a guessed session id gives none). */
+export async function loadHistory(
+  db: DbOrTx,
+  sessionId: string,
+  userId: string | null,
+  turns: number,
+): Promise<{ role: 'user' | 'assistant'; content: string }[]> {
+  const rows = await db
+    .select({ role: chatMessages.role, content: chatMessages.content })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.sessionId, sessionId),
+        sql`${chatMessages.userId} IS NOT DISTINCT FROM ${userId}`,
+      ),
+    )
+    .orderBy(desc(chatMessages.createdAt))
+    .limit(turns);
+  return rows.reverse();
+}
+
+export async function insertUserMessage(
+  db: DbOrTx,
+  values: { sessionId: string; userId: string | null; content: string },
+): Promise<string> {
+  const [row] = await db
+    .insert(chatMessages)
+    .values({ ...values, role: 'user' })
+    .returning({ id: chatMessages.id });
+  return row!.id;
+}
+
+export async function insertAssistantMessage(
+  db: DbOrTx,
+  values: {
+    sessionId: string;
+    userId: string | null;
+    questionId: string;
+    content: string;
+    sourceIds: string[];
+    topScore: number | null;
+    latencyMs: number;
+    model: string | null;
+    isUnanswered: boolean;
+  },
+): Promise<string> {
+  const [row] = await db
+    .insert(chatMessages)
+    .values({ ...values, role: 'assistant' })
+    .returning({ id: chatMessages.id });
+  return row!.id;
+}
+
+/** The message if it belongs to this session and caller; `role` tells whether it can be rated. */
+export async function findOwnMessage(
+  db: DbOrTx,
+  id: string,
+  sessionId: string,
+  userId: string | null,
+): Promise<{ role: 'user' | 'assistant' } | undefined> {
+  const [row] = await db
+    .select({ role: chatMessages.role })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, id),
+        eq(chatMessages.sessionId, sessionId),
+        sql`${chatMessages.userId} IS NOT DISTINCT FROM ${userId}`,
+      ),
+    );
+  return row;
+}
+
+export async function setMessageRating(
+  db: DbOrTx,
+  id: string,
+  rating: 1 | -1 | null,
+): Promise<void> {
+  await db.update(chatMessages).set({ rating }).where(eq(chatMessages.id, id));
+}
+
+/** Indexed documents shown on /help (task 10.7), by title. */
+export async function listHelpDocuments(db: DbOrTx) {
+  return db
+    .select({
+      id: kbDocuments.id,
+      title: kbDocuments.title,
+      content: kbDocuments.content,
+      updatedAt: kbDocuments.updatedAt,
+    })
+    .from(kbDocuments)
+    .where(and(eq(kbDocuments.status, 'indexed'), eq(kbDocuments.showInHelp, true)))
+    .orderBy(asc(kbDocuments.title));
 }

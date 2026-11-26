@@ -38,6 +38,7 @@ import type { ReviewEvents } from './modules/reviews/events';
 import { reviewRouters } from './modules/reviews/routes';
 import type { ShopEvents } from './modules/shops/events';
 import { reindexOnShopChange } from './modules/chat/barber-hook';
+import { chatRoutes, kbPublicRoutes } from './modules/chat/routes';
 import { disabledChatRuntime, type ChatRuntime } from './modules/chat/runtime';
 import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
@@ -176,6 +177,9 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
       ...(deps.now ? { now: deps.now } : {}),
     }),
   );
+  // Phase 10: the RAG chatbot (everyone) and the /help documents.
+  v1.use('/chat', chatRoutes({ chat }));
+  v1.use('/kb', kbPublicRoutes({ chat }));
   // Phase 8: the bell. Every logged-in role, own rows only.
   v1.use('/notifications', notificationRoutes());
   v1.use('/uploads', uploadRoutes({ imageStore }));

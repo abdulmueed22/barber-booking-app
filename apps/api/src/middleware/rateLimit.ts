@@ -1,4 +1,4 @@
-import { rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit, type RateLimitRequestHandler } from 'express-rate-limit';
 import { AppError } from '../lib/errors';
 
 type Options = {
@@ -7,6 +7,8 @@ type Options = {
   message?: string;
   /** Count per logged-in user instead of per IP. Must run after `authenticate`. */
   byUser?: boolean;
+  /** Count per user when logged in, else per IP (routes behind `optionalAuth`, e.g. the chatbot). */
+  byUserOrIp?: boolean;
 };
 
 /**
@@ -19,6 +21,7 @@ export function createRateLimiter({
   limit,
   message = 'Too many attempts. Try again in a minute.',
   byUser = false,
+  byUserOrIp = false,
 }: Options): RateLimitRequestHandler {
   return rateLimit({
     windowMs,
@@ -26,6 +29,12 @@ export function createRateLimiter({
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     ...(byUser ? { keyGenerator: (req) => `user:${req.user?.id ?? 'anonymous'}` } : {}),
+    ...(byUserOrIp
+      ? {
+          keyGenerator: (req) =>
+            req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip ?? 'unknown')}`,
+        }
+      : {}),
     handler: (_req, _res, next) => {
       next(new AppError(429, 'RATE_LIMITED', message));
     },

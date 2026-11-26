@@ -84,7 +84,7 @@ export function fakeFilters(question: string): ChatFilters {
 export const FAKE_MODEL = 'fake';
 export const FAKE_ANSWER = 'Based on the sources [1].';
 
-function fakeChatProvider(answer: string): ChatProvider {
+export function fakeChatProvider(answer: string = FAKE_ANSWER): ChatProvider {
   return {
     name: 'fake',
     model: FAKE_MODEL,
