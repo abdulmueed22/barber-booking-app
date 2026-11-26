@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { UserRole } from '@barber/shared';
-import { inArray, like, or } from 'drizzle-orm';
+import { and, eq, inArray, like, or } from 'drizzle-orm';
 import { db } from '../db/client';
-import { adminLogs, bookings, reviews, shops, users } from '../db/schema';
+import { adminLogs, bookings, documentChunks, reviews, shops, users } from '../db/schema';
 import { signAccessToken } from '../lib/tokens';
 
 /**
@@ -66,6 +66,10 @@ export async function deleteTestUsers(prefix: string): Promise<void> {
   if (shopIds.length > 0) {
     await db.delete(bookings).where(inArray(bookings.shopId, shopIds));
     await db.delete(shops).where(inArray(shops.id, shopIds));
+    // Chatbot chunks point at shops without a foreign key (Phase 10).
+    await db
+      .delete(documentChunks)
+      .where(and(eq(documentChunks.sourceType, 'shop'), inArray(documentChunks.sourceId, shopIds)));
   }
   // Admin log rows restrict deleting their admin (Phase 9).
   await db.delete(adminLogs).where(inArray(adminLogs.adminId, ownerIds));

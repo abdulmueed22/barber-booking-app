@@ -23,3 +23,4 @@ export * from './schemas/review';
 export * from './types/review';
 export * from './notifications';
 export * from './admin';
+export * from './chat';

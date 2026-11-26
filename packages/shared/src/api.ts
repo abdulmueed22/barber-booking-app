@@ -72,6 +72,16 @@ export const ERROR_CODES = [
   'CATEGORY_EXISTS',
   'CITY_NOT_FOUND',
   'CITY_EXISTS',
+  // Phase 10: RAG chatbot
+  'CHAT_DISABLED',
+  'CHAT_UNAVAILABLE',
+  'KB_FILE_TYPE',
+  'KB_FILE_TOO_LARGE',
+  'KB_EMPTY',
+  'KB_BUSY',
+  'KB_NOT_FOUND',
+  'MESSAGE_NOT_FOUND',
+  'NOT_RATABLE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
