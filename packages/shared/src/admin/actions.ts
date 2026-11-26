@@ -17,6 +17,12 @@ export const ADMIN_ACTIONS = [
   'category.update',
   'city.create',
   'city.update',
+  'kb.upload',
+  'kb.replace',
+  'kb.update',
+  'kb.reindex',
+  'kb.delete',
+  'chatbot.reindex_shops',
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 export const adminActionSchema = z.enum(ADMIN_ACTIONS);
@@ -37,9 +43,23 @@ export const ADMIN_ACTION_LABELS: Record<AdminAction, string> = {
   'category.update': 'Updated category',
   'city.create': 'Added city',
   'city.update': 'Updated city',
+  'kb.upload': 'Uploaded KB document',
+  'kb.replace': 'Replaced KB document',
+  'kb.update': 'Updated KB document',
+  'kb.reindex': 'Re-indexed KB document',
+  'kb.delete': 'Deleted KB document',
+  'chatbot.reindex_shops': 'Re-indexed all shops',
 };
 
-export const ADMIN_TARGET_TYPES = ['shop', 'user', 'review', 'photo', 'category', 'city'] as const;
+export const ADMIN_TARGET_TYPES = [
+  'shop',
+  'user',
+  'review',
+  'photo',
+  'category',
+  'city',
+  'kb_document',
+] as const;
 export type AdminTargetType = (typeof ADMIN_TARGET_TYPES)[number];
 export const adminTargetTypeSchema = z.enum(ADMIN_TARGET_TYPES);
 
@@ -60,6 +80,8 @@ export function adminTargetHref(targetType: string, targetId: string | null): st
     case 'category':
     case 'city':
       return '/admin/categories';
+    case 'kb_document':
+      return '/admin/chatbot';
     default:
       return null;
   }

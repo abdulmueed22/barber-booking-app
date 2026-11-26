@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { bookingStatusSchema, shopStatusSchema, userRoleSchema } from '../enums';
+import {
+  bookingStatusSchema,
+  kbDocumentStatusSchema,
+  shopStatusSchema,
+  userRoleSchema,
+} from '../enums';
 import { isoDateSchema, uuidSchema } from '../schemas/common';
 import { MAX_PAGE_LIMIT } from '../schemas/pagination';
 import { adminActionSchema, adminTargetTypeSchema } from './actions';
@@ -190,3 +195,36 @@ export const adminLogListQuerySchema = dateRange({
   limit: limit(25),
 });
 export type AdminLogListQuery = z.output<typeof adminLogListQuerySchema>;
+
+// ---- 10.4 chatbot knowledge base ----
+
+export const adminKbListQuerySchema = z
+  .object({ status: kbDocumentStatusSchema.optional(), q: searchSchema, page, limit: limit(20) })
+  .strict();
+export type AdminKbListQuery = z.output<typeof adminKbListQuerySchema>;
+
+export const kbTitleSchema = z
+  .string('Enter a title')
+  .trim()
+  .min(3, 'Use at least 3 characters')
+  .max(200, 'Use at most 200 characters');
+
+/** Multipart text fields arrive as strings. */
+const formBoolean = z.enum(['true', 'false']).transform((v) => v === 'true');
+
+/** The text fields sent with `POST /admin/chatbot/kb` next to the `file` part. */
+export const kbUploadFieldsSchema = z
+  .object({
+    title: kbTitleSchema.optional(),
+    showInHelp: formBoolean.default(true),
+  })
+  .strict();
+export type KbUploadFields = z.output<typeof kbUploadFieldsSchema>;
+
+export const updateKbDocumentSchema = z
+  .object({ title: kbTitleSchema.optional(), showInHelp: z.boolean().optional() })
+  .strict()
+  .refine((v) => v.title !== undefined || v.showInHelp !== undefined, {
+    message: 'Send at least one field',
+  });
+export type UpdateKbDocumentBody = z.output<typeof updateKbDocumentSchema>;

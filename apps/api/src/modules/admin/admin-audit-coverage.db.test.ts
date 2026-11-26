@@ -5,7 +5,17 @@ import { and, eq, like } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { db, pool } from '../../db/client';
-import { adminLogs, categories, cities, shopPhotos } from '../../db/schema';
+import {
+  adminLogs,
+  categories,
+  cities,
+  documentChunks,
+  kbDocuments,
+  shopPhotos,
+} from '../../db/schema';
+import { createFakeLlm } from '../../lib/llm-fake';
+import { logger } from '../../lib/logger';
+import { createChatRuntime, disabledChatRuntime, type ChatRuntime } from '../chat/runtime';
 import { runDbTests } from '../../test/db';
 import { insertTestReview } from '../../test/reviews';
 import { createPublicShop, testApp } from '../../test/shops';
@@ -18,7 +28,15 @@ const TAG = `Zaud${randomUUID().slice(0, 6)}`;
 let admin: TestUser;
 let author: TestUser;
 
-type Call = { method: 'post' | 'patch'; path: string; body: object };
+type Call = {
+  method: 'post' | 'patch' | 'delete';
+  path: string;
+  body: object;
+  /** Multipart upload instead of a JSON body (Phase 10 knowledge base). */
+  file?: { name: string; content: string };
+  /** Another chatbot runtime (e.g. a disabled one) for this call. */
+  chat?: ChatRuntime;
+};
 type Case = {
   action: AdminAction;
   /** Creates the target and returns a call that succeeds. */
@@ -27,8 +45,36 @@ type Case = {
   reject: () => Promise<Call>;
 };
 
-const call = (c: Call) =>
-  request(testApp())[c.method](`/api/v1/admin${c.path}`).set('Cookie', admin.cookie).send(c.body);
+/** Fake models; `reindexAll` is stubbed so the dev database's real shops are never indexed by this test. */
+const chat = createChatRuntime({ db, llm: createFakeLlm(), logger });
+chat.indexer.reindexAll = () => Promise.resolve(0);
+
+/** Runs the call, then waits for background indexing (the KB replace is logged there). */
+const call = async (c: Call) => {
+  const runtime = c.chat ?? chat;
+  const req = request(testApp({ chat: runtime }))
+    [c.method](`/api/v1/admin${c.path}`)
+    .set('Cookie', admin.cookie);
+  const res = await (c.file
+    ? req.attach('file', Buffer.from(c.file.content), c.file.name)
+    : req.send(c.body));
+  await runtime.indexer.drain();
+  return res;
+};
+
+const kbDoc = async (status: 'indexed' | 'failed') => {
+  const [row] = await db
+    .insert(kbDocuments)
+    .values({ title: `${TAG} doc`, content: 'Audit text about bookings.', status })
+    .returning({ id: kbDocuments.id });
+  return row!.id;
+};
+const kbUpload = (content: string): Call => ({
+  method: 'post',
+  path: '/chatbot/kb',
+  body: {},
+  file: { name: `${TAG}.txt`, content },
+});
 
 const shopIn = async (status: 'pending' | 'approved' | 'suspended') => {
   const s = await createPublicShop(PREFIX, { name: `Audit ${status}`, city: CITY, status });
@@ -241,6 +287,66 @@ const CASES: Case[] = [
     reject: () =>
       Promise.resolve({ method: 'patch', path: `/cities/${randomUUID()}`, body: { sortOrder: 3 } }),
   },
+  {
+    action: 'kb.upload',
+    setup: () => Promise.resolve(kbUpload('Q: Audit upload?\nA: Yes.')),
+    reject: () => Promise.resolve(kbUpload('   ')),
+  },
+  {
+    action: 'kb.replace',
+    // An indexed document exists; the upload replaces it once indexed (logged in the background).
+    setup: async () => {
+      await kbDoc('indexed');
+      return kbUpload('Q: Audit replace?\nA: Yes.');
+    },
+    reject: () => Promise.resolve(kbUpload('')),
+  },
+  {
+    action: 'kb.update',
+    setup: async () => ({
+      method: 'patch',
+      path: `/chatbot/kb/${await kbDoc('indexed')}`,
+      body: { title: `${TAG} renamed` },
+    }),
+    reject: () =>
+      Promise.resolve({
+        method: 'patch',
+        path: `/chatbot/kb/${randomUUID()}`,
+        body: { title: `${TAG} renamed` },
+      }),
+  },
+  {
+    action: 'kb.reindex',
+    setup: async () => ({
+      method: 'post',
+      path: `/chatbot/kb/${await kbDoc('failed')}/reindex`,
+      body: {},
+    }),
+    reject: () =>
+      Promise.resolve({ method: 'post', path: `/chatbot/kb/${randomUUID()}/reindex`, body: {} }),
+  },
+  {
+    action: 'kb.delete',
+    setup: async () => ({
+      method: 'delete',
+      path: `/chatbot/kb/${await kbDoc('indexed')}`,
+      body: {},
+    }),
+    reject: () =>
+      Promise.resolve({ method: 'delete', path: `/chatbot/kb/${randomUUID()}`, body: {} }),
+  },
+  {
+    action: 'chatbot.reindex_shops',
+    setup: () => Promise.resolve({ method: 'post', path: '/chatbot/reindex-shops', body: {} }),
+    // With no model the chatbot answers 503 and logs nothing.
+    reject: () =>
+      Promise.resolve({
+        method: 'post',
+        path: '/chatbot/reindex-shops',
+        body: {},
+        chat: disabledChatRuntime(db, logger),
+      }),
+  },
 ];
 
 const logsFor = (action: AdminAction) =>
@@ -253,12 +359,17 @@ describe.skipIf(!runDbTests)('admin audit coverage (real database)', () => {
   beforeAll(async () => {
     admin = await createTestUser(PREFIX, 'admin', 'Audit Admin');
     author = await createTestUser(PREFIX, 'customer', 'Audit Author');
+    // The knowledge base holds one document; start empty so no upload is blocked as busy.
+    await db.delete(documentChunks).where(eq(documentChunks.sourceType, 'kb'));
+    await db.delete(kbDocuments);
   });
 
   afterAll(async () => {
     await deleteTestUsers(PREFIX);
     await db.delete(categories).where(like(categories.name, `${TAG}%`));
     await db.delete(cities).where(like(cities.name, `${TAG}%`));
+    await db.delete(documentChunks).where(eq(documentChunks.sourceType, 'kb'));
+    await db.delete(kbDocuments);
     await pool.end();
   });
 

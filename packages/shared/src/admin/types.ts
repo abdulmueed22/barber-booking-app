@@ -1,4 +1,4 @@
-import type { BookingActor, BookingStatus, ShopStatus, UserRole } from '../enums';
+import type { BookingActor, BookingStatus, KbDocumentStatus, ShopStatus, UserRole } from '../enums';
 import type { Paginated } from '../schemas/pagination';
 import type { ShopHoursDay } from '../types/barber';
 import type { AdminAction, AdminTargetType } from './actions';
@@ -211,3 +211,33 @@ export type AdminReviewList = Paginated<AdminReviewItem>;
 export type AdminPhotoList = Paginated<AdminPhotoItem>;
 export type AdminBookingList = Paginated<AdminBookingItem>;
 export type AdminLogList = Paginated<AdminLogEntry>;
+
+// ---- 10.4 chatbot knowledge base ----
+
+export type AdminKbDocument = {
+  id: string;
+  title: string;
+  mimeType: string | null;
+  status: KbDocumentStatus;
+  /** Safe message shown when indexing failed. */
+  error: string | null;
+  chunkCount: number;
+  showInHelp: boolean;
+  uploadedBy: { id: string; name: string } | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminKbDocumentDetail = AdminKbDocument & { contentPreview: string };
+
+export type AdminKbList = Paginated<AdminKbDocument>;
+
+/** `GET /admin/chatbot/stats` (10.4 part; 10.8 adds the chat numbers). */
+export type AdminChatbotOverview = {
+  /** A model and an embedding key are configured. */
+  enabled: boolean;
+  /** Not in a provider cool-down (quota, overload). */
+  available: boolean;
+  kbDocuments: { indexed: number; processing: number; failed: number };
+  shopsIndexed: number;
+};

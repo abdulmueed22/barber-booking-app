@@ -10,7 +10,7 @@ import { createTestUser, deleteTestUsers, type TestUser } from '../../test/users
 const PREFIX = 'test+admin-roles-';
 const ID = randomUUID();
 
-type Method = 'get' | 'post' | 'patch';
+type Method = 'get' | 'post' | 'patch' | 'delete';
 
 /**
  * Every admin route of Phase 9 (spec 9.1 tests). Each must answer 401 without a session and 403 FORBIDDEN to
@@ -39,6 +39,15 @@ const ADMIN_ROUTES: readonly [Method, string][] = [
   ['post', '/api/v1/admin/cities'],
   ['patch', `/api/v1/admin/cities/${ID}`],
   ['get', '/api/v1/admin/logs'],
+  // Phase 10: chatbot knowledge base and logs.
+  ['get', '/api/v1/admin/chatbot/kb'],
+  ['post', '/api/v1/admin/chatbot/kb'],
+  ['get', `/api/v1/admin/chatbot/kb/${ID}`],
+  ['patch', `/api/v1/admin/chatbot/kb/${ID}`],
+  ['post', `/api/v1/admin/chatbot/kb/${ID}/reindex`],
+  ['delete', `/api/v1/admin/chatbot/kb/${ID}`],
+  ['post', '/api/v1/admin/chatbot/reindex-shops'],
+  ['get', '/api/v1/admin/chatbot/stats'],
 ];
 
 describe.skipIf(!runDbTests)('admin routes: roles (real database)', () => {

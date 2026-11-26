@@ -89,7 +89,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const url = resolveUrl(path);
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  if (init.body !== undefined && !headers.has('Content-Type')) {
+  // FormData (file uploads) sets its own multipart boundary.
+  if (init.body !== undefined && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -126,6 +127,8 @@ export const api = {
   get: <T>(path: string, init?: RequestInit) => apiFetch<T>(path, { ...init, method: 'GET' }),
   post: <T>(path: string, body?: unknown, init?: RequestInit) =>
     apiFetch<T>(path, withBody('POST', body, init)),
+  /** Multipart upload (e.g. a knowledge-base file). */
+  postForm: <T>(path: string, form: FormData) => apiFetch<T>(path, { method: 'POST', body: form }),
   patch: <T>(path: string, body?: unknown, init?: RequestInit) =>
     apiFetch<T>(path, withBody('PATCH', body, init)),
   put: <T>(path: string, body?: unknown, init?: RequestInit) =>

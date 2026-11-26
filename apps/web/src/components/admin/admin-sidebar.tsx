@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Bot,
   ClipboardList,
   History,
   LayoutDashboard,
@@ -42,6 +43,7 @@ export const ADMIN_NAV: readonly NavItem[] = [
   { href: '/admin/bookings', label: 'Bookings', icon: ClipboardList },
   { href: '/admin/reviews', label: 'Moderation', icon: ShieldAlert },
   { href: '/admin/categories', label: 'Categories & cities', icon: Tags },
+  { href: '/admin/chatbot', label: 'Chatbot', icon: Bot },
   { href: '/admin/logs', label: 'Activity log', icon: History },
 ];
 

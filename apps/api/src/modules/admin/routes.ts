@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../../middleware/auth';
 import { noStore } from '../../middleware/noStore';
+import type { ChatRuntime } from '../chat/runtime';
 import type { ShopIndexer } from '../chat/shop-indexer';
+import { adminChatbotRoutes } from './chatbot/routes';
 import type { ShopEvents } from '../shops/events';
 import { adminBookingRoutes } from './bookings/routes';
 import { catalogRoutes } from './catalog/routes';
@@ -18,6 +20,8 @@ export type AdminDeps = {
   now?: (() => Date) | undefined;
   /** Phase 10: index or remove a shop's chatbot chunks after status changes. Default is a no-op. */
   shopIndexer?: ShopIndexer | undefined;
+  /** Phase 10: knowledge base and chat logs (/admin/chatbot). */
+  chat?: ChatRuntime | undefined;
 };
 
 /**
@@ -34,5 +38,6 @@ export function adminRoutes(deps: AdminDeps = {}): Router {
   router.use(catalogRoutes());
   router.use('/bookings', adminBookingRoutes());
   router.use('/logs', adminLogRoutes());
+  if (deps.chat) router.use('/chatbot', adminChatbotRoutes({ chat: deps.chat }));
   return router;
 }

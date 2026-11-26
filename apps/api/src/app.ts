@@ -161,7 +161,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
   // Phase 9: the admin panel. Every route needs an admin session.
   v1.use(
     '/admin',
-    adminRoutes({ shopEvents: deps.shopEvents, now: deps.now, shopIndexer: chat.indexer }),
+    adminRoutes({ shopEvents: deps.shopEvents, now: deps.now, shopIndexer: chat.indexer, chat }),
   );
   // Phase 8: scheduled jobs (no user session; x-cron-secret).
   v1.use(
