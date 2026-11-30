@@ -1,14 +1,15 @@
 /* eslint-disable no-console -- CLI script: prints a summary */
 /**
- * `npm run chat:index -w @barber/api` (tasks 10.3, 10.9): indexes every knowledge-base document that is waiting or
- * failed, then every public shop, with the configured models. Run it after `npm run db:seed`. Uses AI quota.
+ * `npm run chat:index -w @barber/api` (tasks 10.3, 10.9): indexes the newest waiting or failed knowledge-base document
+ * (it replaces any other, like an upload), then every public shop. Run it after `npm run db:seed`. Uses AI quota.
  */
-import { inArray } from 'drizzle-orm';
+import { desc, inArray } from 'drizzle-orm';
 import { env } from '../config/env';
 import { db, pool } from '../db/client';
 import { kbDocuments } from '../db/schema';
 import { createLlm } from '../lib/llm';
 import { logger } from '../lib/logger';
+import { replaceOtherKbDocuments } from '../modules/admin/chatbot/replace';
 import { listIndexableShopIds } from '../modules/chat/repository';
 import { createChatRuntime } from '../modules/chat/runtime';
 
@@ -19,12 +20,16 @@ if (!chat.llm.enabled) {
   );
   process.exit(1);
 }
-const docs = await db
+// One active knowledge-base document: index the newest waiting one, which replaces every other (like an upload).
+const [doc] = await db
   .select({ id: kbDocuments.id, title: kbDocuments.title })
   .from(kbDocuments)
-  .where(inArray(kbDocuments.status, ['processing', 'failed']));
-for (const doc of docs) {
-  console.log(`KB   ${doc.title}: ${await chat.ingest.indexKbDocument(doc.id)}`);
+  .where(inArray(kbDocuments.status, ['processing', 'failed']))
+  .orderBy(desc(kbDocuments.createdAt))
+  .limit(1);
+if (doc) {
+  const result = await chat.ingest.indexKbDocument(doc.id, replaceOtherKbDocuments());
+  console.log(`KB   ${doc.title}: ${result}`);
 }
 let failed = 0;
 for (const id of await listIndexableShopIds(db)) {

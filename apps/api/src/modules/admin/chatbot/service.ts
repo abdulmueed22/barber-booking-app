@@ -12,12 +12,13 @@ import type {
   UpdateKbDocumentBody,
 } from '@barber/shared';
 import path from 'node:path';
-import type { Db, DbTx } from '../../../db/client';
+import type { Db } from '../../../db/client';
 import { AppError } from '../../../lib/errors';
-import { kbHelpUrl, type KbIndexedDoc } from '../../chat/ingest-service';
+import { kbHelpUrl } from '../../chat/ingest-service';
 import { loadText, type UploadedFile } from '../../chat/loaders';
 import type { ChatRuntime } from '../../chat/runtime';
 import { logAdminAction } from '../audit';
+import { replaceOtherKbDocuments } from './replace';
 import * as repo from './repository';
 
 const PREVIEW_CHARS = 2000;
@@ -53,25 +54,10 @@ export function createAdminChatbotService({
 }) {
   const { llm, ingest, indexer } = chat;
 
-  /** Runs inside the indexing transaction: the new document replaces every other one. */
-  function replaceOthers(adminId: string) {
-    return async (tx: DbTx, doc: KbIndexedDoc) => {
-      const removed = await repo.deleteOtherKbDocuments(tx, doc.id);
-      if (removed.length > 0) {
-        await logAdminAction(tx, {
-          adminId: doc.uploadedBy ?? adminId,
-          action: 'kb.replace',
-          targetType: 'kb_document',
-          targetId: doc.id,
-          label: doc.title,
-          details: { replaced: removed },
-        });
-      }
-    };
-  }
-
   function queueIndex(adminId: string, id: string) {
-    indexer.queue.enqueue(`kb:${id}`, () => ingest.indexKbDocument(id, replaceOthers(adminId)));
+    indexer.queue.enqueue(`kb:${id}`, () =>
+      ingest.indexKbDocument(id, replaceOtherKbDocuments(adminId)),
+    );
   }
 
   async function detail(id: string): Promise<AdminKbDocumentDetail> {
@@ -171,6 +157,9 @@ export function createAdminChatbotService({
 
   async function remove(adminId: string, id: string): Promise<void> {
     await db.transaction(async (tx) => {
+      await repo.lockKbUploads(tx);
+      // A document being indexed cannot be deleted (unless stuck): its indexing would then replace the live one.
+      if (await repo.isIndexing(tx, id)) throw kbBusy();
       const deleted = await repo.deleteKb(tx, id);
       if (!deleted) throw kbNotFound();
       await logAdminAction(tx, {

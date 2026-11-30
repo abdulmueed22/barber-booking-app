@@ -66,7 +66,7 @@ async function search(
       LEFT JOIN shops s ON c.source_type = 'shop' AND s.id = c.source_id
       LEFT JOIN users o ON o.id = s.owner_id
       LEFT JOIN kb_documents k ON c.source_type = 'kb' AND k.id = c.source_id
-      WHERE (c.source_type = 'kb' AND k.status = 'indexed')
+      WHERE (c.source_type = 'kb' AND k.status IN ('indexed', 'processing'))
          OR (c.source_type = 'shop' AND s.status = 'approved' AND o.is_active AND ${shopFilterSql(filters)})
       ORDER BY c.embedding <=> ${vector}::vector
       LIMIT ${TOP_K}`);

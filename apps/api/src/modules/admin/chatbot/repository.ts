@@ -142,6 +142,21 @@ export async function insertKb(
   return row!.id;
 }
 
+/** This document is being indexed right now (not stuck). */
+export async function isIndexing(tx: DbOrTx, id: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: kbDocuments.id })
+    .from(kbDocuments)
+    .where(
+      and(
+        eq(kbDocuments.id, id),
+        eq(kbDocuments.status, 'processing'),
+        sql`${kbDocuments.updatedAt} > now() - ${STUCK_AFTER}`,
+      ),
+    );
+  return row !== undefined;
+}
+
 /** Guarded: only a document that is not already being indexed (or is stuck). */
 export async function markKbForReindex(
   tx: DbOrTx,

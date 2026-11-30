@@ -266,6 +266,78 @@ describe.skipIf(!runDbTests)('admin knowledge base (real database)', () => {
     expect(bad.status).toBe(400);
   });
 
+  it('review fix: DELETE while a document is indexing → 409 KB_BUSY', async () => {
+    const [row] = await db
+      .insert(kbDocuments)
+      .values({ title: 'Indexing', content: 'x', status: 'processing' })
+      .returning({ id: kbDocuments.id });
+    const res = await request(testApp({ chat: runtime() }))
+      .delete(`/api/v1/admin/chatbot/kb/${row!.id}`)
+      .set('Cookie', admin.cookie);
+    expect(res.status).toBe(409);
+    expect(codeOf(res)).toBe('KB_BUSY');
+    expect((await allKb()).map((d) => d.id)).toEqual([row!.id]);
+  });
+
+  it('review fix: a document deleted during its embedding never replaces the live one', async () => {
+    const ok = runtime();
+    const first = await upload(ok, Buffer.from('Live answer about parking.'), 'live.txt');
+    await ok.indexer.drain();
+    const liveId = (first.body as AdminKbDocument).id;
+    // The row disappears while its embeddings are computed (e.g. deleted as stuck).
+    const base = createFakeLlm();
+    let newId = '';
+    const racing = runtime({
+      overrides: {
+        embedDocuments: async (texts) => {
+          await db.delete(kbDocuments).where(eq(kbDocuments.id, newId));
+          return base.embedDocuments(texts);
+        },
+      },
+    });
+    const second = await upload(racing, Buffer.from('Replacement text.'), 'new.txt');
+    newId = (second.body as AdminKbDocument).id;
+    await racing.indexer.drain();
+    expect(await allKb()).toEqual([{ id: liveId, status: 'indexed', title: 'live' }]);
+    expect(await kbChunkSources()).toEqual([liveId]);
+    expect(await logsOf('kb.replace', newId)).toHaveLength(0);
+  });
+
+  it('review fix: a failed re-index keeps the live document answering and on /help', async () => {
+    const ok = runtime();
+    const created = await upload(ok, Buffer.from('Q: Parking?\nA: Free parking.'), 'kb.txt');
+    await ok.indexer.drain();
+    const id = (created.body as AdminKbDocument).id;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const failing = runtime({
+      overrides: {
+        embedDocuments: async () => {
+          await gate;
+          throw new LlmUnavailableError('quota', 'gemini');
+        },
+      },
+    });
+    const reindex = await request(testApp({ chat: failing }))
+      .post(`/api/v1/admin/chatbot/kb/${id}/reindex`)
+      .set('Cookie', admin.cookie);
+    expect(reindex.status).toBe(202);
+    // While it re-indexes, its old chunks still answer and /help still shows it.
+    const during = await request(testApp()).get('/api/v1/kb/help');
+    expect((during.body as { data: { id: string }[] }).data.map((d) => d.id)).toContain(id);
+    release();
+    await failing.indexer.drain();
+    const [row] = await db.select().from(kbDocuments).where(eq(kbDocuments.id, id));
+    expect(row).toMatchObject({
+      status: 'indexed',
+      error: 'Could not reach the embedding service',
+    });
+    expect(row!.chunkCount).toBeGreaterThan(0);
+    expect(await kbChunkSources()).toEqual([id]);
+    const after = await request(testApp()).get('/api/v1/kb/help');
+    expect((after.body as { data: { id: string }[] }).data.map((d) => d.id)).toContain(id);
+  });
+
   it('delete removes the row and its chunks; 404 the second time', async () => {
     const chat = runtime();
     const created = await upload(chat, Buffer.from('Delete me'), 'd.txt');

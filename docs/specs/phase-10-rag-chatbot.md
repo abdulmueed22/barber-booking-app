@@ -850,3 +850,16 @@ It refuses to run with `LLM_PROVIDER=fake` or `NODE_ENV=production`, and it does
 18. **Eval result (10.9), 2026-11-26:** `npm run eval -w @barber/api` on the seeded dev database after
     `npm run chat:index`: **100 % (30/30), 0 invented**, threshold 0.55, `gemini-3.5-flash-lite`, paced 15 s per
     question. Run by Claude with the human's keys (the spec planned a human run).
+19. **Files merged (review Low):** `chat-widget-mount.tsx` + `chat-launcher.tsx` → `chat-widget.tsx`;
+    `chat-sources.tsx` → `chat-message.tsx`; `kb-table.tsx` + `kb-row-actions.tsx` → `kb-panel.tsx`;
+    `use-chat.test.ts` + `chat-panel.test.tsx` → `chat-widget.test.tsx`; chat request schemas live in
+    `packages/shared/src/chat/schemas.ts` instead of `modules/chat/schemas.ts`. Behaviour and tests as specified.
+20. **`LLM_MODEL` is not required by the env schema (review Low):** a key without a model gives a disabled chatbot
+    (503 `CHAT_DISABLED`, warning `chatbot_disabled` at startup) instead of a failed start, in line with NFR-12
+    ("if the LLM is down, everything except the chatbot works").
+21. **Review fixes (2026-11-30):** indexing rolls back when its KB row was deleted meanwhile (no orphan chunks, no
+    replace of the live document); `DELETE` of a document being indexed → 409 `KB_BUSY` (Delete disabled in the UI);
+    while a document re-indexes its old chunks keep answering and it stays on `/help`, and a failed re-index of a
+    document with chunks returns it to `indexed` with the error shown; chat widget controls are 44 px; the "Current
+    knowledge base" card has its own unfiltered query; `chat:index` indexes only the newest waiting document with the
+    same replace step as an upload (shared `admin/chatbot/replace.ts`).

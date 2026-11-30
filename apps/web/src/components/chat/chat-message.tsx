@@ -57,7 +57,7 @@ function Sources({ sources }: { sources: ChatSource[] }) {
             </>
           );
           const chip =
-            'inline-flex max-w-full min-h-9 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs';
+            'inline-flex max-w-full min-h-11 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-xs';
           return (
             <li key={`${s.n}-${s.title}`} className="max-w-full">
               {s.url ? (
@@ -116,7 +116,7 @@ export function ChatBubble({
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 cursor-pointer"
+            className="h-11 cursor-pointer"
             onClick={onRetry}
           >
             <RotateCcw aria-hidden="true" />
@@ -151,7 +151,7 @@ export function ChatBubble({
             type="button"
             variant="ghost"
             size="icon"
-            className={cn('size-9 cursor-pointer', message.rating === 1 && 'text-brand')}
+            className={cn('size-11 cursor-pointer', message.rating === 1 && 'text-brand')}
             aria-label="Helpful"
             aria-pressed={message.rating === 1}
             onClick={() => onRate(1)}
@@ -162,7 +162,7 @@ export function ChatBubble({
             type="button"
             variant="ghost"
             size="icon"
-            className={cn('size-9 cursor-pointer', message.rating === -1 && 'text-brand')}
+            className={cn('size-11 cursor-pointer', message.rating === -1 && 'text-brand')}
             aria-label="Not helpful"
             aria-pressed={message.rating === -1}
             onClick={() => onRate(-1)}

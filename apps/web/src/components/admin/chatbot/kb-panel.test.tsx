@@ -65,6 +65,46 @@ describe('KbPanel', () => {
     expect(await screen.findByText('6 shops indexed')).toBeInTheDocument();
   });
 
+  it('review fix: Delete is disabled while a document indexes; a re-index error shows on an indexed row', async () => {
+    mockApi([
+      doc({ id: 'd2', title: 'New FAQ', status: 'processing', chunkCount: 0 }),
+      doc({ error: 'Could not reach the embedding service' }),
+    ]);
+    renderWithClient(<KbPanel />);
+    // The table and the mobile cards both render it.
+    expect(
+      (await screen.findAllByText('Last re-index failed: Could not reach the embedding service'))
+        .length,
+    ).toBeGreaterThan(0);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Actions for New FAQ' })[0]!);
+    expect(await screen.findByRole('menuitem', { name: /Delete/ })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('review fix: the current knowledge base comes from its own indexed query, not the table filter', async () => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/api/v1/admin/chatbot/stats')
+          ? {
+              enabled: true,
+              available: true,
+              kbDocuments: { indexed: 1, processing: 0, failed: 1 },
+              shopsIndexed: 6,
+            }
+          : path.includes('status=indexed')
+            ? { data: [doc({ title: 'Live FAQ' })], meta: { page: 1, limit: 20, total: 1 } }
+            : {
+                data: [doc({ id: 'f1', title: 'Broken', status: 'failed' })],
+                meta: { page: 1, limit: 20, total: 1 },
+              },
+      ),
+    );
+    renderWithClient(<KbPanel />);
+    expect(await screen.findByText('Live FAQ')).toBeInTheDocument();
+  });
+
   it('shows the empty state', async () => {
     mockApi([]);
     renderWithClient(<KbPanel />);

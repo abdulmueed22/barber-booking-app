@@ -113,7 +113,7 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
             type="button"
             variant="outline"
             size="sm"
-            className="h-9 w-fit cursor-pointer"
+            className="h-11 w-fit cursor-pointer"
             disabled={status.isFetching}
             onClick={() => void status.refetch()}
           >

@@ -23,6 +23,10 @@ export class TooManyChunksError extends Error {
 export class NoTextError extends Error {
   override name = 'NoTextError';
 }
+/** The KB row was deleted while it was being embedded; the indexing transaction rolls back. */
+export class KbDocumentGoneError extends Error {
+  override name = 'KbDocumentGoneError';
+}
 
 export type IndexSource = {
   sourceType: ChunkSourceType;
@@ -107,7 +111,10 @@ export function createIngestService({ db, llm, logger }: IngestDeps) {
           metadata: url ? { url } : {},
         },
         async (tx, chunkCount) => {
-          await markKbIndexed(tx, doc.id, chunkCount);
+          // Deleted meanwhile: roll back, so no orphan chunks and no replace of the live document.
+          if (!(await markKbIndexed(tx, doc.id, chunkCount))) {
+            throw new KbDocumentGoneError('Deleted while indexing');
+          }
           if (afterIndexed) {
             await afterIndexed(tx, { id: doc.id, title: doc.title, uploadedBy: doc.uploadedBy });
           }
@@ -116,6 +123,10 @@ export function createIngestService({ db, llm, logger }: IngestDeps) {
       logger.info({ kbDocumentId: doc.id }, 'kb_document_indexed');
       return 'indexed';
     } catch (error) {
+      if (error instanceof KbDocumentGoneError) {
+        logger.info({ kbDocumentId: doc.id }, 'kb_document_deleted_while_indexing');
+        return 'missing';
+      }
       logger.warn(
         { kbDocumentId: doc.id, err: error instanceof Error ? error.name : typeof error },
         'kb_document_index_failed',

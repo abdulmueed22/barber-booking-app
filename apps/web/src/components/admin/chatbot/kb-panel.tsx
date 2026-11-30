@@ -73,7 +73,9 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
   const [editing, setEditing] = useState<AdminKbDocument | null>(null);
   const [pending, setPending] = useState<Pending>(null);
 
-  const current = list.data?.data.find((d) => d.status === 'indexed');
+  // The live document, whatever filter the table shows.
+  const indexed = useKbDocuments({ status: 'indexed', page: 1 });
+  const current = indexed.data?.data[0];
   const hasDocs = (overview.data?.kbDocuments.indexed ?? 0) > 0 || !!current;
 
   const columns: DataColumn<AdminKbDocument>[] = [
@@ -84,8 +86,10 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
       cell: (d) => (
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium break-words">{d.title}</span>
-          {d.status === 'failed' && d.error ? (
-            <span className="text-xs text-destructive">{d.error}</span>
+          {d.error ? (
+            <span className="text-xs text-destructive">
+              {d.status === 'failed' ? d.error : `Last re-index failed: ${d.error}`}
+            </span>
           ) : null}
         </div>
       ),
@@ -137,6 +141,8 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
             <DropdownMenuItem
               variant="destructive"
               className="min-h-11 cursor-pointer"
+              // Deleting a document while it indexes is refused (409 KB_BUSY); wait for it to finish.
+              disabled={d.status === 'processing'}
               onSelect={() => setPending({ kind: 'delete', doc: d })}
             >
               <Trash2 aria-hidden="true" /> Delete

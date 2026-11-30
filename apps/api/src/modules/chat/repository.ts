@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
 import {
   categories,
@@ -68,17 +68,28 @@ export async function findKbDocumentForIndex(db: DbOrTx, id: string) {
   return row;
 }
 
-export async function markKbIndexed(tx: DbOrTx, id: string, chunkCount: number): Promise<void> {
-  await tx
+/** `false` when the row is gone (deleted while it was being embedded): the caller must roll back. */
+export async function markKbIndexed(tx: DbOrTx, id: string, chunkCount: number): Promise<boolean> {
+  const rows = await tx
     .update(kbDocuments)
     .set({ status: 'indexed', chunkCount, error: null, updatedAt: sql`now()` })
-    .where(eq(kbDocuments.id, id));
+    .where(eq(kbDocuments.id, id))
+    .returning({ id: kbDocuments.id });
+  return rows.length > 0;
 }
 
+/**
+ * A document that already has chunks (a failed re-index) goes back to `indexed` and keeps serving its old chunks,
+ * with the error shown to the admin; a new document that never indexed becomes `failed`.
+ */
 export async function markKbFailed(db: DbOrTx, id: string, error: string): Promise<void> {
   await db
     .update(kbDocuments)
-    .set({ status: 'failed', error, updatedAt: sql`now()` })
+    .set({
+      status: sql`CASE WHEN ${kbDocuments.chunkCount} > 0 THEN 'indexed' ELSE 'failed' END::kb_document_status`,
+      error,
+      updatedAt: sql`now()`,
+    })
     .where(eq(kbDocuments.id, id));
 }
 
@@ -301,6 +312,13 @@ export async function listHelpDocuments(db: DbOrTx) {
       updatedAt: kbDocuments.updatedAt,
     })
     .from(kbDocuments)
-    .where(and(eq(kbDocuments.status, 'indexed'), eq(kbDocuments.showInHelp, true)))
+    .where(
+      and(
+        // Still shown while it re-indexes (its chunks stay live until the new ones replace them).
+        inArray(kbDocuments.status, ['indexed', 'processing']),
+        gt(kbDocuments.chunkCount, 0),
+        eq(kbDocuments.showInHelp, true),
+      ),
+    )
     .orderBy(asc(kbDocuments.title));
 }
