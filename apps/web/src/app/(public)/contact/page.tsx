@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProsePage } from '@/components/static/prose-page';
 import { SUPPORT_EMAIL } from '@/lib/site';
+import { pageOpenGraph } from '@/lib/seo';
 
 const description = 'How to reach the Barber Booking team for help with bookings or your shop.';
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = {
   title: 'Contact',
   description,
   alternates: { canonical: '/contact' },
-  openGraph: { title: 'Contact Barber Booking', description },
+  openGraph: pageOpenGraph('Contact Barber Booking', description, '/contact'),
 };
 
 /** `/contact` (task 11.4). Static: no form, so no new API (spec 11 §6 Q4). */

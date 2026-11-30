@@ -34,6 +34,8 @@ export function publicShopRoutes(
   const controller = createPublicShopController(service);
   router.get('/', validate({ query: shopSearchQuerySchema }), controller.search);
   router.get('/cities', controller.cities);
+  // Before '/:slug', which would otherwise take "sitemap" as a slug.
+  router.get('/sitemap', controller.sitemap);
   router.get(
     '/:id/reviews',
     paramsOr404(shopIdParamsSchema),

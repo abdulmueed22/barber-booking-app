@@ -32,6 +32,9 @@ export type ShopSearchResponse = {
 
 export type CityOption = { city: string; shopCount: number };
 
+/** `GET /shops/sitemap` (task 11.2): every public shop for `sitemap.xml`. */
+export type SitemapShop = { slug: string; updatedAt: string };
+
 /** Shop-wide time off, shown on the profile. */
 export type ShopClosure = { startsAt: string; endsAt: string; reason: string | null };
 

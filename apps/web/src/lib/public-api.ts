@@ -8,6 +8,7 @@ import type {
   PublicShop,
   ShopCard,
   ShopSearchResponse,
+  SitemapShop,
 } from '@barber/shared';
 import { cacheLife, cacheTag } from 'next/cache';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -55,6 +56,14 @@ export async function getCategories(): Promise<Category[]> {
   cacheLife('hours');
   cacheTag('categories');
   return (await apiFetch<ListResponse<Category>>('/api/v1/categories')).data;
+}
+
+/** Every public shop for `sitemap.xml` (task 11.2). */
+export async function getSitemapShops(): Promise<SitemapShop[]> {
+  'use cache';
+  cacheLife('hours');
+  cacheTag('sitemap');
+  return (await apiFetch<ListResponse<SitemapShop>>('/api/v1/shops/sitemap')).data;
 }
 
 export async function getShop(slug: string): Promise<PublicShop | null> {

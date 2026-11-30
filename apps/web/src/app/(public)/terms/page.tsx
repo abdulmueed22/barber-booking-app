@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProsePage, type TocItem } from '@/components/static/prose-page';
 import { LEGAL_UPDATED, SUPPORT_EMAIL } from '@/lib/site';
+import { pageOpenGraph } from '@/lib/seo';
 
 const description = 'The rules for using Barber Booking as a customer or a barbershop.';
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   title: 'Terms of use',
   description,
   alternates: { canonical: '/terms' },
-  openGraph: { title: 'Terms of use · Barber Booking', description },
+  openGraph: pageOpenGraph('Terms of use · Barber Booking', description, '/terms'),
 };
 
 const TOC: TocItem[] = [

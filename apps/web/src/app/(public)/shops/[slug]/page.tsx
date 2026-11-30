@@ -13,7 +13,9 @@ import { ShopLocation } from '@/components/shop/shop-location';
 import { StaffList } from '@/components/shop/staff-list';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getShop } from '@/lib/public-api';
+import { shopJsonLd } from '@/lib/shop-jsonld';
 import { shopMetadata } from '@/lib/shop-metadata';
+import { siteUrl } from '@/lib/site-url';
 import { ShopProfileLoading } from './profile-loading';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -75,6 +77,11 @@ async function ShopProfile({ params, searchParams }: PageProps) {
 
   return (
     <main className="flex flex-col pb-24 lg:pb-12">
+      <script
+        type="application/ld+json"
+        // Escaped by shopJsonLd: `<` cannot close the tag (task 11.2).
+        dangerouslySetInnerHTML={{ __html: shopJsonLd(shop, siteUrl()) }}
+      />
       <ShopHero
         shop={shop}
         action={<FavouriteButton shopId={shop.id} shopName={shop.name} variant="inline" />}

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProsePage } from '@/components/static/prose-page';
 import { Button } from '@/components/ui/button';
+import { pageOpenGraph } from '@/lib/seo';
 
 const description =
   'Barber Booking helps customers find a good barber nearby and helps barbershops fill their chairs.';
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   title: 'About',
   description,
   alternates: { canonical: '/about' },
-  openGraph: { title: 'About Barber Booking', description },
+  openGraph: pageOpenGraph('About Barber Booking', description, '/about'),
 };
 
 const STEPS = [

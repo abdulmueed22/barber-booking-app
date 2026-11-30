@@ -35,6 +35,20 @@ const PUBLIC_WHERE = sql`s.status = 'approved' AND u.is_active = true`;
 /** Drizzle visibility rule; join `users` on the owner first. */
 export const publicShopWhere = and(eq(shops.status, 'approved'), eq(users.isActive, true));
 
+/** The sitemap protocol allows 50,000 URLs per file. */
+export const SITEMAP_MAX_SHOPS = 50_000;
+
+/** Slug and last change of every public shop, by slug (task 11.2). */
+export async function listSitemapShops(db: DbOrTx): Promise<{ slug: string; updatedAt: Date }[]> {
+  return db
+    .select({ slug: shops.slug, updatedAt: shops.updatedAt })
+    .from(shops)
+    .innerJoin(users, eq(users.id, shops.ownerId))
+    .where(publicShopWhere)
+    .orderBy(asc(shops.slug))
+    .limit(SITEMAP_MAX_SHOPS);
+}
+
 /** Active service with at least one active staff member offering it (alias `sv`). */
 const BOOKABLE = sql`sv.is_active = true AND EXISTS (
   SELECT 1 FROM staff_services ss JOIN staff st ON st.id = ss.staff_id

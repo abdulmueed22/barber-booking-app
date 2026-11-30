@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ProsePage, type TocItem } from '@/components/static/prose-page';
 import { LEGAL_UPDATED, SUPPORT_EMAIL } from '@/lib/site';
+import { pageOpenGraph } from '@/lib/seo';
 
 const description = 'What data Barber Booking keeps, why, and who processes it.';
 
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
   title: 'Privacy policy',
   description,
   alternates: { canonical: '/privacy' },
-  openGraph: { title: 'Privacy policy · Barber Booking', description },
+  openGraph: pageOpenGraph('Privacy policy · Barber Booking', description, '/privacy'),
 };
 
 const TOC: TocItem[] = [

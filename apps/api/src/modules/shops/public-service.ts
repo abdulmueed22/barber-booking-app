@@ -7,6 +7,7 @@ import {
   type PublicShop,
   type ShopSearchQuery,
   type ShopSearchResponse,
+  type SitemapShop,
 } from '@barber/shared';
 import type { Db } from '../../db/client';
 import { notFound } from '../../lib/errors';
@@ -18,6 +19,7 @@ import {
   listPublicReviews,
   listPublicServices,
   listPublicStaff,
+  listSitemapShops,
   listVisiblePhotos,
   searchShops,
 } from './public-repository';
@@ -39,6 +41,11 @@ export function createPublicShopService({
 
   async function cities(): Promise<{ data: CityOption[] }> {
     return { data: await listPublicCities(db) };
+  }
+
+  async function sitemap(): Promise<{ data: SitemapShop[] }> {
+    const rows = await listSitemapShops(db);
+    return { data: rows.map((r) => ({ slug: r.slug, updatedAt: r.updatedAt.toISOString() })) };
   }
 
   async function profile(slug: string): Promise<PublicShop> {
@@ -82,7 +89,7 @@ export function createPublicShopService({
     };
   }
 
-  return { search, cities, profile, reviews };
+  return { search, cities, sitemap, profile, reviews };
 }
 
 export type PublicShopService = ReturnType<typeof createPublicShopService>;

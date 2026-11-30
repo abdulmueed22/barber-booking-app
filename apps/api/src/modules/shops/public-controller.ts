@@ -12,6 +12,10 @@ export function createPublicShopController(service: PublicShopService) {
   const cities: RequestHandler = async (_req, res) => {
     cachePublic(res).json(await service.cities());
   };
+  /** Crawlers read it rarely and it changes slowly: one hour of shared caching (task 11.2). */
+  const sitemap: RequestHandler = async (_req, res) => {
+    res.set('Cache-Control', 'public, max-age=3600').json(await service.sitemap());
+  };
   const profile: RequestHandler = async (req, res) => {
     const { slug } = req.validated!.params as { slug: string };
     cachePublic(res).json(await service.profile(slug));
@@ -20,5 +24,5 @@ export function createPublicShopController(service: PublicShopService) {
     const { id } = req.validated!.params as { id: string };
     cachePublic(res).json(await service.reviews(id, req.validated!.query as PaginationQuery));
   };
-  return { search, cities, profile, reviews };
+  return { search, cities, sitemap, profile, reviews };
 }

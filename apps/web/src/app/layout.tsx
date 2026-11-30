@@ -5,6 +5,8 @@ import { preconnect } from 'react-dom';
 import { ChatBoundary } from '@/components/chat/chat-boundary';
 import { ChatWidget } from '@/components/chat/chat-widget';
 import { Providers } from '@/components/providers';
+import { DEFAULT_OG_IMAGE } from '@/lib/seo';
+import { siteUrl } from '@/lib/site-url';
 import './globals.css';
 
 const inter = Inter({
@@ -22,8 +24,16 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: 'Barber Booking', template: '%s · Barber Booking' },
   description: 'Book your next haircut.',
+  openGraph: {
+    siteName: 'Barber Booking',
+    type: 'website',
+    locale: 'en_PK',
+    images: [DEFAULT_OG_IMAGE],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 // Explicit props: the generated LayoutProps type only exists after `next dev`/`next build`,

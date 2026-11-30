@@ -8,6 +8,7 @@ import { getHelpDocs } from '@/lib/public-api';
 export const metadata: Metadata = {
   title: 'Help centre',
   description: 'Answers about booking, cancelling, reviews, accounts and listing your barber shop.',
+  alternates: { canonical: '/help' },
 };
 
 async function HelpDocs() {

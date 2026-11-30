@@ -7,6 +7,7 @@ import { HowItWorks } from '@/components/home/how-it-works';
 import { PartnerCta } from '@/components/home/partner-cta';
 import { TopRatedShops } from '@/components/home/top-rated-shops';
 import { ShopGridSkeleton } from '@/components/shop/shop-card-skeleton';
+import { pageOpenGraph } from '@/lib/seo';
 
 const description =
   'Find top-rated barbershops in your city, see prices and open hours, and book a time slot online.';
@@ -14,7 +15,8 @@ const description =
 export const metadata: Metadata = {
   title: 'Book a barber near you',
   description,
-  openGraph: { title: 'Book a barber near you', description, type: 'website' },
+  alternates: { canonical: '/' },
+  openGraph: pageOpenGraph('Book a barber near you', description, '/'),
 };
 
 /**

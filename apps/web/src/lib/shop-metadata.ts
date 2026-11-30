@@ -1,6 +1,7 @@
 import type { PublicShop } from '@barber/shared';
 import type { Metadata } from 'next';
 import { cloudinaryImageUrl } from '@/lib/cloudinary';
+import { pageOpenGraph } from '@/lib/seo';
 
 const MAX_DESCRIPTION = 155;
 
@@ -22,12 +23,11 @@ export function shopMetadata(shop: PublicShop): Metadata {
     title: shop.name,
     description,
     alternates: { canonical: `/shops/${shop.slug}` },
-    openGraph: {
-      title: shop.name,
+    openGraph: pageOpenGraph(
+      shop.name,
       description,
-      type: 'website',
-      url: `/shops/${shop.slug}`,
-      ...(image ? { images: [{ url: cloudinaryImageUrl(image, 1200), alt: `${shop.name}` }] } : {}),
-    },
+      `/shops/${shop.slug}`,
+      image ? [{ url: cloudinaryImageUrl(image, 1200), alt: shop.name }] : undefined,
+    ),
   };
 }

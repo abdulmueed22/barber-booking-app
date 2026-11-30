@@ -1,9 +1,10 @@
 'use client';
 
 import { Menu } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AdminSidebar } from './admin-sidebar';
 
 function MobileTopBar() {
@@ -29,7 +30,10 @@ function MobileTopBar() {
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
-      <AdminSidebar />
+      {/* The sidebar reads the pathname, which is runtime data: it streams in after the prerendered shell. */}
+      <Suspense fallback={<Skeleton className="hidden w-64 shrink-0 rounded-none lg:block" />}>
+        <AdminSidebar />
+      </Suspense>
       <SidebarInset className="min-w-0 bg-background">
         <MobileTopBar />
         <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
