@@ -101,15 +101,14 @@ export function authRoutes(
     controller.verifyEmail,
   );
   router.post('/resend-verification', authenticate, resendLimiter, controller.resendVerification);
-  // Task 11.6: Google sign-in. Start and callback share the login limit (NFR-03).
-  const googleLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+  // Task 11.6: Google sign-in. Start and callback share the password login limit (NFR-03, spec 11.6).
   router.get('/providers', googleController.providers);
   router.get(
     '/google',
-    googleLimiter,
+    loginLimiter,
     validate({ query: googleStartQuerySchema }),
     googleController.start,
   );
-  router.get('/google/callback', googleLimiter, googleController.callback);
+  router.get('/google/callback', loginLimiter, googleController.callback);
   return router;
 }

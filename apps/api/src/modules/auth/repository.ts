@@ -19,6 +19,8 @@ export const publicUserColumns = {
   emailVerified: users.emailVerified,
   isActive: users.isActive,
   createdAt: users.createdAt,
+  /** Whether a password is set; the hash itself is never selected here (Phase 11 review). */
+  hasPassword: sql<boolean>`${users.passwordHash} IS NOT NULL`,
 };
 
 export type PublicUserRow = {
@@ -31,6 +33,7 @@ export type PublicUserRow = {
   emailVerified: boolean;
   isActive: boolean;
   createdAt: Date;
+  hasPassword: boolean;
 };
 
 export function toAuthUser(row: PublicUserRow): AuthUser {
@@ -42,6 +45,7 @@ export function toAuthUser(row: PublicUserRow): AuthUser {
     role: row.role,
     avatarUrl: row.avatarUrl,
     emailVerified: row.emailVerified,
+    hasPassword: row.hasPassword,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -123,17 +127,22 @@ export async function findUserByEmailForUpdate(
   return row;
 }
 
-/** Links a Google id to an existing account; Google has verified the email. Keeps an existing avatar. */
+/**
+ * Links a Google id to an existing account; Google has verified the email. Keeps an existing avatar.
+ * `clearPassword` drops a password nobody proved they own (an unverified local account; Phase 11 review).
+ */
 export async function linkGoogleAccount(
   db: DbOrTx,
   id: string,
   google: { sub: string; picture: string | null },
+  { clearPassword = false }: { clearPassword?: boolean } = {},
 ): Promise<PublicUserRow> {
   const [row] = await db
     .update(users)
     .set({
       googleSub: google.sub,
       emailVerified: true,
+      ...(clearPassword ? { passwordHash: null } : {}),
       avatarUrl: sql`coalesce(${users.avatarUrl}, ${google.picture})`,
       updatedAt: sql`now()`,
     })

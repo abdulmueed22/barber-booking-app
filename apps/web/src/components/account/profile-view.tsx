@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { ChangePasswordForm } from '@/components/barber/change-password-form';
 import { ErrorState } from '@/components/states/error-state';
 import { PageSkeleton } from '@/components/states/page-skeleton';
@@ -26,6 +27,31 @@ function Card({
   );
 }
 
+/** A Google-only account has no password to change: it gets the way to add one instead (spec 11.7). */
+export function PasswordCard({ hasPassword }: { hasPassword: boolean }) {
+  if (hasPassword) {
+    return (
+      <Card title="Change password" description="Other devices are logged out afterwards.">
+        <ChangePasswordForm />
+      </Card>
+    );
+  }
+  return (
+    <Card title="Password">
+      <p className="text-muted-foreground">
+        You sign in with Google, so this account has no password. To add one, use{' '}
+        <Link
+          href="/forgot-password"
+          className="font-medium text-brand underline-offset-4 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
+        >
+          Forgot password
+        </Link>{' '}
+        with your email.
+      </p>
+    </Card>
+  );
+}
+
 /** `/account/profile` body (task 11.7). */
 export function ProfileView() {
   const me = useMe();
@@ -40,9 +66,7 @@ export function ProfileView() {
       <Card title="Your details">
         <ProfileForm user={me.data} />
       </Card>
-      <Card title="Change password" description="Other devices are logged out afterwards.">
-        <ChangePasswordForm />
-      </Card>
+      <PasswordCard hasPassword={me.data.hasPassword} />
     </div>
   );
 }

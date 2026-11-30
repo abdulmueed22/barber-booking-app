@@ -77,6 +77,8 @@ export const authUserSchema = z.object({
   role: userRoleSchema,
   avatarUrl: z.string().nullable(),
   emailVerified: z.boolean(),
+  /** False for a Google-only account (task 11.6): the profile page hides "Change password". */
+  hasPassword: z.boolean(),
   createdAt: z.string(),
 });
 

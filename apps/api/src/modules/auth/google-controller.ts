@@ -154,7 +154,10 @@ export function createGoogleController({
     } catch (err) {
       if (err instanceof GoogleSignInRefused) {
         if (err.reason === 'google_admin') {
-          logger.warn({ event: 'auth_google_admin_refused' }, 'auth_google_admin_refused');
+          logger.warn(
+            { event: 'auth_google_admin_refused', userId: err.userId },
+            'auth_google_admin_refused',
+          );
         }
         res.redirect(302, loginError(err.reason));
         return;

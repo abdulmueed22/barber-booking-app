@@ -50,9 +50,10 @@ export default function PrivacyPage() {
         <h2 id="cookies">Cookies</h2>
         <p>
           We use two session cookies, <code>access_token</code> and <code>refresh_token</code>, to
-          keep you signed in. They are httpOnly, so page scripts cannot read them. We use no
-          advertising or tracking cookies. Your light or dark theme choice is kept in your
-          browser&apos;s local storage.
+          keep you signed in. They are httpOnly, so page scripts cannot read them. Signing in with
+          Google also sets a short-lived <code>oauth_state</code> cookie (10 minutes) that protects
+          the sign-in from forgery. We use no advertising or tracking cookies. Your light or dark
+          theme choice is kept in your browser&apos;s local storage.
         </p>
       </section>
       <section aria-labelledby="processors">
@@ -60,6 +61,10 @@ export default function PrivacyPage() {
         <ul>
           <li>Cloudinary stores shop photos.</li>
           <li>Google Gemini (and Groq as a backup) answer chat questions.</li>
+          <li>
+            Google, if you choose &quot;Continue with Google&quot;: we receive your name, email and
+            profile picture, and keep the picture as your avatar.
+          </li>
           <li>An email provider sends booking and account emails.</li>
           <li>Neon hosts the database; Vercel and Render host the app.</li>
         </ul>

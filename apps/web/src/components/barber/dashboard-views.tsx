@@ -13,6 +13,7 @@ import { AddressForm } from './address-form';
 import { BarberPageHeader, useShop } from './barber-shell';
 import { BookingRulesForm } from './booking-rules-form';
 import { ProfileForm } from '@/components/account/profile-form';
+import { PasswordCard } from '@/components/account/profile-view';
 import { ChangePasswordForm } from './change-password-form';
 import { HoursEditor } from './hours-editor';
 import { BrandImages, GalleryManager } from './photo-manager';
@@ -164,9 +165,13 @@ export function SettingsView() {
           <Skeleton role="status" aria-label="Loading account" className="h-20 w-full" />
         )}
       </Section>
-      <Section title="Change password" description="Other devices are logged out afterwards.">
-        <ChangePasswordForm />
-      </Section>
+      {me.data && !me.data.hasPassword ? (
+        <PasswordCard hasPassword={false} />
+      ) : (
+        <Section title="Change password" description="Other devices are logged out afterwards.">
+          <ChangePasswordForm />
+        </Section>
+      )}
     </>
   );
 }

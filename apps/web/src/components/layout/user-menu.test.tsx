@@ -29,6 +29,7 @@ function asUser(role: UserRole): AuthUser {
     role,
     avatarUrl: null,
     emailVerified: false,
+    hasPassword: true,
     createdAt: '2026-11-17T00:00:00.000Z',
   };
 }

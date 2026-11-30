@@ -154,6 +154,7 @@ describe.skipIf(!runDbTests)('Google sign-in (real database)', () => {
       email: who.email,
       emailVerified: true,
       avatarUrl: who.picture,
+      hasPassword: false,
     });
   });
 
@@ -185,6 +186,36 @@ describe.skipIf(!runDbTests)('Google sign-in (real database)', () => {
     const row = await userByEmail(existing.email);
     expect(row).toMatchObject({ id: existing.id, googleSub: who.sub });
     expect(row?.hash).not.toBeNull();
+  });
+
+  it('review fix: linking an unverified local account clears its password and sessions', async () => {
+    // Someone registered the victim's email with their own password and never verified it.
+    const email = `${PREFIX}squatter-${randomUUID().slice(0, 8)}@example.com`;
+    const reg = await request(testApp()).post('/api/v1/auth/register').send({
+      role: 'customer',
+      name: 'Squatter',
+      email,
+      phone: '03001234567',
+      password: 'secret123',
+    });
+    expect(reg.status).toBe(201);
+    const oldRefresh = cookieValue(reg, 'refresh_token')!;
+
+    const res = await signIn(createFakeGoogle(), profile({ email }));
+    expect(res.headers.location).toBe('/');
+    const row = await userByEmail(email);
+    expect(row?.hash).toBeNull();
+    expect(row?.googleSub).toBeTruthy();
+
+    // The squatter's password and session are both dead.
+    const login = await request(testApp())
+      .post('/api/v1/auth/login')
+      .send({ email, password: 'secret123' });
+    expect(login.status).toBe(401);
+    const refresh = await request(testApp())
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', `refresh_token=${oldRefresh}`);
+    expect(refresh.status).toBe(401);
   });
 
   it('callback refuses an admin account (no cookies)', async () => {

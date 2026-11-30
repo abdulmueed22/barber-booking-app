@@ -22,6 +22,7 @@ const user: AuthUser = {
   role: 'customer',
   avatarUrl: null,
   emailVerified: true,
+  hasPassword: true,
   createdAt: '2026-11-01T10:00:00.000Z',
 };
 const patch = vi.mocked(api.patch);

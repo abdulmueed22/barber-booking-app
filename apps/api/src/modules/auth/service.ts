@@ -41,7 +41,11 @@ export type GoogleRefusal =
 
 export class GoogleSignInRefused extends Error {
   override name = 'GoogleSignInRefused';
-  constructor(public readonly reason: GoogleRefusal) {
+  constructor(
+    public readonly reason: GoogleRefusal,
+    /** Set for an admin refusal, so the log line can name the account (spec 11.6 rule 5). */
+    public readonly userId?: string,
+  ) {
     super(reason);
   }
 }
@@ -290,9 +294,15 @@ export function createAuthService({
             throw new GoogleSignInRefused('google_failed');
           }
           if (byEmail) {
-            if (byEmail.role === 'admin') throw new GoogleSignInRefused('google_admin');
+            if (byEmail.role === 'admin') throw new GoogleSignInRefused('google_admin', byEmail.id);
             if (!byEmail.isActive) throw new GoogleSignInRefused('account_disabled');
-            user = await repo.linkGoogleAccount(tx, byEmail.id, profile);
+            // Unverified local account: whoever set its password never proved they own the email. Google just
+            // did, so the password and every session of that row end (pre-registration takeover; Phase 11 review).
+            const unverified = !byEmail.emailVerified;
+            user = await repo.linkGoogleAccount(tx, byEmail.id, profile, {
+              clearPassword: unverified,
+            });
+            if (unverified) await repo.revokeAllForUser(tx, byEmail.id);
             outcome = 'linked';
           } else {
             user = await repo.insertGoogleUser(tx, {
@@ -305,7 +315,7 @@ export function createAuthService({
             outcome = 'created';
           }
         }
-        if (user.role === 'admin') throw new GoogleSignInRefused('google_admin');
+        if (user.role === 'admin') throw new GoogleSignInRefused('google_admin', user.id);
         if (!user.isActive) throw new GoogleSignInRefused('account_disabled');
         await repo.touchLastLogin(tx, user.id);
         return { user: repo.toAuthUser(user), session: await issueSession(tx, user), outcome };
