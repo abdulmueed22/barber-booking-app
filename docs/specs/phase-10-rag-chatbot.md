@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 10 — RAG chatbot (BUILDPLAN) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | M4 (RAG chatbot live) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-24 |

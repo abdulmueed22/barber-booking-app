@@ -6,8 +6,9 @@
 | Date | 2026-11-30 |
 | Reviewer | `phase-reviewer` agent (separate context, read-only) |
 | Base commit | `ce4be4a` |
-| Head commit | `07515c2` |
+| Head commit | `07515c2` (first review) · `a822ae7` (fixes) |
 | First verdict | **CHANGES REQUIRED** |
+| Final verdict | **PASS WITH NOTES** (re-review of `07515c2..a822ae7`) |
 
 ---
 
@@ -86,3 +87,63 @@
 - Provider isolation is clean. Errors are classified and the breaker and fallback live only in `lib/llm.ts`, with logs that carry status and error name only. The "chatbot down, site up" path is proven by a test that hits `/health` and `/shops` after repeated failures.
 - Retrieval joins chunks to `shops`, `users` and `kb_documents`, so a missed removal never serves a non-public shop. `indexed_at` takes the `updated_at` snapshot as Postgres text through raw SQL, which avoids both microsecond loss and the `$onUpdate` bump.
 - KB uploads check type by extension and by content (`%PDF-` magic, strict UTF-8, no NUL bytes). Parallel uploads are serialised with an advisory lock, and a test proves one 202 and one 409.
+
+---
+
+## Fixes
+
+Commit `a822ae7` `fix(chat): phase 10 review fixes`: every finding above was addressed (the High, both Mediums and
+all four Lows; the two documentation Lows as spec notes 19 and 20). New tests: 3 API DB tests in
+`kb.db.test.ts` (409 on delete while indexing, delete during embedding keeps the live document, failed re-index keeps
+the document answering and on `/help`) and 2 web tests in `kb-panel.test.tsx`.
+
+## Disputed findings
+
+None.
+
+## Re-review
+
+## Verdict: PASS WITH NOTES
+
+All seven findings from the first report are fixed. The fixes add two small Low issues and nothing blocking.
+
+### Checks
+| Check | Result |
+|---|---|
+| npm run lint | pass (eslint clean, Prettier clean) |
+| npm run typecheck | pass (api, web, shared) |
+| npm test | pass, run in parts. API unit: 32 files, 288 passed. Web: 89 files, 462 passed (2 more than last time, the new kb-panel tests). Shared: 10 files, 88 passed. DB files run one at a time with RUN_DB_TESTS=1: `admin/chatbot/kb.db.test.ts` 26 passed; `chat/ingest.db.test.ts` + `chat/chat.db.test.ts` 26 passed. The full DB project and `npm run eval` were not run, as asked. |
+
+### Status of the first report's findings
+| # | Finding | Status | How it was fixed |
+|---|---|---|---|
+| 1 | [High] Deleting a KB document while it is indexing deletes the live knowledge base | Resolved | `markKbIndexed` now returns whether a row was updated (`chat/repository.ts:72-79`). If not, `indexKbDocument` throws `KbDocumentGoneError` inside the transaction. That rolls back the new chunks and skips the replace, and the function returns `'missing'` (`ingest-service.ts:114-117, 126-129`). `remove` takes the upload advisory lock and refuses with 409 `KB_BUSY` when the document is being indexed and is not stuck (`admin/chatbot/service.ts:160-162`, `repository.ts:146-158`). The UI disables Delete on `processing` rows (`kb-panel.tsx:145`). New DB tests cover the 409 case and a delete during embedding where the live document survives with no `kb.replace` row. Both pass. |
+| 2 | [Medium] Re-indexing the active document takes the knowledge base offline | Resolved | Retrieval now serves KB chunks for `indexed` or `processing` documents (`retriever.ts:69`). `/help` lists `indexed`/`processing` documents with `chunk_count > 0` (`chat/repository.ts:315-321`). `markKbFailed` sets a document that has chunks back to `indexed` and keeps the error; a document with no chunks becomes `failed` (`chat/repository.ts:85-94`). The UI shows "Last re-index failed: ..." on such rows. The DB test (old document stays on `/help` during and after a failed re-index, chunks kept) passes. |
+| 3 | [Medium] Chat widget touch targets below 44 px | Resolved | Source chips are `min-h-11`; Try again, the thumbs buttons and Check again are `h-11` / `size-11` (`chat-message.tsx:60,119,154,165`, `chat-panel.tsx:116`). |
+| 4 | [Low] `chat:index` can leave more than one active KB document | Resolved | The script now indexes only the newest `processing`/`failed` document, using the shared `replaceOtherKbDocuments()` step (`scripts/chat-index.ts:23-33`, new `admin/chatbot/replace.ts`). With no actor, no audit row is written. That is reasonable for a CLI and is recorded in the file comment. |
+| 5 | [Low] File layout differs from the spec and is not recorded | Resolved | Spec implementation note 19 lists every merged file and where the schemas now live. |
+| 6 | [Low] `LLM_MODEL` requirement not enforced in env | Resolved (recorded) | Spec note 20 records the non-fatal behaviour with its NFR-12 reason. |
+| 7 | [Low] "Current knowledge base" card follows the table filter | Resolved | The card now has its own `useKbDocuments({ status: 'indexed', page: 1 })` query (`kb-panel.tsx:77-78`). It shares the `chatbotKeys.kb` prefix, so the existing invalidations refresh it. A test covers it. |
+
+### Findings (new, introduced by the fixes)
+
+#### [Low] The "Current knowledge base" card says "None yet" while the active document re-indexes
+- **Where:** `apps/web/src/components/admin/chatbot/kb-panel.tsx:77-79, 173`
+- **Problem:** The card only queries `status=indexed`. During a re-index the live document is `processing`, so the card shows "None yet" and `hasDocs` can be false. After fix 2, the bot keeps answering from that document the whole time, so the card now gives the admin wrong information for the length of the re-index. Uploads are blocked during processing (`KB_BUSY`), so `replacesCurrent` being wrong has no effect.
+- **Fix:** Pick the current document as the newest `indexed` row, or failing that a `processing` row with `chunkCount > 0`. Or return it from the overview endpoint and label it "Re-indexing".
+
+#### [Low] Stuck documents: the API allows Delete but the UI blocks it, and a very narrow race remains
+- **Where:** `apps/web/src/components/admin/chatbot/kb-panel.tsx:145` vs `apps/api/src/modules/admin/chatbot/repository.ts:146-158, 205-214`
+- **Problem 1:** The UI disables Delete for every `processing` row. The API allows deleting a row that has been stuck for more than 10 minutes. A stuck row can still be re-indexed from the UI, so this is not a dead end, only an inconsistency.
+- **Problem 2:** The race needs a document stuck for more than 10 minutes whose late indexing transaction runs at the same moment as the delete:
+  1. `deleteKb` deletes the chunks first, using a snapshot that cannot see the indexing transaction's uncommitted chunks.
+  2. It then waits on the row lock held by the indexing transaction's update.
+  3. After that transaction commits (which already ran `deleteOtherKbDocuments`), the delete removes the row and leaves its new chunks orphaned.
+
+  The result is zero KB documents. Embedding happens before the transaction, so the window is milliseconds and needs a stuck row. It is very unlikely.
+- **Fix (optional):** In `deleteKb`, delete the `kb_documents` row first (or `SELECT ... FOR UPDATE` it), then delete its chunks. Optionally match the UI to the API by checking `updatedAt` age.
+
+### Good practices worth keeping
+- The replace step now lives in one place (`admin/chatbot/replace.ts`), shared by the admin service and the CLI. It still runs inside the indexing transaction.
+- Detecting the deleted row with `UPDATE ... RETURNING` and throwing inside the transaction is a clean way to roll back. It is proven by a DB test that deletes the row inside a fake `embedDocuments`.
+- The failed re-index test uses a promise gate, so it checks `/help` both during and after the re-index instead of only at the end.

@@ -12,10 +12,10 @@
 
 ## Current status
 
-- **Current phase:** Phase 10 — RAG chatbot **Implemented** (spec `docs/specs/phase-10-rag-chatbot.md`, base `ce4be4a`). Next: `/review-phase 10`
-- **Next task:** `/review-phase 10`. Human: 360 px check of the chat widget (open, ask, stream, sources, rate, close); the dev DB holds the seed + indexed Q&A PDF (re-run `npm run db:seed` then `npm run chat:index -w @barber/api` after a full test run, which wipes it). Still open: Phase 9 Medium (retired category), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
-- **Next pipeline step:** `/review-phase 10`
-- **Last milestone reached:** M3 (2026-11-24, Phase 9 reviewed)
+- **Current phase:** Phase 10 — RAG chatbot **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-10-review.md`). **M4 reached.** Next: Phase 11 — Polish
+- **Next task:** `/spec-phase 11`. Human: 360 px check of the chat widget. After a full API test run, restore dev data with `npm run db:seed` then `npm run chat:index -w @barber/api`. Still open: Phase 9 Medium (retired category), Phase 10 Lows (Known issues), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next pipeline step:** `/spec-phase 11`
+- **Last milestone reached:** M4 (2026-11-30, Phase 10 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
 
@@ -24,7 +24,7 @@
 - ✅ **M1** App runs: register, log in, barber creates shop (end of Phase 3) — verified live 2026-11-18; Nominatim search still open
 - ✅ **M2** Core product: search + booking + barber booking management (end of Phase 6) — checked live and reviewed 2026-11-23
 - ✅ **M3** Feature-complete without AI: reviews, notifications, admin (end of Phase 9) — reviewed 2026-11-24; live Chrome checks of Phases 7–9 still open
-- ⬜ **M4** RAG chatbot live (end of Phase 10)
+- ✅ **M4** RAG chatbot live (end of Phase 10) — reviewed 2026-11-30; eval 30/30
 - ⬜ **M5** Deployed on free hosting, README done (end of Phase 12)
 
 ### Phase pipeline
@@ -44,7 +44,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 7 Reviews | Approved | ✅ | ✅ | `docs/specs/phase-07-reviews.md` |
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
-| 10 RAG chatbot (M4) | Approved | ✅ | ⬜ | `docs/specs/phase-10-rag-chatbot.md` |
+| 10 RAG chatbot (M4) | Approved | ✅ | ✅ | `docs/specs/phase-10-rag-chatbot.md` |
 | 11 Polish | ⬜ | ⬜ | ⬜ | — |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
@@ -226,6 +226,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 10 review (PASS WITH NOTES): **Low** — the "Current knowledge base" card shows "None yet" while the live document re-indexes (it queries `status=indexed` only; pick a `processing` row with chunks or return it from the overview). **Low** — Delete is disabled in the UI for every `processing` row but the API allows deleting one stuck > 10 min; a millisecond race with a late indexing transaction on a stuck row could leave zero KB documents (fix: delete the `kb_documents` row before its chunks, or lock it first)
 - Phase 10: the 360 px visual check of the chat widget was not done (the Chrome window would not resize); the phone Sheet path is covered by widget tests. NFR-07 measured ~3.3 s to first token locally against remote Neon; re-measure on the deployed stack (Phase 12). Pre-existing hydration mismatch in the Phase 7 `ReportReviewButton` on `/shops/[slug]` (server: disabled button, client: login link) — fix in Phase 11. The full API suite (30+ min) was not re-run end to end in this build; affected files were run alone (see session log)
 - Free-tier AI quota: Gemini flash-lite allows a few requests a minute, Groq `gpt-oss-20b` has a daily cap. The breaker turns exhaustion into "chatbot is down" (by design); the eval is paced (`EVAL_DELAY_MS`)
 - Phase 9 review (PASS WITH NOTES): **Medium** — a barber cannot save a service whose category an admin retired: the dialog keeps the "(retired)" category but `services/service.ts` `checkCategory` rejects inactive categories on update (should allow keeping the current one; add test "update keeps a retired category"). **Low** — `/admin/stats` runs 5 queries (spec allows 4; comment says four). **Low** — remote DB connection timeouts can fail a whole DB test file in `beforeAll` (raise test `connectionTimeoutMillis` or retry)
@@ -308,6 +309,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-30 — Phase 10 review
+- Step: `/review-phase 10` → `phase-reviewer` on `ce4be4a..07515c2`: **CHANGES REQUIRED** (1 High, 2 Medium, 4 Low). Report `docs/reviews/phase-10-review.md`
+- Fixed in `a822ae7`: indexing rolls back if its KB row was deleted (High); delete while indexing → 409; re-index keeps the old chunks live and a failed re-index stays `indexed`; 44 px widget controls; unfiltered current-KB card; `chat:index` replaces like an upload; spec notes 19–21. +3 API DB tests, +2 web tests
+- Re-review of `07515c2..a822ae7`: **PASS WITH NOTES**, all 7 resolved, 2 new Lows (Known issues). Spec 10 → Reviewed. **M4 reached**
+- Next: `/spec-phase 11`
 
 ### 2026-11-26 — Phase 10 build
 - Step: `/build-phase 10` from base `ce4be4a`. Tasks: 10.1 ✅ `54c9c03` · 10.2 ✅ `99a9572` · 10.3 ✅ `e1f2cdc` · 10.4 ✅ `6a7b104` · 10.5 ✅ `506d9ba` · 10.6 ✅ `204621f` · 10.7 ✅ `de3beb4` · 10.8 ✅ `7d94237` · 10.9 ✅ `e1d70cc`
