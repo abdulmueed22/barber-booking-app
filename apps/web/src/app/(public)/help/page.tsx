@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { HelpCentre, HelpCentreSkeleton } from '@/components/help/help-centre';
@@ -35,6 +36,17 @@ export default function HelpPage() {
       <Suspense fallback={<HelpCentreSkeleton />}>
         <HelpDocs />
       </Suspense>
+      <p className="text-sm text-muted-foreground">
+        See also our{' '}
+        <Link href="/terms" className="font-medium text-brand underline-offset-4 hover:underline">
+          Terms of use
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="font-medium text-brand underline-offset-4 hover:underline">
+          Privacy policy
+        </Link>
+        .
+      </p>
     </main>
   );
 }
