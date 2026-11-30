@@ -1,10 +1,11 @@
 'use client';
 
-import { AlertCircle, Heart } from 'lucide-react';
+import { AlertCircle, Heart, Inbox } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { ResultsPagination } from '@/components/search/results-pagination';
+import { EmptyState } from '@/components/states/empty-state';
 import { FavouriteButton } from '@/components/shop/favourite-button';
 import { ShopGridSkeleton } from '@/components/shop/shop-card-skeleton';
 import { ShopCard } from '@/components/shop/shop-card';
@@ -57,6 +58,22 @@ export function FavouritesGrid() {
           <Link href="/shops">Find a barber</Link>
         </Button>
       </div>
+    );
+  }
+
+  // A later page emptied by removing its last card (Phase 4 review): point back to page 1.
+  if (data.length === 0) {
+    return (
+      <EmptyState
+        icon={<Inbox />}
+        title="This page is empty"
+        description="Your other saved shops are on the first page."
+        action={
+          <Button asChild variant="outline" className="h-11 w-full cursor-pointer sm:w-auto">
+            <Link href="/account/favourites">Go to page 1</Link>
+          </Button>
+        }
+      />
     );
   }
 

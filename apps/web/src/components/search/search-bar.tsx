@@ -29,6 +29,7 @@ export function SearchBar({ state }: { state: SearchState }) {
         id="shop-search"
         type="search"
         name="q"
+        key={state.q ?? ''}
         defaultValue={state.q ?? ''}
         placeholder="Search by shop, area or city"
         enterKeyHint="search"

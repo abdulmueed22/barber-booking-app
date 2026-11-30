@@ -40,4 +40,15 @@ describe('/403 page', () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
     expect(post).toHaveBeenCalledWith('/api/v1/auth/logout');
   });
+
+  it('offers the signed-in user their own area', async () => {
+    vi.mocked(api.get).mockResolvedValue({
+      user: { id: 'b1', name: 'Usman', email: 'b@example.com', role: 'barber', avatarUrl: null },
+    });
+    renderWithClient(<ForbiddenPage />);
+    expect(await screen.findByRole('link', { name: 'Go to my dashboard' })).toHaveAttribute(
+      'href',
+      '/barber',
+    );
+  });
 });

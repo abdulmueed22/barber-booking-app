@@ -1,6 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { RoleHomeLink } from '@/components/auth/role-home-link';
 import { SwitchAccountButton } from '@/components/auth/switch-account-button';
 import { CenteredCard } from '@/components/layout/centered-page';
 import { Button } from '@/components/ui/button';
@@ -15,8 +16,9 @@ export default function ForbiddenPage() {
       title="You don't have access to this page"
       description="This area is for a different type of account."
     >
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button asChild className="w-full sm:w-auto">
+      <div className="flex flex-col flex-wrap gap-3 sm:flex-row">
+        <RoleHomeLink />
+        <Button asChild className="h-11 w-full sm:w-auto">
           <Link href="/">Go to home page</Link>
         </Button>
         <SwitchAccountButton />

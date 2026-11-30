@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { Inter, Playfair_Display } from 'next/font/google';
 import { preconnect } from 'react-dom';
+import { ChatBoundary } from '@/components/chat/chat-boundary';
 import { ChatWidget } from '@/components/chat/chat-widget';
 import { Providers } from '@/components/providers';
 import './globals.css';
@@ -37,9 +38,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           {children}
           {/* Phase 10: the chatbot on every public and customer page. It reads the pathname, so it streams in
               after the prerendered shell (Cache Components) instead of blocking it. */}
-          <Suspense fallback={null}>
-            <ChatWidget />
-          </Suspense>
+          <ChatBoundary>
+            <Suspense fallback={null}>
+              <ChatWidget />
+            </Suspense>
+          </ChatBoundary>
         </Providers>
       </body>
     </html>

@@ -73,6 +73,20 @@ describe('FavouritesGrid', () => {
     await waitFor(() => expect(post).toHaveBeenCalledWith('/api/v1/favourites/s1'));
   });
 
+  it('an emptied later page links back to page 1', async () => {
+    get.mockImplementation((path: string) => {
+      if (path === '/api/v1/auth/me') return Promise.resolve({ user: customer });
+      if (path === '/api/v1/favourites/ids') return Promise.resolve({ data: ['s1'] });
+      return Promise.resolve({ data: [], meta: { page: 2, limit: 12, total: 12 } });
+    });
+    renderWithClient(<FavouritesGrid />);
+    expect(await screen.findByText('This page is empty')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to page 1' })).toHaveAttribute(
+      'href',
+      '/account/favourites',
+    );
+  });
+
   it('error state retries', async () => {
     failList = true;
     renderWithClient(<FavouritesGrid />);

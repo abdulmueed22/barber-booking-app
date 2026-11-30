@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/lib/queries/auth';
+import { useHydrated } from '@/lib/use-hydrated';
 import { ReportReviewDialog } from './report-review-dialog';
 
 type Props = {
@@ -20,6 +21,9 @@ type Props = {
  */
 export function ReportReviewButton({ reviewId, authorName, shopSlug }: Props) {
   const me = useMe();
+  // The server renders the pending (disabled) button; the first client render must match it, even when the
+  // session is already in the query cache (Phase 7 hydration mismatch).
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
   const label = `Report review by ${authorName}`;
@@ -34,7 +38,7 @@ export function ReportReviewButton({ reviewId, authorName, shopSlug }: Props) {
     );
   }
 
-  if (me.data === null && shopSlug) {
+  if (hydrated && me.data === null && shopSlug) {
     return (
       <Button asChild variant="ghost" className={className}>
         <Link
@@ -55,7 +59,7 @@ export function ReportReviewButton({ reviewId, authorName, shopSlug }: Props) {
         variant="ghost"
         className={className}
         aria-label={label}
-        disabled={me.isPending}
+        disabled={!hydrated || me.isPending}
         onClick={() => setOpen(true)}
       >
         <Flag aria-hidden="true" />
