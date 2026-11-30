@@ -13,8 +13,8 @@
 ## Current status
 
 - **Current phase:** Phase 10 — RAG chatbot **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-10-review.md`). **M4 reached.** Next: Phase 11 — Polish
-- **Next task:** `/spec-phase 11`. Human: 360 px check of the chat widget. After a full API test run, restore dev data with `npm run db:seed` then `npm run chat:index -w @barber/api`. Still open: Phase 9 Medium (retired category), Phase 10 Lows (Known issues), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
-- **Next pipeline step:** `/spec-phase 11`
+- **Next task:** human reviews and approves `docs/specs/phase-11-polish.md` (answer §6 questions 1–8, 11), then `/build-phase 11`. Human: 360 px check of the chat widget. After a full API test run, restore dev data with `npm run db:seed` then `npm run chat:index -w @barber/api`. Still open: Phase 9 Medium (retired category), Phase 10 Lows (Known issues), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next pipeline step:** approve spec 11, then `/build-phase 11`
 - **Last milestone reached:** M4 (2026-11-30, Phase 10 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -45,7 +45,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | Approved | ✅ | ✅ | `docs/specs/phase-10-rag-chatbot.md` |
-| 11 Polish | ⬜ | ⬜ | ⬜ | — |
+| 11 Polish | Approved | ⬜ | ⬜ | `docs/specs/phase-11-polish.md` |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
 ---
@@ -149,8 +149,10 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ⬜ 11.2 SEO, sitemap, robots
 - ⬜ 11.3 Accessibility + mobile pass
 - ⬜ 11.4 Static pages (P3)
-- ⬜ 11.5 Playwright E2E
+- ⏭ 11.5 Playwright E2E (human: after manual testing)
 - ⬜ 11.6 Google sign-in (P3)
+- ⬜ 11.7 /account/profile (added in spec 11)
+- ⬜ 11.8 Carry-over review fixes (added in spec 11)
 
 ### Phase 12 — Deployment (→ M5)
 - ⬜ 12.1 Neon DB + migrate + seed
@@ -181,6 +183,8 @@ Record only **whether** each is set up, never the secret values.
 ## Decisions log
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
+
+- 2026-11-30: Phase 11 spec approved with §6 answers as proposed: 11.7 profile page and 11.8 carry-over fixes added; soft 404 kept; static contact page; Google sign-in behind env flag, admins refused; light default theme; dark-mode status text tokens allowed; 11.5 Playwright (and the axe spec) deferred by the human until after manual testing. ARCHITECTURE.md updated? no (in the build)
 
 - 2026-11-26: Phase 10 build rules: vector store = pgvector in the app Postgres; one active KB document replaced after the new one indexes; KB text in `kb_documents.content`; one rewrite+filters JSON call; `CHAT_MIN_SIMILARITY` default 0.55 (calibrated: on-topic 0.60–0.71, off-topic 0.47–0.63) with NO_ANSWER for the overlap and off-topic; Groq fallback also on 401/403/404 (retired models); breaker 5 min after quota; one barber-router hook re-indexes shops; `LLM_PROVIDER=fake` for dev/tests; `GROQ_MODEL` env var. ARCHITECTURE.md updated? yes (§7, §11, §13)
 - 2026-11-26: Phase 10 spec approved with §6 answers as proposed: KB text stored in Postgres (no Cloudinary), one rewrite+filters LLM call, widget everywhere except /barber and /admin, relax filters once when no shop matches, guest chat logs kept, threshold tuned by eval; KB holds one active file and a new upload replaces all earlier documents after it indexes; Gemini `gemini-3.5-flash-lite` primary with Groq `openai/gpt-oss-20b` fallback, breaker + 503 `CHAT_UNAVAILABLE` "chatbot is down". ARCHITECTURE.md updated? no (in the build, §7/§11/§13)
@@ -309,6 +313,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-30 — Phase 11 spec
+- Step: `/spec-phase 11` → `docs/specs/phase-11-polish.md` (Status Draft). Tasks 11.1–11.6 in scope, none deferred
+- Proposed additions for approval: 11.7 `/account/profile` (`PATCH /auth/me`), 11.8 ten carry-over review fixes from Phases 3–10
+- Key choices to confirm: soft 404 kept, static contact page, Google sign-in behind env flag (admins refused), E2E moves the booking into the past with a guarded DB helper, dark-mode text tokens
+- Next: human approves spec (optional: create a free Google OAuth client for 11.6), then `/build-phase 11`
 
 ### 2026-11-30 — Phase 10 review
 - Step: `/review-phase 10` → `phase-reviewer` on `ce4be4a..07515c2`: **CHANGES REQUIRED** (1 High, 2 Medium, 4 Low). Report `docs/reviews/phase-10-review.md`
