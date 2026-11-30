@@ -146,6 +146,10 @@ plus its *Booking & Appointment* rule of a green "available" signal for slots.
 | `cancelled` | `#78716C` | Cancelled badge (muted) |
 | Error / `no_show` / rejected | `#DC2626` | No-show badge, rejected banner |
 
+Status colours used **as text** on the page background (not on a solid badge) use `text-success-text`,
+`text-warning-text`, `text-info-text`: the base hue in light mode, and a lighter step of the same hue in dark mode
+(`#4ADE80`, `#FBBF24`, `#60A5FA`), because the base colours are only ~3.9:1 on `#0C0A09` (added in Phase 11).
+
 Every text pair above was checked for at least 4.5:1 contrast (WCAG AA) in both modes.
 Never use color alone for status. Always pair it with a label or icon.
 

@@ -3,12 +3,12 @@
 | Field | Value |
 |---|---|
 | Phase | 11 — Polish (BUILDPLAN, P2) |
-| Status | Approved  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M5 is end of Phase 12) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-30 |
 | Approved | 2026-11-30 (human, in chat: all §6 answers as proposed; 11.7 and 11.8 added; 11.5 skipped for now) |
-| Base commit | — <!-- filled by /build-phase before the first change --> |
+| Base commit | `bc2f429` |
 
 ## 1. Goal
 
@@ -544,4 +544,45 @@ React Hook Form refactor of four editors (large, low value now), Phase 3 upload 
 
 ## 8. Implementation notes
 
-<!-- Filled by /build-phase: deviations from this spec, with reasons. -->
+1. **Order and scope.** Built in §5 order: 11.8 → 11.1 → 11.7 → 11.4 → 11.2 → 11.6 → 11.3. **11.5 (Playwright) and its
+   `e2e/a11y.spec.ts` were deferred by the human** (2026-11-30) until after their manual testing; nothing under `e2e/`
+   and no CI `e2e` job was added. Axe-style coverage was replaced by Lighthouse runs (note 9).
+2. **11.8 (e) reminder wording instead of a narrower window.** Spec 11.8 allowed either fix. Narrowing the 24 h window to
+   23–24 h would drop the reminder entirely after any outage or a late cron run; instead the 24 h email words the day
+   by the shop-local date ("today at 9:00 PM", "tomorrow at 7:00 AM", "on 03 Dec"). `reminderEmail` takes `sentAt`.
+3. **11.8 (c)** deletes the `kb_documents` row first (after a `FOR UPDATE` row lock), then its chunks, so a late indexing
+   transaction finds the row gone and rolls back. Test: a second connection holds the row lock; the DELETE waits for it.
+   The existing "deleted during its embedding" test had a race (the embed hook ran before the test knew the new id)
+   and failed without any Phase 11 change; it now deletes "every row but the live one".
+4. **11.7 response shape.** `PATCH /auth/me` answers `{ user }` like `GET /auth/me`, not `{ data }` as written in the
+   spec, so the web cache stores one shape. Barber `/barber/settings` reuses `ProfileForm`.
+5. **11.1 customer layout.** The customer pages each rendered `SiteHeader`; they now share `(customer)/layout.tsx`, so
+   the error boundary and loading states sit under the header. `ComingSoon` (unused) was deleted.
+6. **11.2 default OG image** is the static route `app/og/route.tsx` referenced from metadata, not
+   `app/opengraph-image.tsx`: Next.js file-based metadata takes priority over config metadata and would have replaced
+   the shop pages' cover images. A page that sets `openGraph` repeats the default image through `pageOpenGraph()`.
+   `robots.txt` is prerendered, so `APP_URL` must be set at build time (noted in `.env.example`).
+7. **11.2 build fix.** Adding `admin/loading.tsx` made `next build` fail: `AdminSidebar` reads `usePathname()` outside
+   `<Suspense>`. The sidebar now streams in behind a skeleton (`admin-shell.tsx`).
+8. **11.3 header at 360 px.** With the theme toggle in the header, the guest "Sign up" button was pushed off screen at
+   360 px (Lighthouse 360 px screenshot). The header toggle shows from 640 px; below that the switch is in the footer
+   and the account menu. `SidebarInset` became a `<div>` because the admin shell nested two `<main>` landmarks.
+   Destructive alert text was `text-destructive/90` (4.2:1); it is solid `text-destructive` now.
+9. **11.3 measurements** (production build, API on this machine against remote Neon, Lighthouse 12 mobile):
+   accessibility **100** on `/`, `/shops`, `/shops/fade-studio`, `/login`, `/about`, and with a session on `/barber`,
+   `/barber/calendar`, `/admin`, `/account/bookings`, `/book/fade-studio`; also 100 at a 360 px viewport. Performance:
+   `/` 85, `/login` 80, `/about` 77, `/shops` 67, `/shops/fade-studio` 61 (LCP 4–5.5 s, TTFB of the page itself 10 ms;
+   the time goes to the API → Neon round trips from this machine). NFR-08 is met for the home page only; the shop page
+   is re-measured on Vercel + Render in Phase 12 (spec §6 Q10). The code-side items were already in place from
+   Phase 4 (eager cover with `fetchPriority`, eager first card, map loaded only when in view).
+10. **11.6 shared rules.** `safeNext`, `postAuthTarget` and friends moved from `apps/web/src/lib/auth-routes.ts` to
+    `@barber/shared` (the web file re-exports them) so the API applies the same redirect rules. New error codes
+    `NO_PASSWORD`, `GOOGLE_DISABLED`. A new dependency `jose` in `apps/api` (free, MIT). The live Google round trip was not
+    run: no OAuth client exists yet; the flow is covered by a fake Google in Supertest and a local-JWKS unit test.
+11. **Tooling slip, fixed before review.** Prettier run from `apps/api` ignored the root `.prettierignore` and
+    reformatted drizzle snapshots; `0008_snapshot.json` was restored byte for byte, `0009` rewritten in drizzle's own
+    format, and `drizzle-kit generate` reports no drift. Run Prettier from the repo root only.
+12. **Full check suite (2026-11-30).** lint ✅, typecheck ✅, `next build` ✅ (no API needed). `npm test` with
+    `RUN_DB_TESTS=1`: web 588/588, shared 91/91, API 1294 passed / 5 failed. The 5 (`seed.db.test.ts` ×4,
+    `admin-shops.db.test.ts` "q matches owner email" 30 s timeout) came from a second full run accidentally overlapping
+    on the shared Neon branch (seed truncates every table); both files pass alone (22/22). `drizzle-kit generate`: no drift.

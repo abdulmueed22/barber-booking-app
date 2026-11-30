@@ -166,6 +166,8 @@
 | 11.4 | Static pages `/about`, `/contact`, `/terms`, `/privacy` | P3 | 4.3 | — |
 | 11.5 | Playwright E2E: customer books → barber confirms/completes → customer reviews; admin approves a shop | P2 | 9.2 | Runs in CI |
 | 11.6 | Sign in with Google | P3 | 2.4 | — |
+| 11.7 | `/account/profile` (name, phone) + `PATCH /auth/me` (added in spec 11) | P2 | 2.1 | User menu "Profile" no longer 404s |
+| 11.8 | Carry-over review fixes from Phases 3–10 (added in spec 11) | P2 | — | Each fix has a regression test |
 
 ## Phase 12 — Deployment (free) → **M5**
 

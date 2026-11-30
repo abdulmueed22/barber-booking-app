@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 10 — RAG chatbot **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-10-review.md`). **M4 reached.** Next: Phase 11 — Polish
-- **Next task:** human reviews and approves `docs/specs/phase-11-polish.md` (answer §6 questions 1–8, 11), then `/build-phase 11`. Human: 360 px check of the chat widget. After a full API test run, restore dev data with `npm run db:seed` then `npm run chat:index -w @barber/api`. Still open: Phase 9 Medium (retired category), Phase 10 Lows (Known issues), geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
-- **Next pipeline step:** approve spec 11, then `/build-phase 11`
+- **Current phase:** Phase 11 — Polish **Implemented** (build `bc2f429..` + docs). 11.5 Playwright deferred by the human. Next: `/review-phase 11`
+- **Next task:** `/review-phase 11`. Human: run `npm run db:seed` then `npm run chat:index -w @barber/api` (the full test run reset the dev DB), then manual testing (incl. dark mode, 360 px, profile page, static pages); optionally create a free Google OAuth client to try Google sign-in. README deferred to project completion (draft parked outside the repo). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next pipeline step:** `/review-phase 11`
 - **Last milestone reached:** M4 (2026-11-30, Phase 10 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -45,7 +45,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | Approved | ✅ | ✅ | `docs/specs/phase-10-rag-chatbot.md` |
-| 11 Polish | Approved | ⬜ | ⬜ | `docs/specs/phase-11-polish.md` |
+| 11 Polish | Approved | ✅ | ⬜ | `docs/specs/phase-11-polish.md` |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
 ---
@@ -145,14 +145,14 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 10.9 Eval script (P2)
 
 ### Phase 11 — Polish
-- ⬜ 11.1 Loading/empty/error states
-- ⬜ 11.2 SEO, sitemap, robots
-- ⬜ 11.3 Accessibility + mobile pass
-- ⬜ 11.4 Static pages (P3)
+- ✅ 11.1 Loading/empty/error states `7d10c53`
+- ✅ 11.2 SEO, sitemap, robots `ae34b1b`
+- ✅ 11.3 Accessibility + mobile pass `c377493`
+- ✅ 11.4 Static pages (P3) `289a5be`
 - ⏭ 11.5 Playwright E2E (human: after manual testing)
-- ⬜ 11.6 Google sign-in (P3)
-- ⬜ 11.7 /account/profile (added in spec 11)
-- ⬜ 11.8 Carry-over review fixes (added in spec 11)
+- ✅ 11.6 Google sign-in (P3) `7f865ed` — live check waits for a Google OAuth client
+- ✅ 11.7 /account/profile (added in spec 11) `21c4229`
+- ✅ 11.8 Carry-over review fixes (added in spec 11) `dbfd736`
 
 ### Phase 12 — Deployment (→ M5)
 - ⬜ 12.1 Neon DB + migrate + seed
@@ -183,6 +183,8 @@ Record only **whether** each is set up, never the secret values.
 ## Decisions log
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
+
+- 2026-11-30: Phase 11 build rules: Google sign-in = OAuth code + PKCE in Express via the Next.js rewrite, signed `oauth_state` cookie, `jose` JWKS check, link by verified email, admins refused, off without `GOOGLE_CLIENT_*`; `users.password_hash` nullable + `google_sub` + `users_has_credential` (migration 0009); `PATCH /auth/me` for customers/barbers; route rules in `@barber/shared`; default OG image from route `/og` (file-based OG would override shop covers); `sitemap.ts` request-time with static fallback; one `<main id=main>` + skip link per layout (SidebarInset is a div); `--success-text/--warning-text/--info-text` tokens for dark mode (CLAUDE.md §5); 44 px hit areas via `::after` on small buttons/switches; 24 h reminder words the day by shop-local date instead of narrowing the window. ARCHITECTURE.md updated? yes (§6, §7, §12, §13)
 
 - 2026-11-30: Phase 11 spec approved with §6 answers as proposed: 11.7 profile page and 11.8 carry-over fixes added; soft 404 kept; static contact page; Google sign-in behind env flag, admins refused; light default theme; dark-mode status text tokens allowed; 11.5 Playwright (and the axe spec) deferred by the human until after manual testing. ARCHITECTURE.md updated? no (in the build)
 
@@ -230,14 +232,16 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
-- Phase 10 review (PASS WITH NOTES): **Low** — the "Current knowledge base" card shows "None yet" while the live document re-indexes (it queries `status=indexed` only; pick a `processing` row with chunks or return it from the overview). **Low** — Delete is disabled in the UI for every `processing` row but the API allows deleting one stuck > 10 min; a millisecond race with a late indexing transaction on a stuck row could leave zero KB documents (fix: delete the `kb_documents` row before its chunks, or lock it first)
-- Phase 10: the 360 px visual check of the chat widget was not done (the Chrome window would not resize); the phone Sheet path is covered by widget tests. NFR-07 measured ~3.3 s to first token locally against remote Neon; re-measure on the deployed stack (Phase 12). Pre-existing hydration mismatch in the Phase 7 `ReportReviewButton` on `/shops/[slug]` (server: disabled button, client: login link) — fix in Phase 11. The full API suite (30+ min) was not re-run end to end in this build; affected files were run alone (see session log)
+- Phase 11: **11.5 Playwright E2E deferred by the human** until after manual testing. Google sign-in live round trip not run (needs a free Google Cloud OAuth client; redirect URI `http://localhost:3000/api/v1/auth/google/callback`). Mobile Lighthouse performance below 80 on `/shops` (67) and the shop page (61) on the local stack (spec 11 §8 note 9) → re-measure in Phase 12. Port 4000 on this machine is used by another project (`E:
+arcos`); the Phase 11 live checks ran this API on 4100 with a web build pointing at it
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 b/c). Was: Phase 10 review (PASS WITH NOTES): **Low** — the "Current knowledge base" card shows "None yet" while the live document re-indexes (it queries `status=indexed` only; pick a `processing` row with chunks or return it from the overview). **Low** — Delete is disabled in the UI for every `processing` row but the API allows deleting one stuck > 10 min; a millisecond race with a late indexing transaction on a stuck row could leave zero KB documents (fix: delete the `kb_documents` row before its chunks, or lock it first)
+- Phase 10: the 360 px visual check of the chat widget was not done (the Chrome window would not resize); the phone Sheet path is covered by widget tests. NFR-07 measured ~3.3 s to first token locally against remote Neon; re-measure on the deployed stack (Phase 12). Phase 7 `ReportReviewButton` hydration mismatch fixed in Phase 11 (11.1, `useHydrated`). The full API suite (30+ min) was not re-run end to end in this build; affected files were run alone (see session log)
 - Free-tier AI quota: Gemini flash-lite allows a few requests a minute, Groq `gpt-oss-20b` has a daily cap. The breaker turns exhaustion into "chatbot is down" (by design); the eval is paced (`EVAL_DELAY_MS`)
-- Phase 9 review (PASS WITH NOTES): **Medium** — a barber cannot save a service whose category an admin retired: the dialog keeps the "(retired)" category but `services/service.ts` `checkCategory` rejects inactive categories on update (should allow keeping the current one; add test "update keeps a retired category"). **Low** — `/admin/stats` runs 5 queries (spec allows 4; comment says four). **Low** — remote DB connection timeouts can fail a whole DB test file in `beforeAll` (raise test `connectionTimeoutMillis` or retry)
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 a/i): retired category kept on update; test pool timeout 30 s; (Phase 9 Low "5 queries" still open). Was: Phase 9 review (PASS WITH NOTES): **Medium** — a barber cannot save a service whose category an admin retired: the dialog keeps the "(retired)" category but `services/service.ts` `checkCategory` rejects inactive categories on update (should allow keeping the current one; add test "update keeps a retired category"). **Low** — `/admin/stats` runs 5 queries (spec allows 4; comment says four). **Low** — remote DB connection timeouts can fail a whole DB test file in `beforeAll` (raise test `connectionTimeoutMillis` or retry)
 - Phase 9: live Chrome check (spec 9 §7) not run in the build (needs `npm run db:seed` on the shared dev DB). Flaky under full-suite load, pass alone: `jobs.db.test.ts` "sends the 24 h reminder once" (30 s timeout on remote DB), `reschedule-dialog.test.tsx` "confirms the new time". Full API suite now takes 30+ min (DB files run one at a time against Neon). The `0007` cities back-fill has no automated test
-- Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
-- Phase 8 review (Low): a late 24 h run (outage, cold start, delayed schedule) sends "tomorrow at …" for a booking a few hours away; spec 8.4 rules 2 and 4 disagree. Narrow the window (e.g. `> now + 23h`) or word the subject by shop-local date
-- Phase 8 review (Low): `bookings-events.db.test.ts` has a no-op assertion `calls <= 2`; remove it or assert the job is still pending
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 d). Was: Phase 8 review (Low): `reminders-service.sendOne` does not re-check `booking.status`; a booking cancelled between claim and send still gets a reminder. Skip (not failed) when status is not `confirmed`
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 e: day worded by shop-local date). Was: Phase 8 review (Low): a late 24 h run (outage, cold start, delayed schedule) sends "tomorrow at …" for a booking a few hours away; spec 8.4 rules 2 and 4 disagree. Narrow the window (e.g. `> now + 23h`) or word the subject by shop-local date
+- ✅ Fixed in Phase 11 (`dbfd736`). Was: Phase 8 review (Low): `bookings-events.db.test.ts` has a no-op assertion `calls <= 2`; remove it or assert the job is still pending
 - Test runs: never run two full API suites at once on the shared Neon DB; `seed.db.test.ts` truncates every table and breaks the other run (seen in the Phase 8 review)
 
 - Phase 8 → 9.2: admin approve/reject must call `emitShopSafely(shopEvents, 'approved' | 'rejected', …)` after commit (`modules/shops/events.ts`; `AppDeps.shopEvents` is already wired to the notifier in `server.ts`). Its "barber gets email" criterion is checked in Phase 9
@@ -248,7 +252,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 - Phase 7: the live Chrome check (spec 7 §7) was not run during the build: it needs `npm run db:seed` on the shared dev DB, and the C: drive was full. Do it in the review or by hand: customer@demo.com reviews the unreviewed completed booking and edits it; barber@demo.com replies on /barber/reviews; the reply and new rating show on the public shop page (after the ~1 min cache); a third user reports a review; dark mode and 360 px
 - Machine: the C: drive ran out of space on 2026-11-23 (14 MB free). npm and Vitest write temp files there; the build ran with `TEMP`, `TMP` and `npm_config_cache` pointed at a folder on F:
 - Phase 7: 9.4 must call `recalcShopRating` after hide and un-hide, and can reuse `listReportedReviews` from `modules/reviews/report-repository.ts`
-- Phase 6 review (Low): `calendar` and `createWalkIn` load the shop twice (`getOwnShop` + `loadOwnShopForSlots`), one query over spec 6 rule 4; have `loadOwnShopForSlots` look up by owner and return status and id
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 j). Was: Phase 6 review (Low): `calendar` and `createWalkIn` load the shop twice (`getOwnShop` + `loadOwnShopForSlots`), one query over spec 6 rule 4; have `loadOwnShopForSlots` look up by owner and return status and id
 - Phase 6 live check left a cancelled walk-in ("Live Check", Fade Studio, 23 Nov 5:00 PM) in the dev DB; the dev DB was not re-seeded, so the new seed demo (two barbers + walk-in today) appears only after `npm run db:seed`
 - Phase 6: customer search uses `ILIKE` on joined user columns (fine on seed data); add a trigram index in 11.x if `GET /barber/bookings?q=` misses the 300 ms target at NFR-05 scale
 - Phase 6: the 360 px layouts of the calendar, bookings list and dashboard were checked by component tests and at 640 px live, not at 360 px in a real browser
@@ -256,33 +260,33 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 - Phase 5 human checks open: time a real booking under 60 s; import a downloaded `.ics` into Google Calendar
 - Phase 5 live check left extra bookings in the dev DB (a cancelled one for `customer@demo.com` and two "conflict" bookings for another seeded customer at Fade Studio, Rizwan Ali, 21 and 23 Nov 16:00). `npm run db:seed` restores demo data
 - This machine: the browser clock and the dev server clock disagree by several hours; the API's clock decides past/upcoming and the 2 h rule, the date strip's "today" uses the browser's
-- Booking card shop-name links are 24 px tall (the 44 px View button covers the same target); revisit in 11.3
+- ✅ Fixed in Phase 11 (11.3). Was: Booking card shop-name links are 24 px tall (the 44 px View button covers the same target); revisit in 11.3
 - Web tests: in vitest 4, `mockClear`/`mockReset` before a rejecting mock makes a handled rejection fail the test (see `booking-success.test.tsx`); set implementations per test instead
-- Phase 4 review (Medium): `/shops` and `/shops/[slug]` `error.tsx` call `reset()`, which in Next 16.4 re-renders without refetching; use `retry()` so "Try again" reloads server data
-- Phase 4 review (Medium): soft 404 (HTTP 200 + `noindex`) for unknown or pending shop slugs; pick up in 11.2 (proxy slug check or status-aware route)
-- Phase 4 review (Medium): mobile Lighthouse 73 on the shop page and 71 on results (NFR-08); pick up in 11.3 (e.g. cover image or preload in the prerendered shell)
-- Phase 4 review (Low): search box keeps the old text after the search chip or "Clear all" removes `q` (uncontrolled input); add `key={state.q ?? ''}`
-- Phase 4 review (Low): favourites page shows an empty grid after removing the last card on a later page; show "This page is empty" with a link to page 1
+- ✅ Fixed in Phase 11 (11.1, `retry()`). Was: Phase 4 review (Medium): `/shops` and `/shops/[slug]` `error.tsx` call `reset()`, which in Next 16.4 re-renders without refetching; use `retry()` so "Try again" reloads server data
+- Kept by decision (spec 11 §6 Q3): soft 404 with `noindex`, excluded from the sitemap. Was: Phase 4 review (Medium): soft 404 (HTTP 200 + `noindex`) for unknown or pending shop slugs; pick up in 11.2 (proxy slug check or status-aware route)
+- Phase 11 re-measured (spec 11 §8 note 9): home 85, shop page 61, results 67 on the local stack; re-measure on Vercel + Render in Phase 12. Was: Phase 4 review (Medium): mobile Lighthouse 73 on the shop page and 71 on results (NFR-08); pick up in 11.3 (e.g. cover image or preload in the prerendered shell)
+- ✅ Fixed in Phase 11 (11.1). Was: Phase 4 review (Low): search box keeps the old text after the search chip or "Clear all" removes `q` (uncontrolled input); add `key={state.q ?? ''}`
+- ✅ Fixed in Phase 11 (11.1). Was: Phase 4 review (Low): favourites page shows an empty grid after removing the last card on a later page; show "This page is empty" with a link to page 1
 - Phase 4 review (Low): missing tests: HTTP `GET /shops?openNow=true`, relevance result order, `generateMetadata` calls `notFound()` for a missing shop
-- Phase 4 review (Low): shop hero rating link under 44 px; single-review rating reads "from 1 review"; `text-success` on the dark background is ~3.9:1 (dark mode has no switch yet)
+- ✅ Fixed in Phase 11 (11.3: 44 px rating link, dark status text tokens; "from 1 review" wording still open). Was: Phase 4 review (Low): shop hero rating link under 44 px; single-review rating reads "from 1 review"; `text-success` on the dark background is ~3.9:1 (dark mode has no switch yet)
 - Phase 4: mobile Lighthouse performance is 73 on `/shops/fade-studio` and 71 on `/shops` (desktop 96/93, home 85 mobile). LCP is the streamed cover image from Cloudinary; NFR-08 not met for the shop page on mobile. Revisit in 11.3 (spec 4 §8)
 - Phase 4: with Cache Components, an unknown or pending shop slug shows the not-found UI with `noindex` but HTTP 200 (the shell streams first). The API answers 404. A proxy slug check could give a real 404 in 11.2
 - Phase 4: commit `ff2face` (4.1) alone does not typecheck the web app (a staged `git rm` of the health widget rode along); `97f0cb9` (4.3) fixes it. Every later commit is green
 - Phase 4: the guest's `GET /auth/me` 401 is logged as a browser console error (Lighthouse best practices 96); Phase 2 behaviour
 - Phase 2 review (Low): a stale pre-rotation refresh token that arrives after logout or reset within 30 s now triggers reuse detection (`revokeAllForUser` + `refresh_token_reuse` log). Safe, but can sign out other devices and log a false theft warning — partly fixed in Phase 3: a token revoked without a successor (logout, password change, reset) is now a plain 401, never reuse (spec 3 §8)
-- Phase 2 review (Low): forgot-password response time differs for known vs unknown emails; move token creation and delivery off the request path in 8.1
+- ✅ Closed in Phase 11: reset and verify emails are sent without awaiting since Phase 8 (ARCHITECTURE §6). Was: Phase 2 review (Low): forgot-password response time differs for known vs unknown emails; move token creation and delivery off the request path in 8.1
 - Phase 2 review (Low): untracked `.vscode/settings.json` fails `prettier --check` locally; add `.vscode/` to `.gitignore` and `.prettierignore`, or format it — `.vscode` added to `.prettierignore` in Phase 3
 - Production `TRUST_PROXY_HOPS` must be set for Vercel → Render in task 12.3 (likely 2), or every user shares one login rate limit
 - Phase 2 pages not yet viewed in a real browser at 360/768/1024/1440 px (spec 2 §8)
 - Phase 3 live run 2026-11-18: wizard, Cloudinary upload + delete, editor pages at 1440 px and 360 px all pass. Still open: Nominatim live search (403 to every Node request from this machine, curl with the same UA gets 200; manual pin works), 768/1024 px and touch-opening the sheet menu
-- Phase 3 live UI issues: services table scrolls sideways in the narrow wizard card (use cards below `lg` there); time inputs `w-32` cut off "10:00 AM"; Next 16 dev warning "instant navigation" on `/barber`
-- Phase 3 review (Medium): 401/403 tests cover one route per module; add a table-driven role test over every `/barber/*`, `/uploads/signature`, `/geocode` route
+- ✅ Fixed in Phase 11 (11.3: wizard uses cards, time inputs `w-36`; dev warning not rechecked). Was: Phase 3 live UI issues: services table scrolls sideways in the narrow wizard card (use cards below `lg` there); time inputs `w-32` cut off "10:00 AM"; Next 16 dev warning "instant navigation" on `/barber`
+- ✅ Fixed in Phase 11 (`dbfd736`, `barber-rbac.test.ts`). Was: Phase 3 review (Medium): 401/403 tests cover one route per module; add a table-driven role test over every `/barber/*`, `/uploads/signature`, `/geocode` route
 - Phase 3 review (Medium): staff dialog, hours editor, booking rules and time-off dialog use local state instead of React Hook Form (unrecorded deviation); time-off range errors only in a top alert, not tied to fields
-- Phase 3 review (Medium): touch targets under 44 px: Retry buttons `size="sm"`, standalone Visible/Active switches in services and staff managers
-- Phase 3 review (Medium): Resubmit button in the rejected banner uses `bg-white text-foreground`, unreadable in dark mode; use tokens
+- ✅ Fixed in Phase 11 (11.3). Was: Phase 3 review (Medium): touch targets under 44 px: Retry buttons `size="sm"`, standalone Visible/Active switches in services and staff managers
+- ✅ Fixed in Phase 11 (11.3). Was: Phase 3 review (Medium): Resubmit button in the rejected banner uses `bg-white text-foreground`, unreadable in dark mode; use tokens
 - Phase 3 review (Low): Cancel during the signature request does not abort the upload (`signal.aborted` not checked)
 - Phase 3 review (Low): a staff `photoPublicId` already used by another staff row is accepted, so deleting one can destroy the other's photo; `setBrand` read/write not in one transaction
-- Phase 3 review (Low): duplicate `serviceIds` / `staffIds` reach the DB and return 409 CONFLICT instead of 400
+- ✅ Fixed in Phase 11 (`dbfd736`, 11.8 g). Was: Phase 3 review (Low): duplicate `serviceIds` / `staffIds` reach the DB and return 409 CONFLICT instead of 400
 - Phase 3 review (Low): geocode 5 s timeout starts after the queue wait, so a long queue is not bounded
 - Local `next build` fails with `/_global-error` prerender (`useContext` of null) because `next.config.mjs` loads root `.env` with `NODE_ENV=development`. `NODE_ENV=production npx next build` passes. Decide in 12.x whether to set NODE_ENV in the build script or drop it from `.env`
 - C: drive on this machine is full; `CLAUDE_CODE_TMPDIR=F:\claude-tmp` is set for the user. Two Claude sessions ran on this repo at once on 2026-11-18; run one session at a time (DB tests reset the shared Neon branch)
@@ -313,6 +317,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-11-30 — Phase 11 build
+- Step: `/build-phase 11` from base `bc2f429`. Tasks: 11.8 ✅ `dbfd736` · 11.1 ✅ `7d10c53` · 11.7 ✅ `21c4229` · 11.4 ✅ `289a5be` · 11.2 ✅ `ae34b1b` · 11.6 ✅ `7f865ed` · 11.3 ✅ `c377493`; 11.5 ⏭ (human, after manual testing)
+- New: migration `0009_google_sign_in` (applied to the dev DB), `PATCH /auth/me`, `GET /shops/sitemap`, Google routes, `jose` in api, route rules in `@barber/shared`; 19 known issues closed (see Known issues)
+- Tests: web 588, shared 91, API 1294 + 22 rerun alone (5 overlap failures explained in spec 11 §8 note 12). Lighthouse a11y 100 on 10 pages; perf home 85, shop page 61 (local stack)
+- Notes: run Prettier from the repo root only (from `apps/api` it reformatted drizzle snapshots; fixed). Port 4000 here belongs to another project
+- Next: `/review-phase 11`
 
 ### 2026-11-30 — Phase 11 spec
 - Step: `/spec-phase 11` → `docs/specs/phase-11-polish.md` (Status Draft). Tasks 11.1–11.6 in scope, none deferred

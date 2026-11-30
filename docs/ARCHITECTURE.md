@@ -183,6 +183,21 @@ The frontend always calls relative URLs (`/api/v1/...`). Cookies are then first-
 
 **Frontend 401 handling:** in the browser, the fetch wrapper calls `POST /api/v1/auth/refresh` once on 401 (one shared request for parallel 401s), then retries; if refresh fails on a protected page → go to `/login?next=`. On public pages the user simply stays a guest.
 
+**Google sign-in (task 11.6, optional):** OAuth 2.0 code flow with PKCE, done entirely in Express (no NextAuth).
+`GET /auth/google?next&role` sets a signed, 10-minute `oauth_state` cookie (path `/api/v1/auth/google`, HMAC with
+`JWT_REFRESH_SECRET`, holds state + PKCE verifier + next + role) and redirects to Google. The redirect URI is
+`${APP_URL}/api/v1/auth/google/callback`, i.e. the Next.js origin, so the session cookies set by the callback are
+first-party. The callback exchanges the code, verifies the ID token with `jose` against Google's JWKS (issuer +
+audience), then: match `users.google_sub` → else link a verified-email account → else create a customer or barber
+(`password_hash` null, `email_verified` true). Admin accounts are refused (`/login?error=google_admin`); every
+failure is a redirect to `/login?error=…`, never JSON. A Google-only user gets `INVALID_CREDENTIALS` on password login
+and 400 `NO_PASSWORD` on change-password; "Forgot password" adds a password. `users_has_credential` requires a
+password hash or a Google id. Off (button hidden, routes 503 `GOOGLE_DISABLED`) unless both `GOOGLE_CLIENT_*` are set.
+Redirect rules (`safeNext`, `postAuthTarget`) live in `@barber/shared` for both apps.
+
+**Own profile (task 11.7):** `PATCH /auth/me` `{ name, phone | null }` for customers and barbers (admins 403; they
+edit users from `/admin/users`). Email is not editable.
+
 **Roles:** `customer`, `barber`, `admin` (Postgres enum). Admins are created only by the seed script or another admin.
 
 **Email verification (task 2.6, Phase 8):** register emails a 24-hour, single-use link (`email_verification_tokens`,
@@ -201,6 +216,8 @@ verified by the migration. Reset and verify emails are sent without awaiting, so
 - All times stored as `timestamptz` in UTC. Shop-local time zone default `Asia/Karachi` (column `shops.timezone`)
 - Money: `numeric(10,2)`, currency PKR. Durations: integer minutes
 - Soft delete via `is_active` / `status`; never hard-delete shops, bookings or reviews
+- `users.password_hash` is nullable and `users.google_sub` (partial unique) links Google sign-in; check
+  `users_has_credential` needs one of them (migration `0009_google_sign_in`, Phase 11)
 - Extensions created in the first migration: `pgcrypto`, `btree_gist`, `pg_trgm`, `vector`
 
 **Tables:** `users`, `refresh_tokens`, `password_reset_tokens`, `email_verification_tokens`, `shops`, `shop_photos`, `shop_hours`, `time_off`, `categories`, `cities`, `services`, `staff`, `staff_services`, `bookings`, `booking_services`, `reviews`, `review_reports`, `favourites`, `notifications`, `kb_documents`, `document_chunks`, `chat_messages`, `admin_logs` (23; `email_verification_tokens` since Phase 8, `cities` since Phase 9).
@@ -399,6 +416,24 @@ Put pure functions (`generateSlots`, `canTransition`) in `modules/availability/s
 - Layouts: public navbar + footer; `/barber` and `/admin` use a sidebar layout with role-specific menu
 - Dates shown in shop time zone, format `DD MMM YYYY, h:mm a`, using `date-fns` + `date-fns-tz`
 - Toasts for success/error (`sonner`)
+- **States (task 11.1):** shared `ErrorState`, `EmptyState`, `PageSkeleton` in `components/states`. Every route group
+  has an `error.tsx` (`RouteError`, which calls Next 16's `retry()` so server data is re-fetched) plus `global-error.tsx`;
+  every page has a `loading.tsx` in its folder or an ancestor inside its area (enforced by `app/route-coverage.test.ts`).
+  Error UIs show `error.digest`, never `error.message`. The chat widget sits in its own silent error boundary
+- **Customer layout:** `(customer)/layout.tsx` renders the header once for `/account/*` and `/book/*`
+- **Landmarks (task 11.3):** each layout renders `SkipLink` first and exactly one `<main id="main">` (shadcn
+  `SidebarInset` is a `<div>` here). A component that reads `usePathname()` in a shell sits inside `<Suspense>`, or a
+  route with `loading.tsx` fails to prerender
+- **Theme (task 11.3):** `ThemeToggle` (header from 640 px, footer, account menu, barber/admin sidebars), light by
+  default, stored by `next-themes`. Status colours used *as text* use `text-success-text` / `-warning-text` /
+  `-info-text` (lighter in dark mode); solid badges keep `bg-success text-success-foreground`
+- **Touch targets:** `Button` sizes `sm`/`icon-sm` and `Switch` keep their look but get an invisible `::after` hit area of
+  44 px
+- **SEO (task 11.2):** `metadataBase` from `APP_URL` (set at build: `robots.txt` is static); `sitemap.ts` calls
+  `connection()` and lists static pages + `GET /api/v1/shops/sitemap` (falls back to static pages if the API fails);
+  the default share image is the static route `/og` referenced from metadata (`lib/seo.ts`), not a file-based
+  `opengraph-image`, which would override the shop pages' cover images; shop pages embed `HairSalon` JSON-LD
+  (`lib/shop-jsonld.ts`, `<` escaped). Unknown shop slugs stay a soft 404 with `noindex` (spec 11 §6 Q3)
 
 ---
 
@@ -435,6 +470,8 @@ GROQ_MODEL=openai/gpt-oss-20b    # optional fallback chat model when Gemini is d
 EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIM=768
 CHAT_MIN_SIMILARITY=0.55
+GOOGLE_CLIENT_ID=                 # optional Google sign-in (Phase 11); both or neither, empty = off
+GOOGLE_CLIENT_SECRET=
 CRON_SECRET=change-me             # >= 16 chars; required in production, where change-me is refused
 ENABLE_LOCAL_CRON=0               # 1 = reminder job every 15 min inside the dev API (Phase 8)
 SEED_DEMO_PASSWORD=             # db:seed only; demo-account password, default Demo@12345
@@ -447,6 +484,7 @@ GEOCODE_COUNTRY_CODES=pk          # Nominatim countrycodes filter for address se
 API_URL=http://localhost:4000   # used by next.config rewrites and server components
 JWT_ACCESS_SECRET=              # same as api, for proxy.ts verification
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
+# APP_URL (shared with the api) is also read by the web app for metadataBase, sitemap.xml and robots.txt (Phase 11)
 ```
 
 `config/env.ts` validates these with Zod at startup and exits with a clear message if any required one is missing.
