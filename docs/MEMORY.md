@@ -12,9 +12,9 @@
 
 ## Current status
 
-- **Current phase:** Phase 11 — Polish **Implemented** (build `bc2f429..` + docs). 11.5 Playwright deferred by the human. Next: `/review-phase 11`
-- **Next task:** `/review-phase 11`. Human: run `npm run db:seed` then `npm run chat:index -w @barber/api` (the full test run reset the dev DB), then manual testing (incl. dark mode, 360 px, profile page, static pages); optionally create a free Google OAuth client to try Google sign-in. README deferred to project completion (draft parked outside the repo). Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
-- **Next pipeline step:** `/review-phase 11`
+- **Current phase:** Phase 11 — Polish **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-11-review.md`). Next: Phase 12 — Deployment (M5)
+- **Next task:** `/spec-phase 12`. Human: `npm run db:seed` then `npm run chat:index -w @barber/api` (test runs reset the dev DB), manual testing, then 11.5 Playwright when you are ready; optionally a Google OAuth client. README at project completion. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next pipeline step:** `/spec-phase 12`
 - **Last milestone reached:** M4 (2026-11-30, Phase 10 reviewed)
 - **Live URLs:** web: — · api: —
 - **Demo accounts (seed):** admin@demo.com / customer@demo.com / barber@demo.com, password set in seed (do not reuse real passwords)
@@ -45,7 +45,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 | 8 Notifications | Approved | ✅ | ✅ | `docs/specs/phase-08-notifications.md` |
 | 9 Admin panel (M3) | Approved | ✅ | ✅ | `docs/specs/phase-09-admin.md` |
 | 10 RAG chatbot (M4) | Approved | ✅ | ✅ | `docs/specs/phase-10-rag-chatbot.md` |
-| 11 Polish | Approved | ✅ | ⬜ | `docs/specs/phase-11-polish.md` |
+| 11 Polish | Approved | ✅ | ✅ | `docs/specs/phase-11-polish.md` |
 | 12 Deployment (M5) | ⬜ | ⬜ | ⬜ | — |
 
 ---
@@ -232,6 +232,7 @@ Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? y
 
 ## Known issues / blockers / TODO
 
+- Phase 11 review (PASS WITH NOTES, all findings fixed in `dd47ffb`). Re-review **Lows**: a squatter's access JWT lives up to 15 min after a Google link clears the account (accepted, as for password change); a linked unverified account keeps the squatter's role and data (optional `auth_google_linked_unverified` log); no `SettingsView` test for the Google-only branch. Full API runs on Neon are flaky (ECONNRESET, 30 s timeouts; reviewer saw the booking concurrency test fail once then pass) — watch in CI
 - Phase 11: **11.5 Playwright E2E deferred by the human** until after manual testing. Google sign-in live round trip not run (needs a free Google Cloud OAuth client; redirect URI `http://localhost:3000/api/v1/auth/google/callback`). Mobile Lighthouse performance below 80 on `/shops` (67) and the shop page (61) on the local stack (spec 11 §8 note 9) → re-measure in Phase 12. Port 4000 on this machine is used by another project (`E:
 arcos`); the Phase 11 live checks ran this API on 4100 with a web build pointing at it
 - ✅ Fixed in Phase 11 (`dbfd736`, 11.8 b/c). Was: Phase 10 review (PASS WITH NOTES): **Low** — the "Current knowledge base" card shows "None yet" while the live document re-indexes (it queries `status=indexed` only; pick a `processing` row with chunks or return it from the overview). **Low** — Delete is disabled in the UI for every `processing` row but the API allows deleting one stuck > 10 min; a millisecond race with a late indexing transaction on a stuck row could leave zero KB documents (fix: delete the `kb_documents` row before its chunks, or lock it first)
@@ -317,6 +318,12 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-12-01 — Phase 11 review
+- Step: `/review-phase 11` → `phase-reviewer` on `bc2f429..ccc8de5`: **PASS WITH NOTES** (2 Medium incl. a latent-High Google account takeover, 1 Low with 3 parts). Report `docs/reviews/phase-11-review.md`
+- Fixed anyway in `dd47ffb`: linking an unverified local account clears its password and revokes sessions; `AuthUser.hasPassword` + `PasswordCard`; admin refusal log with id; shared login limiter; privacy text. +1 API DB test, +1 web test file
+- Re-review of `ccc8de5..dd47ffb`: **PASS WITH NOTES**, all resolved, 3 new Lows (Known issues). Spec 11 → Reviewed
+- Next: `/spec-phase 12`
 
 ### 2026-11-30 — Phase 11 build
 - Step: `/build-phase 11` from base `bc2f429`. Tasks: 11.8 ✅ `dbfd736` · 11.1 ✅ `7d10c53` · 11.7 ✅ `21c4229` · 11.4 ✅ `289a5be` · 11.2 ✅ `ae34b1b` · 11.6 ✅ `7f865ed` · 11.3 ✅ `c377493`; 11.5 ⏭ (human, after manual testing)

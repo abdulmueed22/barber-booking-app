@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Phase | 11 — Polish (BUILDPLAN, P2) |
-| Status | Implemented  <!-- Draft → Approved → Implemented → Reviewed --> |
+| Status | Reviewed  <!-- Draft → Approved → Implemented → Reviewed --> |
 | Milestone | — (M5 is end of Phase 12) |
 | Author | Claude (phase-spec skill) |
 | Created | 2026-11-30 |
