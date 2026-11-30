@@ -6,7 +6,9 @@ export default function CustomerLayout({ children }: Readonly<{ children: ReactN
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        {children}
+      </div>
     </div>
   );
 }

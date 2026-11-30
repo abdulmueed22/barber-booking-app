@@ -17,8 +17,13 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
 
   return (
-    // Light by default; the dark toggle arrives in Phase 11. `class` strategy matches the `.dark` tokens.
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+    // Light by default; ThemeToggle (task 11.3) stores light/dark. `class` strategy matches the `.dark` tokens.
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+      disableTransitionOnChange
+    >
       <QueryClientProvider client={queryClient}>
         {children}
         <Toaster richColors position="top-center" />

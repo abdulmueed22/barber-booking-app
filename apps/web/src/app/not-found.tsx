@@ -12,20 +12,22 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <CenteredCard
-        icon={<SearchX aria-hidden="true" className="size-12 text-muted-foreground" />}
-        title="Page not found"
-        description="The page you are looking for does not exist or has moved."
-      >
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild className="h-11 w-full sm:w-auto">
-            <Link href="/">Back to home</Link>
-          </Button>
-          <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
-            <Link href="/shops">Find a barber</Link>
-          </Button>
-        </div>
-      </CenteredCard>
+      <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <CenteredCard
+          icon={<SearchX aria-hidden="true" className="size-12 text-muted-foreground" />}
+          title="Page not found"
+          description="The page you are looking for does not exist or has moved."
+        >
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button asChild className="h-11 w-full sm:w-auto">
+              <Link href="/">Back to home</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-11 w-full sm:w-auto">
+              <Link href="/shops">Find a barber</Link>
+            </Button>
+          </div>
+        </CenteredCard>
+      </div>
       <SiteFooter />
     </div>
   );

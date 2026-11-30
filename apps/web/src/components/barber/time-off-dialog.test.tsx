@@ -59,4 +59,14 @@ describe('TimeOffDialog', () => {
     );
     expect(onOpenChange).not.toHaveBeenCalled();
   });
+
+  it('an empty last day is an error on that field', async () => {
+    renderDialog();
+    fireEvent.change(screen.getByLabelText('Last day'), { target: { value: '' } });
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add time off' }));
+    const field = screen.getByLabelText('Last day');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription('Fill in the start and end.');
+    expect(post).not.toHaveBeenCalled();
+  });
 });

@@ -116,7 +116,7 @@ export function StaffDialog({ open, onOpenChange, member, services, onSaved }: P
               }}
             />
             {!member && photoPublicId ? (
-              <p className="flex items-center gap-2 text-sm text-success">
+              <p className="flex items-center gap-2 text-sm text-success-text">
                 <CheckCircle2 aria-hidden="true" className="size-4" />
                 Photo uploaded. It is saved with the barber.
               </p>

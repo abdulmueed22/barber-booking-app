@@ -25,6 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SidebarThemeToggle } from '@/components/layout/theme-toggle';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLogout, useMe } from '@/lib/queries/auth';
 
@@ -97,6 +98,22 @@ function AccountMenu({ user }: { user: AuthUser }) {
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
+        <SidebarThemeToggle>
+          {({ label, icon, onToggle, disabled }) => (
+            <DropdownMenuItem
+              className="min-h-11 cursor-pointer"
+              disabled={disabled}
+              onSelect={(event) => {
+                // Keep the menu open, so the change is visible right away.
+                event.preventDefault();
+                onToggle();
+              }}
+            >
+              {icon}
+              {label}
+            </DropdownMenuItem>
+          )}
+        </SidebarThemeToggle>
         <DropdownMenuItem
           className="min-h-11 cursor-pointer"
           disabled={logout.isPending}

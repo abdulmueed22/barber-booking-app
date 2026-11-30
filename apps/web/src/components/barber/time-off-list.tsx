@@ -38,7 +38,7 @@ export function TimeOffList({ timezone }: { timezone: string }) {
       <Alert variant="destructive">
         <AlertDescription className="flex flex-wrap items-center gap-3">
           Time off could not be loaded.
-          <Button type="button" variant="outline" size="sm" onClick={() => void timeOff.refetch()}>
+          <Button type="button" variant="outline" onClick={() => void timeOff.refetch()}>
             Retry
           </Button>
         </AlertDescription>

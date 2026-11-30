@@ -196,7 +196,7 @@ export function OnboardingWizard() {
         const ready = data!.counts.activeServices > 0;
         body = (
           <div className="flex flex-col gap-6">
-            <ServicesManager />
+            <ServicesManager layout="cards" />
             {ready ? null : (
               <p id="services-hint" className="text-sm text-muted-foreground">
                 Add at least one visible service to continue.

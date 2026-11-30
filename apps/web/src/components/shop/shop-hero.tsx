@@ -48,7 +48,7 @@ export function ShopHero({ shop, action }: { shop: PublicShop; action?: ReactNod
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <a
                 href="#reviews"
-                className="cursor-pointer rounded-sm hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-sm hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
               >
                 <RatingStars avg={shop.avgRating} count={shop.reviewCount} />
               </a>

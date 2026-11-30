@@ -82,7 +82,7 @@ export function BarberBookings() {
           <AlertCircle aria-hidden="true" />
           <AlertDescription className="flex flex-wrap items-center gap-3">
             Bookings could not be loaded.
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+            <Button type="button" variant="outline" onClick={() => void query.refetch()}>
               Retry
             </Button>
           </AlertDescription>

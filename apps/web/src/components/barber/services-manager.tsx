@@ -40,7 +40,8 @@ function move(ids: readonly string[], index: number, delta: number): string[] {
  * The shop's services: table from 768 px, cards below. Move up and down buttons reorder,
  * so no control depends on dragging. Used by wizard step 4 and /barber/services.
  */
-export function ServicesManager() {
+/** `cards` = always the card list (the narrow onboarding wizard, where the table would scroll sideways; task 11.3). */
+export function ServicesManager({ layout = 'auto' }: { layout?: 'auto' | 'cards' } = {}) {
   const services = useServices();
   const categories = useCategories();
   const update = useUpdateService();
@@ -152,7 +153,7 @@ export function ServicesManager() {
       <Alert variant="destructive">
         <AlertDescription className="flex flex-wrap items-center gap-3">
           Your services could not be loaded.
-          <Button type="button" variant="outline" size="sm" onClick={() => void services.refetch()}>
+          <Button type="button" variant="outline" onClick={() => void services.refetch()}>
             Retry
           </Button>
         </AlertDescription>
@@ -175,7 +176,11 @@ export function ServicesManager() {
   } else {
     body = (
       <>
-        <div className="hidden rounded-xl border border-border md:block">
+        <div
+          className={
+            layout === 'cards' ? 'hidden' : 'hidden rounded-xl border border-border lg:block'
+          }
+        >
           <Table>
             <TableHeader>
               <TableRow>
@@ -209,7 +214,9 @@ export function ServicesManager() {
             </TableBody>
           </Table>
         </div>
-        <ul className="flex flex-col gap-3 md:hidden">
+        <ul
+          className={layout === 'cards' ? 'flex flex-col gap-3' : 'flex flex-col gap-3 lg:hidden'}
+        >
           {list.map((service, index) => (
             <li
               key={service.id}

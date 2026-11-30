@@ -20,11 +20,12 @@ const buttonVariants = cva(
       size: {
         default: 'h-11 px-5 py-2 has-[>svg]:px-4',
         xs: "h-6 gap-1 rounded-md px-2 text-xs has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5',
+        // 32 px to look at, 44 px to tap: the invisible ::after widens the hit area (CLAUDE.md §5, task 11.3).
+        sm: "h-8 gap-1.5 rounded-md px-3 has-[>svg]:px-2.5 relative after:absolute after:-inset-1.5 after:content-['']",
         lg: 'h-12 px-6 has-[>svg]:px-5',
         icon: 'size-11',
         'icon-xs': "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
-        'icon-sm': 'size-8',
+        'icon-sm': "size-8 relative after:absolute after:-inset-1.5 after:content-['']",
         'icon-lg': 'size-10',
       },
     },

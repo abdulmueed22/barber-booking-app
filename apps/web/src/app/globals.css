@@ -42,6 +42,10 @@
   --info-foreground: #ffffff;
   --cancelled: #78716c;
   --cancelled-foreground: #ffffff;
+  /* Status colours used as text on the page background (task 11.3). Light: the base hue. */
+  --success-text: #15803d;
+  --warning-text: #b45309;
+  --info-text: #1d4ed8;
   /* Sidebar: charcoal panel with brass active state (CLAUDE.md §5). Brass #ca8a04 keeps 4.5:1 on charcoal. */
   --sidebar: #1c1917;
   --sidebar-foreground: #fafaf9;
@@ -54,6 +58,10 @@
 }
 
 .dark {
+  /* Lighter steps of the same hues: the base colours are ~3.9:1 on the dark background (task 11.3). */
+  --success-text: #4ade80;
+  --warning-text: #fbbf24;
+  --info-text: #60a5fa;
   --background: #0c0a09;
   --foreground: #fafaf9;
   --card: #1c1917;
@@ -118,6 +126,9 @@
   --color-info-foreground: var(--info-foreground);
   --color-cancelled: var(--cancelled);
   --color-cancelled-foreground: var(--cancelled-foreground);
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-info-text: var(--info-text);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

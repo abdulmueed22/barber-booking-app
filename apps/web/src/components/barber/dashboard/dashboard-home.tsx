@@ -70,7 +70,7 @@ export function DashboardHome() {
           <AlertCircle aria-hidden="true" />
           <AlertDescription className="flex flex-wrap items-center gap-3">
             Your dashboard could not be loaded.
-            <Button type="button" variant="outline" size="sm" onClick={() => void query.refetch()}>
+            <Button type="button" variant="outline" onClick={() => void query.refetch()}>
               Retry
             </Button>
           </AlertDescription>
@@ -91,7 +91,7 @@ export function DashboardHome() {
               label="Pending requests"
               value={data.counts.pendingRequests}
               icon={Hourglass}
-              iconClassName="text-warning"
+              iconClassName="text-warning-text"
               href="/barber/bookings?preset=upcoming&status=pending"
             />
             <StatCard label="This week" value={data.counts.thisWeek} icon={CalendarRange} />

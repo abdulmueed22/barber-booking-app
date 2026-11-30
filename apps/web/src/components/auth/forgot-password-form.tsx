@@ -45,7 +45,7 @@ export function ForgotPasswordForm() {
   if (sentMessage) {
     return (
       <div role="status" className="flex flex-col gap-4">
-        <MailCheck aria-hidden="true" className="size-10 text-success" />
+        <MailCheck aria-hidden="true" className="size-10 text-success-text" />
         <p>{sentMessage}</p>
         {process.env.NODE_ENV === 'development' && (
           <p className="text-sm text-muted-foreground">Dev: the link is in the API log.</p>

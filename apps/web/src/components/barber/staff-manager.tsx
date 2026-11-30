@@ -60,7 +60,7 @@ export function StaffManager() {
       <Alert variant="destructive">
         <AlertDescription className="flex flex-wrap items-center gap-3">
           Your staff could not be loaded.
-          <Button type="button" variant="outline" size="sm" onClick={() => void staff.refetch()}>
+          <Button type="button" variant="outline" onClick={() => void staff.refetch()}>
             Retry
           </Button>
         </AlertDescription>

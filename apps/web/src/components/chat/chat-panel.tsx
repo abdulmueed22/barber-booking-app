@@ -98,7 +98,10 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
           className="flex flex-col gap-2 border-b border-border bg-muted px-4 py-3 text-sm"
         >
           <p className="flex items-start gap-2">
-            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            <TriangleAlert
+              aria-hidden="true"
+              className="mt-0.5 size-4 shrink-0 text-warning-text"
+            />
             The chatbot is down right now. You can still browse the{' '}
             <Link
               href="/help"

@@ -29,6 +29,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '@/components/ui/sidebar';
+import { SidebarThemeToggle } from '@/components/layout/theme-toggle';
 import { useAdminShopCounts } from '@/lib/queries/admin';
 import { useLogout, useMe } from '@/lib/queries/auth';
 import { cn } from '@/lib/utils';
@@ -132,6 +133,21 @@ export function AdminSidebar() {
           </div>
         ) : null}
         <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarThemeToggle>
+              {({ label, icon, onToggle, disabled }) => (
+                <SidebarMenuButton
+                  type="button"
+                  onClick={onToggle}
+                  disabled={disabled}
+                  className="h-11 cursor-pointer gap-3 px-3"
+                >
+                  {icon}
+                  <span>{label}</span>
+                </SidebarMenuButton>
+              )}
+            </SidebarThemeToggle>
+          </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
               type="button"

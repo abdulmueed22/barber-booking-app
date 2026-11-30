@@ -52,12 +52,15 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
   const [endTime, setEndTime] = useState('14:00');
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Range problems belong to the end field, not only a top alert (Phase 3 review, task 11.3).
+  const [rangeError, setRangeError] = useState<string | null>(null);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+    setRangeError(null);
     if (!startDate || !endDate || (!allDay && (!startTime || !endTime))) {
-      setError('Fill in the start and end.');
+      setRangeError('Fill in the start and end.');
       return;
     }
     const range = allDay
@@ -67,7 +70,7 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
           endsAt: shopLocalToIso(endDate, endTime, timezone),
         };
     if (Date.parse(range.endsAt) <= Date.parse(range.startsAt)) {
-      setError('The end must be after the start.');
+      setRangeError('The end must be after the start.');
       return;
     }
     try {
@@ -171,8 +174,15 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
                 type="date"
                 min={startDate || today}
                 value={endDate}
+                aria-invalid={allDay && rangeError ? true : undefined}
+                aria-describedby={allDay && rangeError ? `${id}-range-error` : undefined}
                 onChange={(event) => setEndDate(event.target.value)}
               />
+              {allDay && rangeError ? (
+                <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive">
+                  {rangeError}
+                </p>
+              ) : null}
             </Field>
             {allDay ? null : (
               <Field>
@@ -182,8 +192,15 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
                   type="time"
                   step={300}
                   value={endTime}
+                  aria-invalid={rangeError ? true : undefined}
+                  aria-describedby={rangeError ? `${id}-range-error` : undefined}
                   onChange={(event) => setEndTime(event.target.value)}
                 />
+                {rangeError ? (
+                  <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive">
+                    {rangeError}
+                  </p>
+                ) : null}
               </Field>
             )}
           </div>

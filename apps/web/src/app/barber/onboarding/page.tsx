@@ -11,15 +11,17 @@ export default function OnboardingPage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
       {/* The wizard reads ?step= with useSearchParams, which needs a Suspense boundary. */}
-      <Suspense
-        fallback={
-          <div className="mx-auto w-full max-w-2xl px-4 pt-8">
-            <Skeleton className="h-96 w-full rounded-xl" />
-          </div>
-        }
-      >
-        <OnboardingWizard />
-      </Suspense>
+      <div id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <Suspense
+          fallback={
+            <div className="mx-auto w-full max-w-2xl px-4 pt-8">
+              <Skeleton className="h-96 w-full rounded-xl" />
+            </div>
+          }
+        >
+          <OnboardingWizard />
+        </Suspense>
+      </div>
     </div>
   );
 }

@@ -75,9 +75,9 @@ export function BookingSuccess({ id }: { id: string }) {
     <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6 shadow-sm">
       <div className="flex flex-col items-center gap-2 text-center">
         {pending ? (
-          <Clock aria-hidden="true" className="size-12 text-warning" />
+          <Clock aria-hidden="true" className="size-12 text-warning-text" />
         ) : (
-          <CircleCheck aria-hidden="true" className="size-12 text-success" />
+          <CircleCheck aria-hidden="true" className="size-12 text-success-text" />
         )}
         <h1 className="font-heading text-3xl font-semibold">
           {pending ? 'Request sent' : "You're booked"}

@@ -58,14 +58,14 @@ export function ConfirmStep({ autoConfirm, summary, onConfirm }: Props) {
 
       <ul className="flex flex-col gap-2 text-sm">
         <li className="flex items-start gap-2">
-          <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+          <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-text" />
           Free cancellation until 2 hours before your appointment.
         </li>
         <li className="flex items-start gap-2">
           {autoConfirm ? (
-            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success" />
+            <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-success-text" />
           ) : (
-            <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+            <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning-text" />
           )}
           {autoConfirm
             ? 'Confirmed instantly.'

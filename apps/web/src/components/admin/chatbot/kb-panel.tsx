@@ -159,7 +159,7 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
     <div className="flex flex-col gap-5">
       {overview.data && !overview.data.enabled ? (
         <Alert className="border-warning">
-          <TriangleAlert aria-hidden="true" className="text-warning" />
+          <TriangleAlert aria-hidden="true" className="text-warning-text" />
           <AlertTitle>The chatbot has no AI key</AlertTitle>
           <AlertDescription>
             Documents are saved and will be indexed when a key is set on the server.

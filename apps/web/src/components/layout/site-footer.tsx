@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 const GROUPS = [
   {
@@ -36,6 +37,7 @@ export function SiteFooter() {
             Barber Booking
           </Link>
           <p className="text-sm">© 2026 Barber Booking</p>
+          <ThemeToggle className="-ml-3 text-muted-foreground hover:text-foreground" />
         </div>
         <div className="grid grid-cols-2 gap-8">
           {GROUPS.map((group) => (

@@ -41,7 +41,7 @@ export function BookingCard({ booking }: Props) {
             <h2 className="font-heading text-lg leading-snug font-semibold">
               <Link
                 href={`/shops/${booking.shop.slug}`}
-                className="cursor-pointer hover:text-brand focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-sm hover:text-brand focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none"
               >
                 {booking.shop.name}
               </Link>

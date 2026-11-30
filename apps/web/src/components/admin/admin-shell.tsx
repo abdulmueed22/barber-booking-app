@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { SkipLink } from '@/components/layout/skip-link';
 import { AdminSidebar } from './admin-sidebar';
 
 function MobileTopBar() {
@@ -30,13 +31,18 @@ function MobileTopBar() {
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
     <SidebarProvider>
+      <SkipLink />
       {/* The sidebar reads the pathname, which is runtime data: it streams in after the prerendered shell. */}
       <Suspense fallback={<Skeleton className="hidden w-64 shrink-0 rounded-none lg:block" />}>
         <AdminSidebar />
       </Suspense>
       <SidebarInset className="min-w-0 bg-background">
         <MobileTopBar />
-        <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:py-10"
+        >
           {children}
         </main>
       </SidebarInset>

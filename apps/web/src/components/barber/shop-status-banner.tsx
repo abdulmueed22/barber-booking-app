@@ -67,7 +67,7 @@ function Resubmit() {
       <Button
         type="button"
         variant="secondary"
-        className="w-fit bg-white text-foreground hover:bg-white/90"
+        className="w-fit"
         disabled={submit.isPending}
         aria-busy={submit.isPending}
         onClick={() => void onResubmit()}

@@ -56,7 +56,7 @@ export function VerifyEmailView() {
     const home = user?.role === 'barber' ? '/barber' : '/shops';
     return (
       <div role="status" className="flex flex-col items-center gap-4 py-2 text-center">
-        <CheckCircle2 aria-hidden="true" className="size-12 text-success" />
+        <CheckCircle2 aria-hidden="true" className="size-12 text-success-text" />
         <p className="font-heading text-xl font-semibold">Email verified</p>
         <p className="text-muted-foreground">You can now book appointments.</p>
         <Button asChild size="lg" className="w-full">

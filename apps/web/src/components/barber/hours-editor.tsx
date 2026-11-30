@@ -143,7 +143,7 @@ export function HoursEditor({ hours, onSaved, actions }: Props) {
                     }
                     aria-invalid={!!error}
                     aria-describedby={error ? errorId : undefined}
-                    className="w-32 tabular-nums"
+                    className="w-36 tabular-nums"
                   />
                   <span aria-hidden="true" className="text-muted-foreground">
                     to
@@ -161,7 +161,7 @@ export function HoursEditor({ hours, onSaved, actions }: Props) {
                     }
                     aria-invalid={!!error}
                     aria-describedby={error ? errorId : undefined}
-                    className="w-32 tabular-nums"
+                    className="w-36 tabular-nums"
                   />
                 </div>
               )}

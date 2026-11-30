@@ -46,7 +46,7 @@ function Card({
   );
 }
 
-const Missing = () => <span className="font-medium text-warning">Missing</span>;
+const Missing = () => <span className="font-medium text-warning-text">Missing</span>;
 
 function BackLink() {
   return (

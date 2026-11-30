@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
 import { NotificationBell } from '@/components/layout/notification-bell';
+import { SkipLink } from '@/components/layout/skip-link';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
@@ -93,14 +94,19 @@ export function BarberShell({ children }: { children: ReactNode }) {
   return (
     <ShopContext.Provider value={shop}>
       <SidebarProvider>
+        <SkipLink />
         <BarberSidebar shop={shop} />
         <SidebarInset className="min-w-0 bg-background">
           <MobileTopBar name={shop.name} />
-          <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-10">
+          <main
+            id="main"
+            tabIndex={-1}
+            className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 outline-none sm:px-6 lg:py-10"
+          >
             <VerifyEmailBanner variant="inline" />
             <ShopStatusBanner shop={shop} />
             {children}
-          </div>
+          </main>
         </SidebarInset>
       </SidebarProvider>
     </ShopContext.Provider>

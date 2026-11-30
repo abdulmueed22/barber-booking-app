@@ -44,7 +44,7 @@ export function OpenStatus({
     <p
       className={cn(
         'inline-flex items-center gap-1.5 text-sm font-medium',
-        isOpen ? 'text-success' : 'text-muted-foreground',
+        isOpen ? 'text-success-text' : 'text-muted-foreground',
         className,
       )}
     >
