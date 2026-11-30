@@ -8,13 +8,24 @@ import {
   verifyEmailSchema,
 } from '@barber/shared';
 import { Router, type RequestHandler } from 'express';
+import { env } from '../../config/env';
 import { db } from '../../db/client';
 import { logger } from '../../lib/logger';
 import { authenticate, authorize } from '../../middleware/auth';
 import { createRateLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
+import { createGoogleOAuth, type GoogleOAuth } from '../../lib/google-oauth';
 import { createAuthController } from './controller';
+import { createGoogleController, googleStartQuerySchema } from './google-controller';
 import { createAuthService, type AuthServiceDeps } from './service';
+
+/** Real Google client when both env vars are set, else null (feature off; task 11.6). */
+export function envGoogle(): GoogleOAuth | null {
+  const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = env;
+  return GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET
+    ? createGoogleOAuth({ clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET })
+    : null;
+}
 
 const noStore: RequestHandler = (_req, res, next) => {
   res.set('Cache-Control', 'no-store');
@@ -22,9 +33,19 @@ const noStore: RequestHandler = (_req, res, next) => {
 };
 
 /** Mounted at /api/v1/auth. A new router (and new rate limiters) per app, so tests stay isolated. */
-export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
+export function authRoutes(
+  deps: Partial<AuthServiceDeps> & { google?: GoogleOAuth | null } = {},
+): Router {
   const router = Router();
-  const controller = createAuthController(createAuthService({ db, logger, ...deps }));
+  const { google = envGoogle(), ...serviceDeps } = deps;
+  const service = createAuthService({ db, logger, ...serviceDeps });
+  const controller = createAuthController(service);
+  const googleController = createGoogleController({
+    google,
+    service,
+    logger,
+    ...(serviceDeps.appUrl ? { appUrl: serviceDeps.appUrl } : {}),
+  });
 
   // NFR-03: 10 attempts per minute per IP. The limiter runs before validation, so every request counts.
   const loginLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
@@ -80,5 +101,15 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
     controller.verifyEmail,
   );
   router.post('/resend-verification', authenticate, resendLimiter, controller.resendVerification);
+  // Task 11.6: Google sign-in. Start and callback share the login limit (NFR-03).
+  const googleLimiter = createRateLimiter({ windowMs: 60_000, limit: 10 });
+  router.get('/providers', googleController.providers);
+  router.get(
+    '/google',
+    googleLimiter,
+    validate({ query: googleStartQuerySchema }),
+    googleController.start,
+  );
+  router.get('/google/callback', googleLimiter, googleController.callback);
   return router;
 }

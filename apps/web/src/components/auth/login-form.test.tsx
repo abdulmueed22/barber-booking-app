@@ -143,4 +143,18 @@ describe('LoginForm', () => {
       '/register',
     );
   });
+
+  it('shows the google_admin message from the Google callback', () => {
+    search.params = new URLSearchParams('error=google_admin');
+    renderWithClient(<LoginForm />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Admin accounts sign in with email and password.',
+    );
+  });
+
+  it('ignores an unknown error code', () => {
+    search.params = new URLSearchParams('error=<script>');
+    renderWithClient(<LoginForm />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

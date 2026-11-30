@@ -64,7 +64,7 @@ export async function insertUser(db: DbOrTx, user: NewUser): Promise<PublicUserR
 export async function findCredentialsByEmail(
   db: DbOrTx,
   email: string,
-): Promise<(PublicUserRow & { passwordHash: string }) | undefined> {
+): Promise<(PublicUserRow & { passwordHash: string | null }) | undefined> {
   const [row] = await db
     .select({ ...publicUserColumns, passwordHash: users.passwordHash })
     .from(users)
@@ -77,7 +77,7 @@ export async function findCredentialsByEmail(
 export async function findPasswordHashById(
   db: DbOrTx,
   id: string,
-): Promise<{ passwordHash: string; isActive: boolean } | undefined> {
+): Promise<{ passwordHash: string | null; isActive: boolean } | undefined> {
   const [row] = await db
     .select({ passwordHash: users.passwordHash, isActive: users.isActive })
     .from(users)
@@ -91,6 +91,73 @@ export async function findPublicUserById(
   id: string,
 ): Promise<PublicUserRow | undefined> {
   const [row] = await db.select(publicUserColumns).from(users).where(eq(users.id, id)).limit(1);
+  return row;
+}
+
+/** A user with their linked Google id, for Google sign-in (task 11.6). */
+export type GoogleCandidate = PublicUserRow & { googleSub: string | null };
+
+export async function findUserByGoogleSub(
+  db: DbOrTx,
+  sub: string,
+): Promise<GoogleCandidate | undefined> {
+  const [row] = await db
+    .select({ ...publicUserColumns, googleSub: users.googleSub })
+    .from(users)
+    .where(eq(users.googleSub, sub))
+    .limit(1);
+  return row;
+}
+
+/** Locks the row, so two parallel sign-ins cannot both link or both create. */
+export async function findUserByEmailForUpdate(
+  db: DbOrTx,
+  email: string,
+): Promise<GoogleCandidate | undefined> {
+  const [row] = await db
+    .select({ ...publicUserColumns, googleSub: users.googleSub })
+    .from(users)
+    .where(sql`lower(${users.email}) = ${email.toLowerCase()}`)
+    .limit(1)
+    .for('update');
+  return row;
+}
+
+/** Links a Google id to an existing account; Google has verified the email. Keeps an existing avatar. */
+export async function linkGoogleAccount(
+  db: DbOrTx,
+  id: string,
+  google: { sub: string; picture: string | null },
+): Promise<PublicUserRow> {
+  const [row] = await db
+    .update(users)
+    .set({
+      googleSub: google.sub,
+      emailVerified: true,
+      avatarUrl: sql`coalesce(${users.avatarUrl}, ${google.picture})`,
+      updatedAt: sql`now()`,
+    })
+    .where(eq(users.id, id))
+    .returning(publicUserColumns);
+  if (!row) throw new Error('linkGoogleAccount: user vanished');
+  return row;
+}
+
+export async function insertGoogleUser(
+  db: DbOrTx,
+  user: {
+    name: string;
+    email: string;
+    role: 'customer' | 'barber';
+    googleSub: string;
+    avatarUrl: string | null;
+  },
+): Promise<PublicUserRow> {
+  const [row] = await db
+    .insert(users)
+    .values({ ...user, passwordHash: null, emailVerified: true })
+    .returning(publicUserColumns);
+  if (!row) throw new Error('insertGoogleUser returned no row');
   return row;
 }
 

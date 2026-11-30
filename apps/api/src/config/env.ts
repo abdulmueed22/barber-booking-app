@@ -75,6 +75,9 @@ const envObject = z.object({
   EMBEDDING_DIM: z.coerce.number().int().default(EMBEDDING_DIMENSIONS),
   /** Best cosine similarity below this answers "I don't know" (ARCHITECTURE §11). */
   CHAT_MIN_SIMILARITY: z.coerce.number().min(0).max(1).default(0.55),
+  /** Google sign-in (task 11.6, OAuth web client). Both or neither; empty = the feature is off. */
+  GOOGLE_CLIENT_ID: optionalString,
+  GOOGLE_CLIENT_SECRET: optionalString,
 });
 
 const SMTP_KEYS = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS'] as const;
@@ -93,6 +96,15 @@ export const envSchema = envObject.superRefine((value, ctx) => {
         message: 'Set all three Cloudinary variables or none',
       });
     }
+  }
+  if ((value.GOOGLE_CLIENT_ID === undefined) !== (value.GOOGLE_CLIENT_SECRET === undefined)) {
+    const missing =
+      value.GOOGLE_CLIENT_ID === undefined ? 'GOOGLE_CLIENT_ID' : 'GOOGLE_CLIENT_SECRET';
+    ctx.addIssue({
+      code: 'custom',
+      path: [missing],
+      message: 'Set both Google sign-in variables or neither',
+    });
   }
   if (value.NODE_ENV === 'production' && value.NOMINATIM_USER_AGENT === undefined) {
     ctx.addIssue({

@@ -53,7 +53,7 @@ async function hashOf(id: string) {
     .select({ passwordHash: users.passwordHash })
     .from(users)
     .where(eq(users.id, id));
-  return row!.passwordHash;
+  return row!.passwordHash!;
 }
 
 describe.skipIf(!runDbTests)('POST /api/v1/auth/change-password (real database)', () => {

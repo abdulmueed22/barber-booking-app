@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { FormAlert } from '@/components/auth/form-alert';
+import { GOOGLE_ERRORS, GoogleSignIn } from '@/components/auth/google-button';
 import { PasswordInput } from '@/components/auth/password-input';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -21,9 +22,13 @@ const linkClass =
 
 export function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get('next');
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next');
   const login = useLogin();
-  const [formError, setFormError] = useState<string | null>(null);
+  // Task 11.6: a refused Google sign-in comes back as ?error=…
+  const [formError, setFormError] = useState<string | null>(
+    () => GOOGLE_ERRORS[searchParams.get('error') ?? ''] ?? null,
+  );
   const [navigating, setNavigating] = useState(false);
 
   const form = useForm<LoginInput, unknown, LoginBody>({
@@ -57,6 +62,7 @@ export function LoginForm() {
   return (
     <form onSubmit={(event) => void onSubmit(event)} noValidate className="flex flex-col gap-6">
       {formError && <FormAlert message={formError} />}
+      <GoogleSignIn next={next} />
 
       <FieldGroup className="gap-5">
         <Field data-invalid={!!errors.email}>

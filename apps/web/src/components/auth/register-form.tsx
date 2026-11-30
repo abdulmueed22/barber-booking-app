@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { FormAlert } from '@/components/auth/form-alert';
+import { GoogleSignIn } from '@/components/auth/google-button';
 import { PasswordInput } from '@/components/auth/password-input';
 import { RoleChoice } from '@/components/auth/role-choice';
 import { Button } from '@/components/ui/button';
@@ -83,6 +84,8 @@ export function RegisterForm() {
         name="role"
         render={({ field }) => <RoleChoice value={field.value} onChange={field.onChange} />}
       />
+
+      <GoogleSignIn next={next} role={role} />
 
       <FieldGroup className="gap-5">
         <Field data-invalid={!!errors.name}>

@@ -79,6 +79,9 @@ export const ERROR_CODES = [
   'KB_FILE_TOO_LARGE',
   'KB_EMPTY',
   'KB_BUSY',
+  // Phase 11 (Google sign-in)
+  'NO_PASSWORD',
+  'GOOGLE_DISABLED',
   'KB_NOT_FOUND',
   'MESSAGE_NOT_FOUND',
   'NOT_RATABLE',

@@ -44,6 +44,7 @@ import { publicShopRoutes } from './modules/shops/public-routes';
 import { shopRoutes } from './modules/shops/routes';
 import { staffRoutes } from './modules/staff/routes';
 import { uploadRoutes } from './modules/uploads/routes';
+import type { GoogleOAuth } from './lib/google-oauth';
 
 export type AppDeps = {
   pingDb: () => Promise<void>;
@@ -67,6 +68,8 @@ export type AppDeps = {
   emailSender?: EmailSender;
   /** Phase 10 chatbot: models, ingestion and shop indexer. Default: disabled (tests opt in); server.ts passes it. */
   chat?: ChatRuntime;
+  /** Task 11.6: Google sign-in client. Default: from GOOGLE_CLIENT_ID/SECRET; `null` = off. Tests pass a fake. */
+  google?: GoogleOAuth | null;
 };
 
 /** One geocoder per process, so the 1 request per second queue and the cache are shared. */
@@ -142,6 +145,7 @@ export function createApp(deps: AppDeps = defaultDeps): Express {
     authRoutes({
       emailSender: deps.emailSender ?? envEmailSender(),
       ...(deps.deliverResetLink ? { deliverResetLink: deps.deliverResetLink } : {}),
+      ...(deps.google !== undefined ? { google: deps.google } : {}),
     }),
   );
 

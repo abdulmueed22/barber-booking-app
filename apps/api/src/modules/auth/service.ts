@@ -13,6 +13,7 @@ import type { Db, DbOrTx } from '../../db/client';
 import { env } from '../../config/env';
 import { createEmailSender, type EmailSender } from '../../lib/email';
 import { AppError } from '../../lib/errors';
+import type { GoogleProfile } from '../../lib/google-oauth';
 import { getDummyHash, hashPassword, verifyPassword } from '../../lib/password';
 import {
   REFRESH_TOKEN_TTL_MS,
@@ -33,6 +34,19 @@ export type SessionResult = { user: AuthUser; session: Session };
 
 export const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 export const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** Why a Google sign-in was refused; the callback turns it into `/login?error=…` (task 11.6). */
+export type GoogleRefusal =
+  'google_email_unverified' | 'google_admin' | 'account_disabled' | 'google_failed';
+
+export class GoogleSignInRefused extends Error {
+  override name = 'GoogleSignInRefused';
+  constructor(public readonly reason: GoogleRefusal) {
+    super(reason);
+  }
+}
+
+export type GoogleSignInResult = SessionResult & { outcome: 'signed_in' | 'linked' | 'created' };
 
 export type AuthServiceDeps = {
   db: Db;
@@ -168,7 +182,11 @@ export function createAuthService({
   async function login(body: LoginBody): Promise<SessionResult> {
     const found = await repo.findCredentialsByEmail(db, body.email);
     // Compare even for an unknown email, so timing does not reveal which emails exist.
+    // A Google-only account has no password: same answer as a wrong one, no hint (task 11.6).
     const ok = await verifyPassword(body.password, found?.passwordHash ?? (await getDummyHash()));
+    if (found && found.passwordHash === null) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
+    }
     if (!found || !ok) {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
     }
@@ -252,6 +270,60 @@ export function createAuthService({
    * Always resolves the same way, whether or not the email exists (no account enumeration).
    * Active users get a new 30-minute link; older unused links stop working.
    */
+  /**
+   * Google sign-in (task 11.6, spec rule 3): the Google id first, then a verified email links the existing account,
+   * else a new customer or barber. Admins never sign in with Google (spec §6 Q7).
+   */
+  async function googleSignIn(
+    profile: GoogleProfile,
+    role: 'customer' | 'barber',
+  ): Promise<GoogleSignInResult> {
+    if (!profile.emailVerified) throw new GoogleSignInRefused('google_email_unverified');
+    const attempt = () =>
+      db.transaction(async (tx) => {
+        let outcome: GoogleSignInResult['outcome'] = 'signed_in';
+        let user: repo.PublicUserRow | undefined = await repo.findUserByGoogleSub(tx, profile.sub);
+        if (!user) {
+          const byEmail = await repo.findUserByEmailForUpdate(tx, profile.email);
+          if (byEmail?.googleSub && byEmail.googleSub !== profile.sub) {
+            // The email belongs to an account linked to another Google id.
+            throw new GoogleSignInRefused('google_failed');
+          }
+          if (byEmail) {
+            if (byEmail.role === 'admin') throw new GoogleSignInRefused('google_admin');
+            if (!byEmail.isActive) throw new GoogleSignInRefused('account_disabled');
+            user = await repo.linkGoogleAccount(tx, byEmail.id, profile);
+            outcome = 'linked';
+          } else {
+            user = await repo.insertGoogleUser(tx, {
+              name: profile.name,
+              email: profile.email,
+              role,
+              googleSub: profile.sub,
+              avatarUrl: profile.picture,
+            });
+            outcome = 'created';
+          }
+        }
+        if (user.role === 'admin') throw new GoogleSignInRefused('google_admin');
+        if (!user.isActive) throw new GoogleSignInRefused('account_disabled');
+        await repo.touchLastLogin(tx, user.id);
+        return { user: repo.toAuthUser(user), session: await issueSession(tx, user), outcome };
+      });
+    try {
+      return await attempt();
+    } catch (error) {
+      // Two first sign-ins at once: the loser hits the unique email or Google id; the retry finds the row.
+      if (
+        isUniqueViolation(error, 'users_email_unique') ||
+        isUniqueViolation(error, 'users_google_sub_unique')
+      ) {
+        return attempt();
+      }
+      throw error;
+    }
+  }
+
   async function forgotPassword(body: ForgotPasswordBody): Promise<void> {
     const found = await repo.findCredentialsByEmail(db, body.email);
     if (!found || !found.isActive) return;
@@ -299,6 +371,12 @@ export function createAuthService({
   async function changePassword(userId: string, body: ChangePasswordBody): Promise<Session> {
     const found = await repo.findPasswordHashById(db, userId);
     if (!found || !found.isActive) throw unauthorized();
+    if (found.passwordHash === null) {
+      throw new AppError(400, 'NO_PASSWORD', 'This account signs in with Google', {
+        formErrors: ['This account signs in with Google. Use "Forgot password" to add a password.'],
+        fieldErrors: {},
+      });
+    }
     if (!(await verifyPassword(body.currentPassword, found.passwordHash))) {
       throw new AppError(400, 'WRONG_PASSWORD', 'Your current password is incorrect', {
         formErrors: [],
@@ -322,6 +400,7 @@ export function createAuthService({
     logout,
     me,
     updateProfile,
+    googleSignIn,
     forgotPassword,
     resetPassword,
     changePassword,

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   index,
   pgTable,
   text,
@@ -20,8 +21,10 @@ export const users = pgTable(
     name: varchar({ length: 100 }).notNull(),
     email: varchar({ length: 254 }).notNull(),
     phone: varchar({ length: 20 }),
-    /** Never select this column by default in repositories. */
-    passwordHash: text().notNull(),
+    /** Never select this column by default in repositories. Null for a Google-only account (task 11.6). */
+    passwordHash: text(),
+    /** Google account id (`sub` claim) once the user signs in with Google (task 11.6). */
+    googleSub: varchar({ length: 255 }),
     role: userRole().notNull().default('customer'),
     avatarUrl: text(),
     isActive: boolean().notNull().default(true),
@@ -31,7 +34,11 @@ export const users = pgTable(
   },
   (t) => [
     uniqueIndex('users_email_unique').on(sql`lower(${t.email})`),
+    uniqueIndex('users_google_sub_unique')
+      .on(t.googleSub)
+      .where(sql`${t.googleSub} IS NOT NULL`),
     index('users_role_idx').on(t.role),
+    check('users_has_credential', sql`password_hash IS NOT NULL OR google_sub IS NOT NULL`),
   ],
 );
 
