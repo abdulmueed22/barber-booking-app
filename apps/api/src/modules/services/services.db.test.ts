@@ -128,6 +128,35 @@ describe.skipIf(!runDbTests)('services routes (real database)', () => {
     expect(itemOf(res)).toMatchObject({ isActive: false, name: 'Skin fade', price: 1200 });
   });
 
+  it('update keeps a retired category', async () => {
+    const { user } = await barberWithShop();
+    const created = itemOf(await create(user, { categoryId: activeCategoryId }));
+    await db.update(categories).set({ isActive: false }).where(eq(categories.id, activeCategoryId));
+    try {
+      const res = await request(testApp())
+        .patch(`/api/v1/barber/services/${created.id}`)
+        .set('Cookie', user.cookie)
+        .send({ name: 'Renamed', categoryId: activeCategoryId });
+      expect(res.status).toBe(200);
+      expect(itemOf(res)).toMatchObject({ name: 'Renamed', categoryId: activeCategoryId });
+    } finally {
+      await db
+        .update(categories)
+        .set({ isActive: true })
+        .where(eq(categories.id, activeCategoryId));
+    }
+  });
+
+  it('update cannot switch to a retired category', async () => {
+    const { user } = await barberWithShop();
+    const created = itemOf(await create(user, { categoryId: activeCategoryId }));
+    const res = await request(testApp())
+      .patch(`/api/v1/barber/services/${created.id}`)
+      .set('Cookie', user.cookie)
+      .send({ categoryId: inactiveCategoryId });
+    expect(res.status).toBe(400);
+  });
+
   it('patch with only a name keeps the service visible', async () => {
     const { user } = await barberWithShop();
     const created = itemOf(await create(user, { isActive: false }));

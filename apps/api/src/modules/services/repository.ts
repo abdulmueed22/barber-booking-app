@@ -44,7 +44,7 @@ export async function listServiceItems(
 export async function serviceRows(db: DbOrTx, ids: readonly string[]) {
   if (ids.length === 0) return [];
   return db
-    .select({ id: services.id, shopId: services.shopId })
+    .select({ id: services.id, shopId: services.shopId, categoryId: services.categoryId })
     .from(services)
     .where(inArray(services.id, [...ids]));
 }

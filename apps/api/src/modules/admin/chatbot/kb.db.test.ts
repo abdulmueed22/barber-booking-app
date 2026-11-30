@@ -2,10 +2,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AdminKbDocument, AdminKbList } from '@barber/shared';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { db } from '../../../db/client';
+import { db, pool } from '../../../db/client';
 import { adminLogs, documentChunks, kbDocuments } from '../../../db/schema';
 import { LlmUnavailableError } from '../../../lib/llm';
 import { createFakeLlm } from '../../../lib/llm-fake';
@@ -286,17 +286,17 @@ describe.skipIf(!runDbTests)('admin knowledge base (real database)', () => {
     const liveId = (first.body as AdminKbDocument).id;
     // The row disappears while its embeddings are computed (e.g. deleted as stuck).
     const base = createFakeLlm();
-    let newId = '';
     const racing = runtime({
       overrides: {
+        // Embedding can start before the 202 reaches the test, so find the new row here, not via the response.
         embedDocuments: async (texts) => {
-          await db.delete(kbDocuments).where(eq(kbDocuments.id, newId));
+          await db.delete(kbDocuments).where(ne(kbDocuments.id, liveId));
           return base.embedDocuments(texts);
         },
       },
     });
     const second = await upload(racing, Buffer.from('Replacement text.'), 'new.txt');
-    newId = (second.body as AdminKbDocument).id;
+    const newId = (second.body as AdminKbDocument).id;
     await racing.indexer.drain();
     expect(await allKb()).toEqual([{ id: liveId, status: 'indexed', title: 'live' }]);
     expect(await kbChunkSources()).toEqual([liveId]);
@@ -336,6 +336,41 @@ describe.skipIf(!runDbTests)('admin knowledge base (real database)', () => {
     expect(await kbChunkSources()).toEqual([id]);
     const after = await request(testApp()).get('/api/v1/kb/help');
     expect((after.body as { data: { id: string }[] }).data.map((d) => d.id)).toContain(id);
+  });
+
+  it('carry-over fix: delete of a stuck document waits for the indexing transaction', async () => {
+    const [row] = await db
+      .insert(kbDocuments)
+      .values({
+        title: 'Stuck',
+        content: 'x',
+        status: 'processing',
+        updatedAt: new Date(Date.now() - 20 * 60_000),
+      })
+      .returning({ id: kbDocuments.id });
+    // Another connection holds the row lock, like a late indexing transaction marking it indexed.
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT id FROM kb_documents WHERE id = $1 FOR UPDATE', [row!.id]);
+      let settled = false;
+      const pending = request(testApp({ chat: runtime() }))
+        .delete(`/api/v1/admin/chatbot/kb/${row!.id}`)
+        .set('Cookie', admin.cookie)
+        .then((res) => {
+          settled = true;
+          return res;
+        });
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(settled).toBe(false);
+      await client.query('COMMIT');
+      const res = await pending;
+      expect(res.status).toBe(204);
+      expect(await allKb()).toHaveLength(0);
+    } finally {
+      await client.query('ROLLBACK').catch(() => undefined);
+      client.release();
+    }
   });
 
   it('delete removes the row and its chunks; 404 the second time', async () => {

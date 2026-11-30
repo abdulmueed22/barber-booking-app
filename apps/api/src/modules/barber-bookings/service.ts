@@ -100,8 +100,7 @@ export function createBarberBookingService({
 
   /** `GET /barber/bookings/calendar` (spec 6.1 rule 4). */
   async function calendar(userId: string, q: BarberCalendarQuery): Promise<BarberCalendar> {
-    const own = await getOwnShop(db, userId);
-    const shop = await loadOwnShopForSlots(db, own.id);
+    const shop = await loadOwnShopForSlots(db, userId);
     if (!shop) throw noShop();
     const from = q.view === 'week' ? mondayOf(q.date) : q.date;
     const to = q.view === 'week' ? addDaysIso(from, 6) : from;
@@ -199,12 +198,11 @@ export function createBarberBookingService({
   /** `POST /barber/bookings/walk-in` (spec 6.4). Confirmed at once, no customer, no events. */
   async function createWalkIn(userId: string, body: CreateWalkInBody): Promise<BarberBooking> {
     const at = now();
-    const own = await getOwnShop(db, userId);
-    if (own.status !== 'approved') {
+    const shop = await loadOwnShopForSlots(db, userId);
+    if (!shop) throw noShop();
+    if (shop.status !== 'approved') {
       throw new AppError(409, 'INVALID_SHOP_STATUS', 'Walk-ins open once your shop is approved');
     }
-    const shop = await loadOwnShopForSlots(db, own.id);
-    if (!shop) throw noShop();
     const inputs = await resolveBookingInputs(db, shop.id, body.serviceIds, body.staffId);
 
     const start = new Date(body.startsAt);

@@ -40,13 +40,8 @@ describe.skipIf(!runDbTests)('booking events wiring (real database)', () => {
 
   it('POST /bookings answers 201 while a never-resolving sender is pending', async () => {
     const customer = await createTestUser(PREFIX, 'customer', 'Patient Customer');
-    let calls = 0;
-    const hanging: EmailSender = {
-      send: () => {
-        calls += 1;
-        return new Promise<void>(() => {});
-      },
-    };
+    // Every send hangs forever; the 201 within the timeout proves the request never waits for email.
+    const hanging: EmailSender = { send: () => new Promise<void>(() => {}) };
     const { app } = appWith(hanging);
 
     const res = await request(app)
@@ -56,8 +51,6 @@ describe.skipIf(!runDbTests)('booking events wiring (real database)', () => {
       .timeout(10_000);
 
     expect(res.status).toBe(201);
-    // The job may or may not have reached the sender yet; either way the request did not wait for it.
-    expect(calls).toBeLessThanOrEqual(2);
   });
 
   it('the memory sender holds both emails after drain()', async () => {

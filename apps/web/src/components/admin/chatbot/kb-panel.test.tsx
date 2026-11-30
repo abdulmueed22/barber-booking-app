@@ -105,6 +105,29 @@ describe('KbPanel', () => {
     expect(await screen.findByText('Live FAQ')).toBeInTheDocument();
   });
 
+  it('carry-over fix: the current knowledge base shows the live document while it re-indexes', async () => {
+    vi.mocked(api.get).mockImplementation((path: string) =>
+      Promise.resolve(
+        path.startsWith('/api/v1/admin/chatbot/stats')
+          ? {
+              enabled: true,
+              available: true,
+              kbDocuments: { indexed: 0, processing: 1, failed: 0 },
+              shopsIndexed: 6,
+            }
+          : path.includes('status=indexed')
+            ? { data: [], meta: { page: 1, limit: 20, total: 0 } }
+            : {
+                data: [doc({ title: 'Re-indexing FAQ', status: 'processing', chunkCount: 9 })],
+                meta: { page: 1, limit: 20, total: 1 },
+              },
+      ),
+    );
+    renderWithClient(<KbPanel />);
+    expect((await screen.findAllByText('Re-indexing FAQ')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('None yet')).not.toBeInTheDocument();
+  });
+
   it('shows the empty state', async () => {
     mockApi([]);
     renderWithClient(<KbPanel />);

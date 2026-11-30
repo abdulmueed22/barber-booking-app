@@ -1,4 +1,4 @@
-import { ACTIVE_BOOKING_STATUSES, type ShopHoursDay } from '@barber/shared';
+import { ACTIVE_BOOKING_STATUSES, type ShopHoursDay, type ShopStatus } from '@barber/shared';
 import { and, asc, countDistinct, eq, gt, inArray, lt, ne, sql } from 'drizzle-orm';
 import type { DbOrTx } from '../../db/client';
 import { bookings, services, shops, staff, staffServices, timeOff, users } from '../../db/schema';
@@ -64,13 +64,22 @@ export async function loadShopForSlots(db: DbOrTx, shopId: string): Promise<Slot
   return row ? toSlotShop(row) : undefined;
 }
 
-/** The same shape for the barber's own shop, whatever its status (walk-ins, calendar; spec 6.1, 6.4). */
+/**
+ * The same shape for the barber's own shop (looked up by owner), whatever its status, plus that status
+ * (walk-ins, calendar; spec 6.1, 6.4). One query instead of `getOwnShop` + a second load (Phase 6 review).
+ */
 export async function loadOwnShopForSlots(
   db: DbOrTx,
-  shopId: string,
-): Promise<SlotShop | undefined> {
-  const [row] = await db.select(slotShopColumns).from(shops).where(eq(shops.id, shopId)).limit(1);
-  return row ? toSlotShop(row) : undefined;
+  ownerId: string,
+): Promise<(SlotShop & { status: ShopStatus }) | undefined> {
+  const [row] = await db
+    .select({ ...slotShopColumns, status: shops.status })
+    .from(shops)
+    .where(eq(shops.ownerId, ownerId))
+    .limit(1);
+  if (!row) return undefined;
+  const { status, ...rest } = row;
+  return { ...toSlotShop(rest), status };
 }
 
 export type ServiceRow = {

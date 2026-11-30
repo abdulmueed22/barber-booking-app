@@ -65,8 +65,10 @@ export function createServicesService({ db }: { db: Db }) {
 
   async function update(userId: string, id: string, body: UpdateServiceBody): Promise<ServiceItem> {
     const shop = await getOwnShop(db, userId);
-    assertOwned(await repo.serviceRows(db, [id]), [id], shop.id, 'Service');
-    await checkCategory(db, body.categoryId);
+    const rows = await repo.serviceRows(db, [id]);
+    assertOwned(rows, [id], shop.id, 'Service');
+    // A category an admin retired may stay on the service; only switching to one is refused (Phase 9 review).
+    if (body.categoryId !== rows[0]?.categoryId) await checkCategory(db, body.categoryId);
     await repo.updateService(db, id, body);
     return one(shop.id, id);
   }

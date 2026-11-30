@@ -3,6 +3,13 @@ import { durationMinSchema, moneySchema, personNameSchema, uuidSchema } from './
 
 const hasAnyKey = (value: object) => Object.values(value).some((v) => v !== undefined);
 
+/** A list of ids where each id appears once (duplicates were a 409 from the DB before; Phase 3 review). */
+const uniqueIds = (max: number) =>
+  z
+    .array(uuidSchema)
+    .max(max)
+    .refine((ids) => new Set(ids).size === ids.length, 'Each id may appear once');
+
 const serviceNameSchema = z
   .string('Enter the service name')
   .trim()
@@ -19,7 +26,7 @@ export const createServiceSchema = z
     price: moneySchema,
     isActive: z.boolean().default(true),
     /** Staff who offer it. Left out = every active staff member (spec 3.5 rule 2). */
-    staffIds: z.array(uuidSchema).max(50).optional(),
+    staffIds: uniqueIds(50).optional(),
   })
   .strict();
 
@@ -53,7 +60,7 @@ export type ReorderBody = z.output<typeof reorderSchema>;
 export const createStaffSchema = z
   .object({
     name: personNameSchema,
-    serviceIds: z.array(uuidSchema).max(200).default([]),
+    serviceIds: uniqueIds(200).default([]),
     photoPublicId: z.string().min(1).max(255).nullable().optional(),
   })
   .strict();
@@ -61,7 +68,7 @@ export const createStaffSchema = z
 export const updateStaffSchema = z
   .object({
     name: personNameSchema.optional(),
-    serviceIds: z.array(uuidSchema).max(200).optional(),
+    serviceIds: uniqueIds(200).optional(),
     photoPublicId: z.string().min(1).max(255).nullable().optional(),
     isActive: z.boolean().optional(),
   })

@@ -27,13 +27,22 @@ export function createReminderService({
   logger,
   now = () => new Date(),
 }: ReminderServiceDeps) {
-  async function sendOne(window: ReminderWindow, bookingId: string): Promise<boolean> {
+  async function sendOne(
+    window: ReminderWindow,
+    bookingId: string,
+    at: Date,
+  ): Promise<'sent' | 'skipped' | 'failed'> {
     try {
       const [booking, parties] = await Promise.all([
         findBooking(db, bookingId),
         findBookingParties(db, bookingId),
       ]);
       if (!booking || !parties?.customer) throw new Error('booking_or_customer_missing');
+      // Cancelled (or otherwise changed) between the claim and now: nothing to remind (Phase 8 review).
+      if (booking.status !== 'confirmed') {
+        logger.info({ event: 'reminder_skipped', bookingId, window }, 'reminder_skipped');
+        return 'skipped';
+      }
       await email.send({
         to: parties.customer.email,
         ...reminderEmail({
@@ -51,9 +60,10 @@ export function createReminderService({
           services: booking.services.map((s) => s.name),
           totalPrice: booking.totalPrice,
           appUrl,
+          sentAt: at.toISOString(),
         }),
       });
-      return true;
+      return 'sent';
     } catch (error) {
       logger.error(
         {
@@ -64,15 +74,17 @@ export function createReminderService({
         },
         'reminder_failed',
       );
-      return false;
+      return 'failed';
     }
   }
 
   async function runWindow(window: ReminderWindow, at: Date) {
     const ids = await claimDueReminders(db, window, at);
-    const results = await Promise.all(ids.map((id) => sendOne(window, id)));
-    const sent = results.filter(Boolean).length;
-    return { sent, failed: results.length - sent };
+    const results = await Promise.all(ids.map((id) => sendOne(window, id, at)));
+    return {
+      sent: results.filter((r) => r === 'sent').length,
+      failed: results.filter((r) => r === 'failed').length,
+    };
   }
 
   async function run(): Promise<ReminderRunResult> {
@@ -84,7 +96,7 @@ export function createReminderService({
     return result;
   }
 
-  return { run };
+  return { run, sendOne };
 }
 
 export type ReminderService = ReturnType<typeof createReminderService>;

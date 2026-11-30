@@ -202,14 +202,25 @@ export async function updateKbChunkMetadata(
     WHERE source_type = 'kb' AND source_id = ${id}`);
 }
 
-export async function deleteKb(tx: DbOrTx, id: string): Promise<{ title: string } | undefined> {
+/** Row lock: waits for an indexing transaction that is marking this document right now (Phase 10 review). */
+export async function lockKbRow(tx: DbOrTx, id: string): Promise<void> {
   await tx
-    .delete(documentChunks)
-    .where(and(eq(documentChunks.sourceType, 'kb'), eq(documentChunks.sourceId, id)));
+    .select({ id: kbDocuments.id })
+    .from(kbDocuments)
+    .where(eq(kbDocuments.id, id))
+    .for('update');
+}
+
+/** The row goes first, so a late indexing transaction finds it gone and rolls back; then its chunks. */
+export async function deleteKb(tx: DbOrTx, id: string): Promise<{ title: string } | undefined> {
   const [row] = await tx
     .delete(kbDocuments)
     .where(eq(kbDocuments.id, id))
     .returning({ title: kbDocuments.title });
+  if (!row) return undefined;
+  await tx
+    .delete(documentChunks)
+    .where(and(eq(documentChunks.sourceType, 'kb'), eq(documentChunks.sourceId, id)));
   return row;
 }
 

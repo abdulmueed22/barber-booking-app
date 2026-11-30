@@ -158,6 +158,7 @@ export function createAdminChatbotService({
   async function remove(adminId: string, id: string): Promise<void> {
     await db.transaction(async (tx) => {
       await repo.lockKbUploads(tx);
+      await repo.lockKbRow(tx, id);
       // A document being indexed cannot be deleted (unless stuck): its indexing would then replace the live one.
       if (await repo.isIndexing(tx, id)) throw kbBusy();
       const deleted = await repo.deleteKb(tx, id);

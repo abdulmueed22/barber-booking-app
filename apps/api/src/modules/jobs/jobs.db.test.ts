@@ -11,6 +11,8 @@ import { runDbTests } from '../../test/db';
 import { createPublicShop, testApp, type PublicShopFixture } from '../../test/shops';
 import { createTestUser, deleteTestUsers, type TestUser } from '../../test/users';
 import { moveBooking } from '../bookings/repository';
+import { logger } from '../../lib/logger';
+import { createReminderService } from './reminders-service';
 
 const PREFIX = 'test+jobs-';
 const SECRET = 'jobs-test-secret-0123456789';
@@ -100,7 +102,8 @@ describe.skipIf(!runDbTests)('POST /jobs/reminders (real database)', () => {
     expect(res.body).toEqual({ sent24h: 1, sent1h: 0, failed: 0 });
     expect(sender.sent).toHaveLength(1);
     expect(sender.sent[0]?.to).toBe(customer.email);
-    expect(sender.sent[0]?.subject).toMatch(/^Reminder: your booking tomorrow/);
+    // 06:00 UTC + 10 h = 9:00 PM the same Karachi day (Phase 8 review: shop-local day wording).
+    expect(sender.sent[0]?.subject).toBe('Reminder: your booking today at 9:00 PM');
     expect(sender.sent[0]?.text).toContain('openstreetmap.org');
     const [row] = await db
       .select({ at: bookings.reminder24hSentAt })
@@ -222,5 +225,27 @@ describe.skipIf(!runDbTests)('POST /jobs/reminders (real database)', () => {
     expect(first.body).toEqual({ sent24h: 0, sent1h: 0, failed: 1 });
     expect(second.body).toEqual({ sent24h: 0, sent1h: 0, failed: 0 });
     expect(sender.sent).toHaveLength(0);
+  });
+  it('carry-over fix: a booking cancelled after its claim is skipped, not sent or failed', async () => {
+    const now = freshNow();
+    const id = await book(new Date(now.getTime() + 5 * HOUR), { status: 'cancelled' });
+    const sender = new MemoryEmailSender();
+    const service = createReminderService({
+      db,
+      email: sender,
+      appUrl: 'http://localhost:3000',
+      logger,
+      now: () => now,
+    });
+    expect(await service.sendOne('24h', id, now)).toBe('skipped');
+    expect(sender.sent).toHaveLength(0);
+  });
+
+  it('carry-over fix: a 24 h reminder for the next shop-local day says tomorrow', async () => {
+    const now = freshNow(); // 06:00 UTC = 11:00 AM Karachi
+    await book(new Date(now.getTime() + 20 * HOUR)); // 02:00 UTC next day = 7:00 AM Karachi
+    const sender = new MemoryEmailSender();
+    await run(now, sender);
+    expect(sender.sent[0]?.subject).toBe('Reminder: your booking tomorrow at 7:00 AM');
   });
 });

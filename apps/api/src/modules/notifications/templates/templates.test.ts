@@ -3,7 +3,7 @@ import type { RenderedEmail } from '../../../lib/email';
 import type { BookingDetail } from '@barber/shared';
 import { passwordResetEmail, verifyEmail } from './auth';
 import { bookingEmail, type BookingEmailKind } from './booking';
-import { reminderEmail } from './reminder';
+import { reminderDay, reminderEmail } from './reminder';
 import {
   shopApprovedEmail,
   shopReactivatedEmail,
@@ -100,6 +100,17 @@ function samples(name: string): Record<string, RenderedEmail> {
     ),
   };
 }
+
+describe('reminderDay', () => {
+  it('words the day by the shop-local date', () => {
+    const tz = 'Asia/Karachi';
+    // Sent 11:00 PM Karachi on 30 Nov.
+    const sent = '2026-11-30T18:00:00.000Z';
+    expect(reminderDay('2026-11-30T18:30:00.000Z', sent, tz)).toBe('today');
+    expect(reminderDay('2026-12-01T05:00:00.000Z', sent, tz)).toBe('tomorrow');
+    expect(reminderDay('2026-12-02T05:00:00.000Z', sent, tz)).toBe('on 02 Dec');
+  });
+});
 
 describe('email templates', () => {
   it('escapes HTML in every field', () => {

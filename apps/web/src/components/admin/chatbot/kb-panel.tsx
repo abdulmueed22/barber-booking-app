@@ -74,8 +74,10 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
   const [pending, setPending] = useState<Pending>(null);
 
   // The live document, whatever filter the table shows.
+  // While the live document re-indexes it is `processing` but its old chunks still answer (Phase 10 review).
   const indexed = useKbDocuments({ status: 'indexed', page: 1 });
-  const current = indexed.data?.data[0];
+  const reindexing = useKbDocuments({ status: 'processing', page: 1 });
+  const current = indexed.data?.data[0] ?? reindexing.data?.data.find((doc) => doc.chunkCount > 0);
   const hasDocs = (overview.data?.kbDocuments.indexed ?? 0) > 0 || !!current;
 
   const columns: DataColumn<AdminKbDocument>[] = [
@@ -174,7 +176,10 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
               <>
                 <span className="font-medium break-words">{current.title}</span>
                 <span className="text-xs text-muted-foreground tabular-nums">
-                  {current.chunkCount} chunks · indexed {adminDateTime(current.updatedAt)}
+                  {current.chunkCount} chunks ·{' '}
+                  {current.status === 'processing'
+                    ? 're-indexing now'
+                    : `indexed ${adminDateTime(current.updatedAt)}`}
                 </span>
               </>
             ) : (
