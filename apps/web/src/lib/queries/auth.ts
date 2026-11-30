@@ -8,6 +8,7 @@ import type {
   MessageResponse,
   RegisterBody,
   ResetPasswordBody,
+  UpdateProfileBody,
   VerifyEmailBody,
 } from '@barber/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,6 +32,17 @@ export function useMe() {
     queryKey: meQueryKey,
     queryFn: fetchMe,
     staleTime: 5 * 60_000,
+  });
+}
+
+/** `PATCH /auth/me` (task 11.7): own name and phone; the cached session user is replaced on success. */
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: UpdateProfileBody) => api.patch<AuthResponse>('/api/v1/auth/me', body),
+    onSuccess: ({ user }) => {
+      queryClient.setQueryData(meQueryKey, user);
+    },
   });
 }
 

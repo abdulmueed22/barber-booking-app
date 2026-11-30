@@ -94,6 +94,20 @@ export async function findPublicUserById(
   return row;
 }
 
+/** Own name and phone (task 11.7). Undefined when the user is gone or inactive. */
+export async function updateProfile(
+  db: DbOrTx,
+  id: string,
+  profile: { name: string; phone: string | null },
+): Promise<PublicUserRow | undefined> {
+  const [row] = await db
+    .update(users)
+    .set({ name: profile.name, phone: profile.phone, updatedAt: sql`now()` })
+    .where(and(eq(users.id, id), eq(users.isActive, true)))
+    .returning(publicUserColumns);
+  return row;
+}
+
 export async function touchLastLogin(db: DbOrTx, id: string): Promise<void> {
   await db
     .update(users)

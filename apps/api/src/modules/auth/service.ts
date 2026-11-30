@@ -5,6 +5,7 @@ import type {
   LoginBody,
   RegisterBody,
   ResetPasswordBody,
+  UpdateProfileBody,
   VerifyEmailBody,
 } from '@barber/shared';
 import type { Logger } from 'pino';
@@ -240,6 +241,13 @@ export function createAuthService({
     return repo.toAuthUser(user);
   }
 
+  /** `PATCH /auth/me` (task 11.7). The id comes from the session, never the body. */
+  async function updateProfile(userId: string, body: UpdateProfileBody): Promise<AuthUser> {
+    const user = await repo.updateProfile(db, userId, { name: body.name, phone: body.phone });
+    if (!user) throw unauthorized();
+    return repo.toAuthUser(user);
+  }
+
   /**
    * Always resolves the same way, whether or not the email exists (no account enumeration).
    * Active users get a new 30-minute link; older unused links stop working.
@@ -313,6 +321,7 @@ export function createAuthService({
     refresh,
     logout,
     me,
+    updateProfile,
     forgotPassword,
     resetPassword,
     changePassword,

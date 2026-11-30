@@ -12,6 +12,7 @@ import { useMe } from '@/lib/queries/auth';
 import { AddressForm } from './address-form';
 import { BarberPageHeader, useShop } from './barber-shell';
 import { BookingRulesForm } from './booking-rules-form';
+import { ProfileForm } from '@/components/account/profile-form';
 import { ChangePasswordForm } from './change-password-form';
 import { HoursEditor } from './hours-editor';
 import { BrandImages, GalleryManager } from './photo-manager';
@@ -153,16 +154,12 @@ export function SettingsView() {
   return (
     <>
       <BarberPageHeader title="Settings" />
-      <Section title="Account">
+      <Section
+        title="Account"
+        {...(me.data ? { description: `${USER_ROLE_LABELS[me.data.role]} account` } : {})}
+      >
         {me.data ? (
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-[8rem_1fr]">
-            <dt className="text-sm text-muted-foreground">Name</dt>
-            <dd>{me.data.name}</dd>
-            <dt className="text-sm text-muted-foreground">Email</dt>
-            <dd className="break-all">{me.data.email}</dd>
-            <dt className="text-sm text-muted-foreground">Role</dt>
-            <dd>{USER_ROLE_LABELS[me.data.role]}</dd>
-          </dl>
+          <ProfileForm user={me.data} />
         ) : (
           <Skeleton role="status" aria-label="Loading account" className="h-20 w-full" />
         )}

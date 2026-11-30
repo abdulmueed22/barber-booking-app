@@ -4,12 +4,13 @@ import {
   loginSchema,
   registerSchema,
   resetPasswordSchema,
+  updateProfileSchema,
   verifyEmailSchema,
 } from '@barber/shared';
 import { Router, type RequestHandler } from 'express';
 import { db } from '../../db/client';
 import { logger } from '../../lib/logger';
-import { authenticate } from '../../middleware/auth';
+import { authenticate, authorize } from '../../middleware/auth';
 import { createRateLimiter } from '../../middleware/rateLimit';
 import { validate } from '../../middleware/validate';
 import { createAuthController } from './controller';
@@ -50,6 +51,14 @@ export function authRoutes(deps: Partial<AuthServiceDeps> = {}): Router {
   router.post('/refresh', controller.refresh);
   router.post('/logout', controller.logout);
   router.get('/me', authenticate, controller.me);
+  // Task 11.7: admins edit users from /admin/users, not here (decision 2026-11-17).
+  router.patch(
+    '/me',
+    authenticate,
+    authorize('customer', 'barber'),
+    validate({ body: updateProfileSchema }),
+    controller.updateProfile,
+  );
   router.post(
     '/forgot-password',
     forgotLimiter,

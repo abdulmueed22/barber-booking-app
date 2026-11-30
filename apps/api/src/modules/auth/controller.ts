@@ -5,6 +5,7 @@ import type {
   MessageResponse,
   RegisterBody,
   ResetPasswordBody,
+  UpdateProfileBody,
   VerifyEmailBody,
 } from '@barber/shared';
 import type { RequestHandler } from 'express';
@@ -54,6 +55,11 @@ export function createAuthController(service: AuthService) {
     res.status(200).json({ user });
   };
 
+  const updateProfile: RequestHandler = async (req, res) => {
+    const user = await service.updateProfile(req.user!.id, req.body as UpdateProfileBody);
+    res.status(200).json({ user });
+  };
+
   const forgotPassword: RequestHandler = async (req, res) => {
     await service.forgotPassword(req.body as ForgotPasswordBody);
     const body: MessageResponse = {
@@ -98,6 +104,7 @@ export function createAuthController(service: AuthService) {
     refresh,
     logout,
     me,
+    updateProfile,
     forgotPassword,
     resetPassword,
     changePassword,

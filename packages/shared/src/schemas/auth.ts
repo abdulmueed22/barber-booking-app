@@ -51,6 +51,16 @@ export const changePasswordSchema = z
 
 export type ChangePasswordBody = z.output<typeof changePasswordSchema>;
 
+/** `PATCH /auth/me` (task 11.7): own name and phone. Email is not editable here. */
+export const updateProfileSchema = z
+  .object({
+    name: personNameSchema,
+    phone: phoneSchema.nullable(),
+  })
+  .strict();
+export type UpdateProfileInput = z.input<typeof updateProfileSchema>;
+export type UpdateProfileBody = z.output<typeof updateProfileSchema>;
+
 export type RegisterInput = z.input<typeof registerSchema>;
 export type RegisterBody = z.output<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
