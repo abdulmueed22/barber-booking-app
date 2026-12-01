@@ -24,3 +24,6 @@ test-results/
 *.pem
 .DS_Store
 .vercel
+
+# personal notes (kept local only)
+Uptilnow.docx
