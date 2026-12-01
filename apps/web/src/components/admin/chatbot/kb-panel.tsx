@@ -89,7 +89,7 @@ export function KbPanel({ openUpload = false }: { openUpload?: boolean }) {
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="font-medium break-words">{d.title}</span>
           {d.error ? (
-            <span className="text-xs text-destructive">
+            <span className="text-xs text-destructive-text">
               {d.status === 'failed' ? d.error : `Last re-index failed: ${d.error}`}
             </span>
           ) : null}

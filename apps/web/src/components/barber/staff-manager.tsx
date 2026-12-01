@@ -135,7 +135,7 @@ export function StaffManager() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive-text hover:text-destructive-text"
                   onClick={() => setDeleting(member)}
                 >
                   <Trash2 aria-hidden="true" />

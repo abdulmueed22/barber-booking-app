@@ -13,15 +13,15 @@ export function SiteHeader() {
     <>
       <SkipLink />
       <header className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4">
           <Link
             href="/"
-            className="inline-flex cursor-pointer items-center gap-2 rounded-sm font-heading text-lg font-semibold tracking-tight whitespace-nowrap transition-opacity duration-200 hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/70 focus-visible:outline-none sm:gap-3 sm:text-2xl"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-sm font-heading text-base font-semibold tracking-tight whitespace-nowrap transition-opacity duration-200 hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/70 focus-visible:outline-none sm:gap-3 sm:text-2xl"
           >
-            <LogoMark size={40} priority className="size-8 sm:size-10" />
+            <LogoMark size={40} priority className="size-7 sm:size-10" />
             Barber Booking
           </Link>
-          <div className="flex items-center gap-1 sm:gap-4">
+          <div className="flex items-center gap-0.5 sm:gap-4">
             {/* Icon only below 640 px, so the bar never wraps at 360 px. */}
             <Link
               href="/shops"

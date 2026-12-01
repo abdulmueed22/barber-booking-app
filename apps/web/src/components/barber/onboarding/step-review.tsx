@@ -63,7 +63,10 @@ export function MissingItems({
       aria-labelledby="missing-title"
       className="flex flex-col gap-3 rounded-xl border border-destructive/40 bg-destructive/5 p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <h3 id="missing-title" className="flex items-center gap-2 font-semibold text-destructive">
+      <h3
+        id="missing-title"
+        className="flex items-center gap-2 font-semibold text-destructive-text"
+      >
         <AlertCircle aria-hidden="true" className="size-4" />
         Finish these before you submit
       </h3>

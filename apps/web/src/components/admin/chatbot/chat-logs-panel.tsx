@@ -117,7 +117,7 @@ function LogDetail({ id, onClose }: { id: string; onClose: () => void }) {
           {log.isPending ? (
             <Skeleton className="h-40 w-full" />
           ) : log.isError ? (
-            <p className="text-destructive">This chat could not be loaded.</p>
+            <p className="text-destructive-text">This chat could not be loaded.</p>
           ) : (
             <>
               <section className="flex flex-col gap-1">

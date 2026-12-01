@@ -1,7 +1,7 @@
 import { userRoleSchema, type UserRole } from '@barber/shared';
 import { jwtVerify } from 'jose';
 import { NextResponse, type NextRequest } from 'next/server';
-import { homeFor, isGuestOnly, requiredRoleFor } from '@/lib/auth-routes';
+import { isGuestOnly, postAuthTarget, requiredRoleFor } from '@/lib/auth-routes';
 
 /** Must match apps/api/src/lib/tokens.ts. */
 const ISSUER = 'barber-api';
@@ -84,7 +84,11 @@ function respond(req: NextRequest, decision: Decision, role: UserRole | null): N
     case 'forbidden':
       return NextResponse.redirect(new URL('/403', req.url));
     case 'home':
-      return NextResponse.redirect(new URL(homeFor(role ?? 'customer'), req.url));
+      // A logged-in user on /login or /register goes to a safe ?next= (the form's router.refresh() can
+      // re-request /register?next=… with the new cookie before its router.replace() lands), else home.
+      return NextResponse.redirect(
+        new URL(postAuthTarget(req.nextUrl.searchParams.get('next'), role ?? 'customer'), req.url),
+      );
     default:
       return NextResponse.next();
   }

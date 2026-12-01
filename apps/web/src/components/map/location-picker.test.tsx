@@ -52,6 +52,28 @@ describe('LocationPicker', () => {
     expect(screen.getByLabelText('Longitude')).toHaveValue('74.3');
   });
 
+  it('keeps typed text when the form hands back a copy of the point (react-hook-form)', async () => {
+    function CopyingHarness() {
+      const [value, setValue] = useState<LatLng | null>(null);
+      return (
+        <LocationPicker
+          value={value}
+          onChange={(next) => setValue({ ...next })}
+          address="5 Mall Road"
+          city="Lahore"
+        />
+      );
+    }
+    const user = userEvent.setup();
+    render(<CopyingHarness />);
+    await user.type(screen.getByLabelText('Latitude'), '31.5161');
+    await user.type(screen.getByLabelText('Longitude'), '74.3429');
+
+    expect(screen.getByLabelText('Longitude')).toHaveValue('74.3429');
+    expect(screen.getByLabelText('Latitude')).toHaveValue('31.5161');
+    expect(screen.getByTestId('map')).toHaveTextContent('31.5161,74.3429');
+  });
+
   it('single result moves pin', async () => {
     get.mockResolvedValue({ results: [{ lat: 31.55, lng: 74.34, displayName: 'Mall Road' }] });
     const onChange = vi.fn();

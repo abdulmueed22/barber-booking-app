@@ -70,7 +70,7 @@ export function TimeOffList({ timezone }: { timezone: string }) {
             <Button
               type="button"
               variant="ghost"
-              className="w-fit text-destructive hover:text-destructive"
+              className="w-fit text-destructive-text hover:text-destructive-text"
               disabled={deletingId === item.id}
               onClick={() => onDelete(item.id)}
             >

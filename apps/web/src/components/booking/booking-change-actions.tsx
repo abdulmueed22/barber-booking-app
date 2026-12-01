@@ -38,7 +38,7 @@ export function BookingChangeActions({ booking }: { booking: BookingSummary }) {
         <Button
           type="button"
           variant="outline"
-          className="h-11 cursor-pointer text-destructive hover:text-destructive"
+          className="h-11 cursor-pointer text-destructive-text hover:text-destructive-text"
           onClick={() => setCancelling(true)}
         >
           <XCircle aria-hidden="true" />

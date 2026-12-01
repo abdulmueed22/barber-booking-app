@@ -164,7 +164,7 @@ function ReportForm({
             type="submit"
             variant="outline"
             disabled={reportReview.isPending}
-            className="h-11 cursor-pointer border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className="h-11 cursor-pointer border-destructive text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
           >
             {reportReview.isPending && (
               <Loader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" />

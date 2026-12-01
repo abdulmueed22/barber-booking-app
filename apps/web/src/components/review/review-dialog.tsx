@@ -189,7 +189,7 @@ function ReviewForm({ target, onClose }: { target: ReviewTarget; onClose: () => 
               aria-live={nearLimit ? 'polite' : 'off'}
               className={
                 used > REVIEW_COMMENT_MAX
-                  ? 'text-sm text-destructive tabular-nums'
+                  ? 'text-sm text-destructive-text tabular-nums'
                   : 'text-sm text-muted-foreground tabular-nums'
               }
             >

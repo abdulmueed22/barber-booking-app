@@ -32,7 +32,7 @@ export function UserStatusAction({ user }: { user: AdminUserDetail }) {
         variant={deactivate ? 'outline' : 'default'}
         className={
           deactivate
-            ? 'h-11 cursor-pointer border-destructive text-destructive hover:bg-destructive/10 hover:text-destructive'
+            ? 'h-11 cursor-pointer border-destructive text-destructive-text hover:bg-destructive/10 hover:text-destructive-text'
             : 'h-11 cursor-pointer'
         }
         onClick={() => setOpen(true)}

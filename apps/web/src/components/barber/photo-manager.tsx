@@ -57,7 +57,7 @@ function BrandImage({ shop, kind }: { shop: MyShop; kind: 'logo' | 'cover' }) {
           type="button"
           variant="ghost"
           size="sm"
-          className="min-h-11 w-fit text-destructive hover:text-destructive"
+          className="min-h-11 w-fit text-destructive-text hover:text-destructive-text"
           disabled={remove.isPending}
           onClick={() =>
             remove.mutate(undefined, {
@@ -167,7 +167,7 @@ export function GalleryManager({ shop }: { shop: MyShop }) {
                   variant="ghost"
                   size="icon"
                   aria-label={`Delete photo ${index + 1}`}
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive-text hover:text-destructive-text"
                   onClick={() => setDeleting(photo)}
                 >
                   <Trash2 aria-hidden="true" />

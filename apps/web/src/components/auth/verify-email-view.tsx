@@ -80,7 +80,7 @@ export function VerifyEmailView() {
 
   return (
     <div role="alert" className="flex flex-col items-center gap-4 py-2 text-center">
-      <XCircle aria-hidden="true" className="size-12 text-destructive" />
+      <XCircle aria-hidden="true" className="size-12 text-destructive-text" />
       <p className="font-heading text-xl font-semibold">This link is invalid or has expired</p>
       {user ? (
         <Button

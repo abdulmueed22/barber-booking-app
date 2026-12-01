@@ -30,7 +30,7 @@ export function ErrorState({
       role="alert"
       className={`flex flex-col items-center gap-4 rounded-xl border border-border bg-card px-6 py-10 text-center shadow-sm ${className}`}
     >
-      <AlertTriangle aria-hidden="true" className="size-10 text-destructive" />
+      <AlertTriangle aria-hidden="true" className="size-10 text-destructive-text" />
       <div className="flex flex-col gap-1">
         <h2 className="font-heading text-xl font-semibold">{title}</h2>
         <p className="text-muted-foreground">{description}</p>

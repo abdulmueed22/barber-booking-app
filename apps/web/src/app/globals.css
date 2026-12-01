@@ -46,6 +46,7 @@
   --success-text: #15803d;
   --warning-text: #b45309;
   --info-text: #1d4ed8;
+  --destructive-text: #dc2626;
   /* Sidebar: charcoal panel with brass active state (CLAUDE.md §5). Brass #ca8a04 keeps 4.5:1 on charcoal. */
   --sidebar: #1c1917;
   --sidebar-foreground: #fafaf9;
@@ -62,6 +63,7 @@
   --success-text: #4ade80;
   --warning-text: #fbbf24;
   --info-text: #60a5fa;
+  --destructive-text: #f87171;
   --background: #0c0a09;
   --foreground: #fafaf9;
   --card: #1c1917;
@@ -129,6 +131,7 @@
   --color-success-text: var(--success-text);
   --color-warning-text: var(--warning-text);
   --color-info-text: var(--info-text);
+  --color-destructive-text: var(--destructive-text);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);

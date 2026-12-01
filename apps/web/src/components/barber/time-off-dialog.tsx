@@ -179,7 +179,7 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
                 onChange={(event) => setEndDate(event.target.value)}
               />
               {allDay && rangeError ? (
-                <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive">
+                <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive-text">
                   {rangeError}
                 </p>
               ) : null}
@@ -197,7 +197,11 @@ export function TimeOffDialog({ open, onOpenChange, staff, timezone }: Props) {
                   onChange={(event) => setEndTime(event.target.value)}
                 />
                 {rangeError ? (
-                  <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive">
+                  <p
+                    id={`${id}-range-error`}
+                    role="alert"
+                    className="text-sm text-destructive-text"
+                  >
                     {rangeError}
                   </p>
                 ) : null}

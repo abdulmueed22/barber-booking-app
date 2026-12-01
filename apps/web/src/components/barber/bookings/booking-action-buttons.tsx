@@ -111,7 +111,7 @@ export function BookingActionButtons({
         <Button
           type="button"
           variant="outline"
-          className={cn(button, 'text-destructive hover:text-destructive')}
+          className={cn(button, 'text-destructive-text hover:text-destructive-text')}
           disabled={pending}
           onClick={() => setDialog('no_show')}
         >
@@ -123,7 +123,7 @@ export function BookingActionButtons({
         <Button
           type="button"
           variant="outline"
-          className={cn(button, 'text-destructive hover:text-destructive')}
+          className={cn(button, 'text-destructive-text hover:text-destructive-text')}
           disabled={pending}
           onClick={() => setDialog('cancel')}
         >

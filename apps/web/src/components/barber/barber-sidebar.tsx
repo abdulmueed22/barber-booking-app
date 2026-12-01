@@ -85,7 +85,7 @@ export function BarberSidebar({ shop }: { shop: MyShop }) {
       <SidebarHeader className="flex-row items-center justify-between gap-2 px-4 py-5">
         <Link
           href="/"
-          className="flex cursor-pointer items-center gap-2.5 rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          className="flex cursor-pointer items-center gap-2.5 rounded-sm font-heading text-lg font-semibold tracking-tight whitespace-nowrap focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
           <LogoMark size={36} />
           Barber Booking

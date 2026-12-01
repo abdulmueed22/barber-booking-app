@@ -166,7 +166,11 @@ export function HoursEditor({ hours, onSaved, actions }: Props) {
                 </div>
               )}
               {error ? (
-                <p id={errorId} role="alert" className="text-sm text-destructive sm:basis-full">
+                <p
+                  id={errorId}
+                  role="alert"
+                  className="text-sm text-destructive-text sm:basis-full"
+                >
                   {error}
                 </p>
               ) : null}

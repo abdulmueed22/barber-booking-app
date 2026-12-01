@@ -201,7 +201,7 @@ export function BookingList() {
         </div>
       </div>
       {rangeError ? (
-        <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive">
+        <p id={`${id}-range-error`} role="alert" className="text-sm text-destructive-text">
           {rangeError}
         </p>
       ) : null}

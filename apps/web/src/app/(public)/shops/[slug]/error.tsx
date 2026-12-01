@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 export default function ShopError({ retry }: { error: unknown; retry: () => void }) {
   return (
     <CenteredCard
-      icon={<AlertCircle aria-hidden="true" className="size-12 text-destructive" />}
+      icon={<AlertCircle aria-hidden="true" className="size-12 text-destructive-text" />}
       title="We couldn't load this shop."
       description="Check your connection and try again."
     >

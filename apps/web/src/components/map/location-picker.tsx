@@ -30,6 +30,10 @@ type Draft = { lat: string; lng: string; base: LatLng | null };
 
 const fmt = (value: number | undefined) => (value === undefined ? '' : value.toFixed(6));
 
+/** Same point by value: form libraries may hand back a copy of the object we passed to onChange. */
+const samePoint = (a: LatLng | null, b: LatLng | null) =>
+  a === b || (a !== null && b !== null && a.lat === b.lat && a.lng === b.lng);
+
 function parseCoordinate(text: string, limit: number): number | null {
   if (text.trim() === '') return null;
   const value = Number(text);
@@ -49,7 +53,7 @@ export function LocationPicker({ value, onChange, address, area, city, error }: 
 
   // A draft only applies to the value it was typed against; a new pin from the map resets it.
   const shown =
-    draft && draft.base === value
+    draft && samePoint(draft.base, value)
       ? draft
       : { lat: fmt(value?.lat), lng: fmt(value?.lng), base: value };
 
@@ -180,7 +184,7 @@ export function LocationPicker({ value, onChange, address, area, city, error }: 
         </div>
       </div>
       {error ? (
-        <p id={errorId} role="alert" className="text-sm text-destructive">
+        <p id={errorId} role="alert" className="text-sm text-destructive-text">
           {error}
         </p>
       ) : null}

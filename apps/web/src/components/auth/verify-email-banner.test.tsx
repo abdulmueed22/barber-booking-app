@@ -42,6 +42,15 @@ describe('VerifyEmailBanner', () => {
     expect(banner).toHaveTextContent('sara@example.com');
   });
 
+  it('barbers are not told to verify in order to book appointments', async () => {
+    meIs(makeAuthUser({ emailVerified: false, role: 'barber' }));
+    renderWithClient(<VerifyEmailBanner />);
+
+    const banner = await screen.findByRole('status');
+    expect(banner).toHaveTextContent('Please verify your email address.');
+    expect(banner).not.toHaveTextContent('book appointments');
+  });
+
   it('hidden for verified users and guests', async () => {
     meIs(makeAuthUser({ emailVerified: true }));
     const verified = renderWithClient(<VerifyEmailBanner />);

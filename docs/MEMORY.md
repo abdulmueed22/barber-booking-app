@@ -13,7 +13,7 @@
 ## Current status
 
 - **Current phase:** Phase 11 — Polish **Reviewed** (PASS WITH NOTES, `docs/reviews/phase-11-review.md`). Next: Phase 12 — Deployment (M5)
-- **Next task:** `/spec-phase 12`. Human: `npm run db:seed` then `npm run chat:index -w @barber/api` (test runs reset the dev DB), manual testing, then 11.5 Playwright when you are ready; optionally a Google OAuth client. README at project completion. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
+- **Next task:** `/spec-phase 12`. Human: `npm run db:seed` then `npm run chat:index -w @barber/api` (test runs reset the dev DB), manual testing, 11.5 Playwright done locally 2026-12-01 (`npm run e2e`); optionally a Google OAuth client. README at project completion. Still open: geocoder decision, push `main` so CI runs (0.3, 0.6), Phase 5 human checks
 - **Next pipeline step:** `/spec-phase 12`
 - **Last milestone reached:** M4 (2026-11-30, Phase 10 reviewed)
 - **Live URLs:** web: — · api: —
@@ -149,7 +149,7 @@ Build and Review values: ⬜ · 🟡 · ✅. A phase starts only when the previo
 - ✅ 11.2 SEO, sitemap, robots `ae34b1b`
 - ✅ 11.3 Accessibility + mobile pass `c377493`
 - ✅ 11.4 Static pages (P3) `289a5be`
-- ⏭ 11.5 Playwright E2E (human: after manual testing)
+- ✅ 11.5 Playwright E2E (2026-12-01, local): 40 functional + 18 axe specs in `e2e/`; CI job not added yet → Phase 12
 - ✅ 11.6 Google sign-in (P3) `7f865ed` — live check waits for a Google OAuth client
 - ✅ 11.7 /account/profile (added in spec 11) `21c4229`
 - ✅ 11.8 Carry-over review fixes (added in spec 11) `dbfd736`
@@ -184,6 +184,7 @@ Record only **whether** each is set up, never the secret values.
 
 Newest first. Format: `YYYY-MM-DD: decision (reason). ARCHITECTURE.md updated? yes/no`
 
+- 2026-12-01: `--destructive-text` token (light `#DC2626`, dark `#F87171`) for red text/outline buttons; `text-destructive` stays for fills only. Proxy guest-only redirect honours a safe `?next=` (login/register race). Playwright: projects `e2e` / `screenshots` / `showcase`, one worker, DB helper gated by `E2E_ALLOW_DB=1`. ARCHITECTURE.md updated? no (CLAUDE.md §5 note added)
 - 2026-11-30: Phase 11 build rules: Google sign-in = OAuth code + PKCE in Express via the Next.js rewrite, signed `oauth_state` cookie, `jose` JWKS check, link by verified email, admins refused, off without `GOOGLE_CLIENT_*`; `users.password_hash` nullable + `google_sub` + `users_has_credential` (migration 0009); `PATCH /auth/me` for customers/barbers; route rules in `@barber/shared`; default OG image from route `/og` (file-based OG would override shop covers); `sitemap.ts` request-time with static fallback; one `<main id=main>` + skip link per layout (SidebarInset is a div); `--success-text/--warning-text/--info-text` tokens for dark mode (CLAUDE.md §5); 44 px hit areas via `::after` on small buttons/switches; 24 h reminder words the day by shop-local date instead of narrowing the window. ARCHITECTURE.md updated? yes (§6, §7, §12, §13)
 
 - 2026-11-30: Phase 11 spec approved with §6 answers as proposed: 11.7 profile page and 11.8 carry-over fixes added; soft 404 kept; static contact page; Google sign-in behind env flag, admins refused; light default theme; dark-mode status text tokens allowed; 11.5 Playwright (and the axe spec) deferred by the human until after manual testing. ARCHITECTURE.md updated? no (in the build)
@@ -318,6 +319,13 @@ Newest first. Keep each entry to 3–6 lines.
 - Notes: time-off overlap check done in service, not DB
 - Next: finish 3.5 services CRUD UI
 -->
+
+### 2026-12-01 — Full-app E2E testing (Playwright), screenshots and demo video
+- Built `e2e/` (BUILDPLAN 11.5 + 11.3 axe spec): public, auth, booking flow (book → confirm → complete → review), barber, admin approve, chatbot (live Gemini), a11y light/dark. 58/58 pass on a production build
+- Fixed: 360 px header overflow; sign-up/login with `?next=` landing on `/` (proxy race, 3 regression tests); low dark-mode contrast of red text (`--destructive-text`); barber sidebar wordmark wrapping
+- Outputs: `e2e/screenshots/*.png` (23 README shots), `e2e/videos/barber-booking-walkthrough-1.5x.mp4`; scripts `npm run e2e`, `e2e:screenshots`, `e2e:showcase`, `e2e:video`
+- Env gotcha: the launching shell sets `NODE_ENV=development`, which breaks `next build` (useContext null); build with `NODE_ENV=production`
+- Next: add the `e2e` CI job in Phase 12; re-seed (`npm run db:seed` + `chat:index`) before demos
 
 ### 2026-12-01 — Phase 11 review
 - Step: `/review-phase 11` → `phase-reviewer` on `bc2f429..ccc8de5`: **PASS WITH NOTES** (2 Medium incl. a latent-High Google account takeover, 1 Low with 3 parts). Report `docs/reviews/phase-11-review.md`

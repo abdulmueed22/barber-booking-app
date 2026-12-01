@@ -94,6 +94,32 @@ describe('handleAuth', () => {
     expect(location(res)).toBe('http://localhost:3000/');
   });
 
+  it('logged-in customer on /register?next=/book/x is sent to next, not home', async () => {
+    const res = await run(
+      request('/register?next=%2Fbook%2Ffade-studio', {
+        access_token: await accessToken('customer'),
+      }),
+    );
+
+    expect(location(res)).toBe('http://localhost:3000/book/fade-studio');
+  });
+
+  it('logged-in barber on /login?next=/account is sent home (role cannot open next)', async () => {
+    const res = await run(
+      request('/login?next=%2Faccount%2Fbookings', { access_token: await accessToken('barber') }),
+    );
+
+    expect(location(res)).toBe('http://localhost:3000/barber');
+  });
+
+  it('unsafe next on /login falls back to home', async () => {
+    const res = await run(
+      request('/login?next=%2F%2Fevil.com', { access_token: await accessToken('customer') }),
+    );
+
+    expect(location(res)).toBe('http://localhost:3000/');
+  });
+
   it('guest visiting /register sees the page', async () => {
     const res = await run(request('/register'));
 

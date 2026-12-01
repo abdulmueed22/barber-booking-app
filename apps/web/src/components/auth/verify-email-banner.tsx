@@ -72,8 +72,10 @@ export function VerifyEmailBanner({
       <p className="flex min-w-0 flex-1 basis-60 items-start gap-2 text-sm sm:text-base">
         <MailWarning aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         <span>
-          Verify your email to book appointments. We sent a link to{' '}
-          <span className="font-semibold break-all">{user.email}</span>.
+          {user.role === 'customer'
+            ? 'Verify your email to book appointments.'
+            : 'Please verify your email address.'}{' '}
+          We sent a link to <span className="font-semibold break-all">{user.email}</span>.
         </span>
       </p>
       <ResendButton />

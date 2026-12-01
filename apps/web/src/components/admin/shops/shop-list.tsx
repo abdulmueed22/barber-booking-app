@@ -54,7 +54,7 @@ function columns(status: ShopStatus): DataColumn<AdminShopListItem>[] {
           <span className="truncate">{s.ownerName}</span>
           <span className="truncate text-sm text-muted-foreground">{s.ownerEmail}</span>
           {!s.ownerActive ? (
-            <span className="text-sm font-medium text-destructive">Owner deactivated</span>
+            <span className="text-sm font-medium text-destructive-text">Owner deactivated</span>
           ) : null}
         </span>
       ),

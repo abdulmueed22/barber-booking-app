@@ -218,7 +218,7 @@ export function ImageUploader({
       </p>
       {error ? (
         <div className="flex flex-wrap items-center gap-2">
-          <p id={errorId} role="alert" className="text-sm text-destructive">
+          <p id={errorId} role="alert" className="text-sm text-destructive-text">
             {error}
           </p>
           {retryFile && !unavailable ? (

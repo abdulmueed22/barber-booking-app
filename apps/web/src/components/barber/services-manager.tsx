@@ -122,7 +122,7 @@ export function ServicesManager({ layout = 'auto' }: { layout?: 'auto' | 'cards'
         variant="ghost"
         size="icon"
         aria-label={`Delete ${service.name}`}
-        className="text-destructive hover:text-destructive"
+        className="text-destructive-text hover:text-destructive-text"
         onClick={() => setDeleting(service)}
       >
         <Trash2 aria-hidden="true" />
