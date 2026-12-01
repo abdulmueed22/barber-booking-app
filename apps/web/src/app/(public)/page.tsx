@@ -3,7 +3,9 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { CategoryLinks } from '@/components/home/category-links';
 import { HeroSearch, HeroSearchForm } from '@/components/home/hero-search';
+import { HaircutOffer } from '@/components/home/haircut-offer';
 import { HowItWorks } from '@/components/home/how-it-works';
+import { LogoMark } from '@/components/layout/logo-mark';
 import { PartnerCta } from '@/components/home/partner-cta';
 import { TopRatedShops } from '@/components/home/top-rated-shops';
 import { ShopGridSkeleton } from '@/components/shop/shop-card-skeleton';
@@ -27,17 +29,25 @@ export default function HomePage() {
   return (
     <main className="flex flex-col">
       <section className="bg-primary text-primary-foreground">
-        <div className="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-16 sm:py-24">
-          <h1 className="max-w-2xl font-heading text-4xl leading-tight font-bold text-balance sm:text-5xl">
-            Your next great haircut, booked in a minute
-          </h1>
-          <p className="max-w-xl text-lg text-primary-foreground/80">
-            Compare barbershops near you, see real prices and open hours, and pick a time that suits
-            you.
-          </p>
-          <Suspense fallback={<HeroSearchForm cities={[]} categories={[]} />}>
-            <HeroSearch />
-          </Suspense>
+        <div className="mx-auto flex max-w-6xl items-center gap-12 px-4 py-16 sm:py-24">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-6">
+            <h1 className="max-w-2xl font-heading text-4xl leading-tight font-bold text-balance sm:text-5xl">
+              Your next great haircut, booked in a minute
+            </h1>
+            <p className="max-w-xl text-lg text-primary-foreground/80">
+              Compare barbershops near you, see real prices and open hours, and pick a time that
+              suits you.
+            </p>
+            <Suspense fallback={<HeroSearchForm cities={[]} categories={[]} />}>
+              <HeroSearch />
+            </Suspense>
+          </div>
+          {/* Desktop only: below lg the search form needs the full width. */}
+          <LogoMark
+            size={288}
+            priority
+            className="hidden shadow-md ring-8 ring-brand/30 lg:block"
+          />
         </div>
       </section>
 
@@ -51,6 +61,8 @@ export default function HomePage() {
           </Suspense>
         </div>
       </section>
+
+      <HaircutOffer />
 
       <section aria-labelledby="top-heading" className="mx-auto w-full max-w-6xl px-4 pt-12">
         <div className="flex flex-wrap items-end justify-between gap-3">

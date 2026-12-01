@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
+import { LogoMark } from '@/components/layout/logo-mark';
 
 const GROUPS = [
   {
@@ -32,8 +33,9 @@ export function SiteFooter() {
         <div className="flex flex-col gap-2">
           <Link
             href="/"
-            className={`${linkClass} font-heading text-lg font-semibold text-foreground`}
+            className={`${linkClass} gap-2 font-heading text-lg font-semibold text-foreground`}
           >
+            <LogoMark size={32} className="border border-border" />
             Barber Booking
           </Link>
           <p className="text-sm">© 2026 Barber Booking</p>

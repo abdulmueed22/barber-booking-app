@@ -1,4 +1,4 @@
-import { SearchX } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { hrefFor, withFilter, type SearchState } from '@/lib/shop-search';
 
@@ -38,7 +38,7 @@ export function suggestionsFor(state: SearchState): { label: string; href: strin
 export function NoResults({ state }: { state: SearchState }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border px-6 py-12 text-center">
-      <SearchX aria-hidden="true" className="size-10 text-muted-foreground" />
+      <Image src="/illustrations/shaving.png" alt="" width={80} height={80} className="size-20" />
       <h2 className="font-heading text-xl font-semibold">No barbershops match your search</h2>
       <p className="text-muted-foreground">Try one of these:</p>
       <ul className="flex flex-wrap justify-center gap-x-6">

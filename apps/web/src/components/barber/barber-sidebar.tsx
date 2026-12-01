@@ -35,6 +35,7 @@ import { SidebarThemeToggle } from '@/components/layout/theme-toggle';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { useLogout } from '@/lib/queries/auth';
 import { cn } from '@/lib/utils';
+import { LogoMark } from '@/components/layout/logo-mark';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -84,8 +85,9 @@ export function BarberSidebar({ shop }: { shop: MyShop }) {
       <SidebarHeader className="flex-row items-center justify-between gap-2 px-4 py-5">
         <Link
           href="/"
-          className="cursor-pointer rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          className="flex cursor-pointer items-center gap-2.5 rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
+          <LogoMark size={36} />
           Barber Booking
         </Link>
         {/* Desktop only: on phones the bell sits in the mobile top bar instead. */}

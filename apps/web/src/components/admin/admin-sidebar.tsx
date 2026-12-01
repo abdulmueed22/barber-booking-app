@@ -33,6 +33,7 @@ import { SidebarThemeToggle } from '@/components/layout/theme-toggle';
 import { useAdminShopCounts } from '@/lib/queries/admin';
 import { useLogout, useMe } from '@/lib/queries/auth';
 import { cn } from '@/lib/utils';
+import { LogoMark } from '@/components/layout/logo-mark';
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -77,11 +78,14 @@ export function AdminSidebar() {
       <SidebarHeader className="px-4 py-5">
         <Link
           href="/admin"
-          className="cursor-pointer rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
+          className="flex cursor-pointer items-center gap-3 rounded-sm font-heading text-xl font-semibold tracking-tight focus-visible:ring-[3px] focus-visible:ring-sidebar-ring focus-visible:outline-none"
         >
-          Barber Booking
-          <span className="block font-sans text-xs font-medium tracking-wide text-sidebar-foreground/70 uppercase">
-            Admin
+          <LogoMark size={40} />
+          <span>
+            Barber Booking
+            <span className="block font-sans text-xs font-medium tracking-wide text-sidebar-foreground/70 uppercase">
+              Admin
+            </span>
           </span>
         </Link>
       </SidebarHeader>

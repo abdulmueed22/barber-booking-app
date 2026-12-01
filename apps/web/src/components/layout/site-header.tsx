@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { VerifyEmailBanner } from '@/components/auth/verify-email-banner';
+import { LogoMark } from '@/components/layout/logo-mark';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { SkipLink } from '@/components/layout/skip-link';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
@@ -15,8 +16,9 @@ export function SiteHeader() {
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <Link
             href="/"
-            className="cursor-pointer rounded-sm font-heading text-lg font-semibold tracking-tight whitespace-nowrap transition-opacity duration-200 hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/70 focus-visible:outline-none sm:text-2xl"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-sm font-heading text-lg font-semibold tracking-tight whitespace-nowrap transition-opacity duration-200 hover:opacity-90 focus-visible:ring-[3px] focus-visible:ring-ring/70 focus-visible:outline-none sm:gap-3 sm:text-2xl"
           >
+            <LogoMark size={40} priority className="size-8 sm:size-10" />
             Barber Booking
           </Link>
           <div className="flex items-center gap-1 sm:gap-4">
