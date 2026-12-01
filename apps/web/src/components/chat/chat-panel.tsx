@@ -200,7 +200,8 @@ export function ChatPanel({ open, onClose }: { open: boolean; onClose: () => voi
       onKeyDown={(e) => {
         if (e.key === 'Escape') onClose();
       }}
-      className="fixed right-4 bottom-24 z-50 flex h-[min(560px,80dvh)] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md [body[data-sticky-bar]_&]:bottom-44"
+      // Height leaves at least 3 rem above the panel; the sticky "Book now" bar only exists below lg.
+      className="fixed right-4 bottom-24 z-50 flex h-[min(560px,calc(100dvh_-_9rem))] w-[380px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-border bg-card shadow-md [body[data-sticky-bar]_&]:bottom-44 [body[data-sticky-bar]_&]:h-[min(560px,calc(100dvh_-_14rem))] lg:[body[data-sticky-bar]_&]:bottom-24 lg:[body[data-sticky-bar]_&]:h-[min(560px,calc(100dvh_-_9rem))]"
     >
       {body}
     </div>

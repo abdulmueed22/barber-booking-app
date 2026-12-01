@@ -25,14 +25,14 @@ export function ShopHero({ shop, action }: { shop: PublicShop; action?: ReactNod
         )}
       </div>
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pt-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-start gap-4">
+        <div className="flex items-center gap-4">
           {shop.logoUrl && (
             <Image
               src={cloudinaryImageUrl(shop.logoUrl, 160)}
               alt=""
-              width={64}
-              height={64}
-              className="-mt-12 size-16 shrink-0 rounded-full border-4 border-background bg-card object-cover shadow-sm"
+              width={80}
+              height={80}
+              className="size-16 shrink-0 rounded-full border border-border bg-card object-cover shadow-sm sm:size-20"
             />
           )}
           <div className="flex min-w-0 flex-col gap-1.5">
